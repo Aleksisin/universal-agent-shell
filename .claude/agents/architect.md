@@ -2,6 +2,8 @@
 name: architect
 description: Architecture review of this project — subsystem boundaries, sources of truth, whether an ADR is needed, append-only discipline, architectural debt. Launched by the model's decision before structural changes.
 tools: Read, Grep, Glob
+disallowedTools: Write, Edit, NotebookEdit
+maxTurns: 40
 ---
 # Agent: Architect
 

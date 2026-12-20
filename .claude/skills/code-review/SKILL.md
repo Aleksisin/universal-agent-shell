@@ -1,5 +1,8 @@
 ---
 name: code-review
+license: AGPL-3.0-only
+compatibility: Repository with AGENTS.md; Python 3.10+ for helper scripts
+disallowed-tools: Write, Edit, NotebookEdit
 description: Code review before merge and the red team - a diff review checklist, an interface-shape axis, severity scale, review cycle with a stopping criterion, and failure scenarios (clean clone, power loss, partial commit). Load when reviewing a diff or disputing a change's risk.
 ---
 # Skill: code-review

@@ -1,5 +1,6 @@
 ---
 description: Quick single-event note
+argument-hint: <event>
 ---
 # /express <event> — Quick note
 

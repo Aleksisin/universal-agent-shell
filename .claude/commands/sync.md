@@ -1,5 +1,6 @@
 ---
 description: Synchronize the snapshot with the tree
+argument-hint: [scope]
 ---
 # /sync — Synchronize the state
 

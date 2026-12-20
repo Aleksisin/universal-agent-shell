@@ -1,5 +1,7 @@
 ---
 name: skill-md-hygiene
+license: AGPL-3.0-only
+compatibility: Repository with AGENTS.md; Python 3.10+ for helper scripts
 description: "Keep SKILL.md under its size limit: measure in characters, move reference sections verbatim into references/, keep an index, verify EOL and bundle size. Use when a SKILL.md edit is rejected for size or a skill grows past ~20k characters."
 ---
 

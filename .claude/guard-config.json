@@ -5,5 +5,11 @@
     ".session",
     "secrets/",
     "credentials"
+  ],
+  "verdict_roles": [
+    "reviewer",
+    "reviewer-delta",
+    "skeptic",
+    "security"
   ]
 }

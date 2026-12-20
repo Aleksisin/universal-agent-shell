@@ -1,5 +1,7 @@
 ---
 name: architecture
+license: AGPL-3.0-only
+compatibility: Repository with AGENTS.md; Python 3.10+ for helper scripts
 description: Architecture review - subsystem boundaries, ADR discipline, sources of truth, stop-invariants, drift inspection. Load for an architecture review of a change, a dispute about boundaries, or "is an ADR needed"; for a ready diff use code-review.
 ---
 # Skill: architecture

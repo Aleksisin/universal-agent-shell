@@ -2,6 +2,8 @@
 name: release
 description: Release acceptance — the triad of runs, diff classification, the clean clone by the release procedure, blocking on any red. Launched by the model's decision before fixing a result.
 tools: Read, Grep, Glob, Bash
+disallowedTools: Write, Edit, NotebookEdit
+maxTurns: 40
 ---
 # Agent: Release Engineer
 

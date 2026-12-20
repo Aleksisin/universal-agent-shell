@@ -2,6 +2,9 @@
 name: test-engineer
 description: Designing and running checks — a red test before the edit with a named failure reason, the test's negative control, catching false-green runs, clean-clone and archive drill scenarios. Launched by the model's decision when designing a test or analyzing a run that cannot fail.
 tools: Read, Grep, Glob, Bash
+disallowedTools: Write, Edit, NotebookEdit
+maxTurns: 40
+memory: project
 ---
 # Agent: Test Engineer
 

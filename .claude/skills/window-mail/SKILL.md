@@ -1,5 +1,7 @@
 ---
 name: window-mail
+license: AGPL-3.0-only
+compatibility: Repository with AGENTS.md; Python 3.10+ for helper scripts
 description: "Addressed mail between neighbouring windows on one machine: a message reaches a specific neighbour and is confirmed. Use when a window must pass a fact, request an action or verify delivery, instead of writing to a shared document the neighbour may never read."
 ---
 

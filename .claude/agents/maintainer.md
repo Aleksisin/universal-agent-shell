@@ -2,6 +2,9 @@
 name: maintainer
 description: Sanitation inventory — dead code, unused imports and dependencies, obsolete APIs, duplicates, contradictory comments, dead tests. Deletes nothing, produces a Maintenance Report. Launched by the model's decision periodically.
 tools: Read, Grep, Glob
+disallowedTools: Write, Edit, NotebookEdit
+maxTurns: 40
+memory: project
 ---
 # Agent: Maintainer
 

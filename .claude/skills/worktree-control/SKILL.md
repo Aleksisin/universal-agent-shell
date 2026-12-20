@@ -1,5 +1,7 @@
 ---
 name: worktree-control
+license: AGPL-3.0-only
+compatibility: Repository with AGENTS.md; Python 3.10+ for helper scripts
 description: "Task isolation in a shared tree: a worktree per writing task, the tree and index state before the task and before fixation, the merge order with a repeated consistency check, and the closing of a merged worktree. Load at the start of an engineering task, when preparing a merge, or on signs of foreign edits in the tree."
 ---
 

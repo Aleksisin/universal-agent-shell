@@ -2,6 +2,9 @@
 name: reviewer-delta
 description: Delta review after fixes — only the elimination of the named findings and the adjacent lines. Launched by the model's decision for a repeated run against a ready list of findings.
 tools: Read, Grep, Glob, Bash
+disallowedTools: Write, Edit, NotebookEdit
+maxTurns: 40
+memory: project
 ---
 # Agent: Delta Reviewer
 

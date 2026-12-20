@@ -45,6 +45,8 @@ steps:
 
 1. the consistency check;
 2. the secrets guard tests (`tests/test_secrets_guard.py`);
+3. the agent surface tests (`tests/test_agent_surface.py`): rules, roles,
+   skills, lifecycle hooks, feature script;
 3. the EOL check;
 4. a hybrid/mojibake scan of the changed files (U+FFFD);
 5. the commit subject lint (prefix `feat|fix|docs|test|refactor|chore|merge|revert:`);
@@ -64,7 +66,7 @@ ritual reported.
 
 `python tests/acceptance_gate.py` assembles the acceptance runs into one
 verdict and prints a final line `VERDICT: GREEN` (exit 0) or `VERDICT: RED`
-(exit 1). Its stages are: the consistency run, the guard tests, compilation,
+(exit 1). Its stages are: the consistency run, the guard tests, the agent surface tests, compilation,
 the secrets scan, `tree_clean` (tracked files must match `HEAD`; a dirty tree
 or a repository without a commit is a FAIL unless `--allow-dirty` is passed),
 and the project's own tests when pytest is installed. A skipped stage prints

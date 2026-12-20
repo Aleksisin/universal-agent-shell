@@ -1,5 +1,8 @@
 ---
 name: security-audit
+license: AGPL-3.0-only
+compatibility: Repository with AGENTS.md; Python 3.10+ for helper scripts
+disallowed-tools: Write, Edit, NotebookEdit
 description: Security audit of an agent environment - the secrets guard in settings, role rights, dangerous bash masks, tool derivatives, hook registration. Load after changes to environment configuration or permissions, or on suspicion of a leak.
 ---
 # Skill: security-audit

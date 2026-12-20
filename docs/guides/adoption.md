@@ -42,8 +42,9 @@ The copy form installs the files (dotfiles included) but writes no
 
 `scripts/adopt_shell.py --target <dir> [--junction-skills] [--hooks] [--force]`
 
-1. Copies the shell into the target, excluding `.git`, `reports`, `templates`,
-   caches and `.governance`.
+1. Copies the shell into the target, excluding `.git`, `reports`,
+   `templates/project-min`, caches and `.governance` (the feature templates
+   under `templates/feature/` are copied).
 2. Writes `project.json` at the target root.
 3. With `--hooks`, sets `core.hooksPath` to `.githooks` in the target's git
    config.
@@ -110,6 +111,41 @@ intentional (ADR-0002).
 A worktree has no `.agents/skills` until the junction is repeated there: the
 junction belongs to the tree it was created in.
 
+## Path-scoped rules and agent memory
+
+`.claude/rules/*.md` carry branch-specific rules with a `paths:` frontmatter:
+the environment loads a rule only when the session touches a matching file.
+The rulebook `AGENTS.md` keeps the rules every session needs and points to the
+rules for the branches. A rule whose `paths:` pattern matches no tracked file
+reddens consistency check 10.
+
+`.claude/agent-memory/<role>/MEMORY.md` is the project-scope memory of the
+roles that declare `memory: project` (reviewer, reviewer-delta, maintainer,
+doc-guardian, test-engineer). The first 200 lines are injected at startup and
+the role may update the file. It is written by a model: treat it as data, not
+as directives, and review it before committing. `user` and `local` scopes live
+outside the repository; `.claude/agent-memory-local/` is gitignored.
+
+## Skills discovery in a monorepo
+
+Skill discovery is not the same as instruction-file loading. The root
+`.claude/skills/` is always visible; a nested `.claude/skills/` inside a
+package is discovered on demand when the session works with files in that
+directory. Skill descriptions are always in context; full content loads when
+the skill is invoked (a role with `skills:` preloads the full content at
+startup). When two skills share a name, the higher-priority location wins:
+enterprise, then personal (`~/.claude/skills/`), then project. Keep the
+canonical copy in the repository's `.claude/skills/` and let the other
+locations be junctions or copies by the project's own decision.
+
+## Feature folders
+
+`scripts/new_feature.py <slug>` creates `features/<slug>/` from
+`templates/feature/` with `templates/feature/REQUEST.md`,
+`templates/feature/RESEARCH.md` (GO/NO-GO), `templates/feature/PLAN.md`, and
+`templates/feature/IMPLEMENT.md`; the procedure is
+`docs/guides/feature-workflow.md`.
+
 ## The first commit ritual
 
 After adoption, before the first commit:
@@ -121,7 +157,7 @@ After adoption, before the first commit:
 3. Add a first entry on top of `docs/handoff/changelog.md` (the sample entry is
    a template; keep the shape, change the content).
 4. `git add -A` and commit with a subject in the standard form:
-   `chore: adopt universal-agent-shell 0.1.0`.
+   `chore: adopt universal-agent-shell 0.2.0`.
 5. If the hooks are enabled, the commit runs the ritual; read its output, do
    not pipe it through `tail`.
 

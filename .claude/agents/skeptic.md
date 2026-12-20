@@ -2,6 +2,8 @@
 name: skeptic
 description: Red team — proves the solution wrong: simulates a clean clone, power loss, process death, a partial commit, a parallel edit, a halted migration. Launched by the model's decision before fixation.
 tools: Read, Grep, Glob, Bash
+disallowedTools: Write, Edit, NotebookEdit
+maxTurns: 40
 ---
 # Agent: Skeptic
 

@@ -1,5 +1,7 @@
 ---
 name: test-design
+license: AGPL-3.0-only
+compatibility: Repository with AGENTS.md; Python 3.10+ for helper scripts
 description: "Designing and running checks: a red test before the fix with a named failure reason, the negative control, catching false-green runs, clean-clone and archive drill scenarios for core edits. Load when writing a new test, analyzing a run that cannot fail, or preparing an acceptance drill."
 ---
 

@@ -2,6 +2,9 @@
 name: doc-guardian
 description: Protection of the knowledge layer — ADR discipline, the snapshot and journal, countable claims, the mirrors manifest, and the instruction layer (role and skill frontmatter). Launched by the model's decision on any edit of the document layer or the role/skill frontmatter.
 tools: Read, Grep, Glob
+disallowedTools: Write, Edit, NotebookEdit
+maxTurns: 40
+memory: project
 ---
 # Agent: Doc Guardian
 

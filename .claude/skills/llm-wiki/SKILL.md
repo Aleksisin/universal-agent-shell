@@ -1,5 +1,7 @@
 ---
 name: llm-wiki
+license: AGPL-3.0-only
+compatibility: Repository with AGENTS.md; Python 3.10+ for helper scripts
 description: The LLM-Wiki knowledge layer (docs/wiki/) - a compiled interpretation layer above the ADRs and the snapshot. Load for "why is it built this way" questions, when working with the layer itself, and when maintaining its pages.
 ---
 # Skill: llm-wiki

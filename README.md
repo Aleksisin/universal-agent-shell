@@ -19,14 +19,14 @@ independent of which model or environment runs today.
 | Path | What lives there |
 |---|---|
 | `AGENTS.md` | the rulebook: project slots, layers, roles and rights, parallel work, stop-invariants, reporting, untrusted input, context rules. Ends with the marker `SHELL-RULEBOOK-LOADED-1` |
-| `.claude/` | the original adapter: `CLAUDE.md` (imports the rulebook), `settings.json`, commands, hooks, 9 agent roles, the canonical skills |
+| `.claude/` | the original adapter: `CLAUDE.md` (imports the rulebook), `settings.json`, commands, hooks (guards + lifecycle), 9 agent roles, the canonical skills, `rules/` (path-scoped rules loaded on matching paths), `agent-memory/` (project-scope role memory) |
 | `.codex/` | the read-only Codex adapter: `config.toml`, `hooks.json`, agents in TOML, Starlark rules |
 | `.githooks/` | `pre-commit`, `pre-merge-commit`, `prepare-commit-msg` → `tests/precommit.py`; fail-closed |
 | `tests/` | the contour: `check_consistency.py` + `cc/` (ten checks), `precommit.py`, `acceptance_gate.py`, the guard tests |
 | `risk_engine/`, `policy/` | governance: risk classification, review artifacts, `governance_check`, `artifact_draft`, the invariant registry and the artifact schema |
 | `docs/` | `handoff/` (state, changelog, rules, mirrors), `decisions/` (ADR template + ADR-0001..0004), `guides/` (index in `docs/guides/README.md`) |
-| `scripts/` | `adopt_shell.py` (install into a project), `new_project.py` (a new project with the shell) |
-| `templates/` | `project-min/`: a minimal project skeleton |
+| `scripts/` | `adopt_shell.py` (install into a project), `new_project.py` (a new project with the shell), `new_feature.py` (create a feature folder) |
+| `templates/` | `project-min/`: a minimal project skeleton; `feature/`: feature folder templates (REQUEST, research, plan, implement) |
 | `reports/` | shell-build history only (not copied on adoption): the report and the ratified task |
 
 ## Quick start
@@ -48,6 +48,14 @@ Full procedure, including the skills fan-out and the first-commit ritual:
 with `git config core.hooksPath .githooks`, run the consistency check, write the
 first state and journal entry, commit.
 
+## Why the harness matters
+
+A prompt alone cannot isolate context, enforce a tool restriction, load a rule
+by path, or run a hook before a call. The shell puts a rule where it holds even
+when the model is wrong — a deny rule, a hook, a red-first cell — and keeps the
+rulebook sentence for the honest case. The full table is
+`docs/guides/harness.md`.
+
 ## Principles
 
 - **One fact, one primary carrier.** A second copy is a place that will be stale.
@@ -60,7 +68,7 @@ first state and journal entry, commit.
 
 ## Status
 
-Version 0.1.0, 2026-12-20 (`VERSION`). The shell is assembled and verified.
+Version 0.2.0, 2026-12-20 (`VERSION`). The shell is assembled and verified.
 Repository: public, [github.com/Aleksisin/universal-agent-shell](https://github.com/Aleksisin/universal-agent-shell)
 (published 2026-12-20).
 

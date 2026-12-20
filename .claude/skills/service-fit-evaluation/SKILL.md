@@ -3,7 +3,8 @@ name: service-fit-evaluation
 description: "Use when evaluating a service, plan, tool, model, harness or method for fit with a concrete project — SaaS quotas, APIs, proxies, vendor clients, open-source tools, model announcements."
 version: 1.0.0
 author: Hermes Agent
-license: MIT
+license: AGPL-3.0-only
+compatibility: Repository with AGENTS.md; Python 3.10+ for helper scripts
 platforms: [linux, macos, windows]
 metadata:
   hermes:

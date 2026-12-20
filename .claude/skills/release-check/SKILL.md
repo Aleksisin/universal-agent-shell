@@ -1,5 +1,8 @@
 ---
 name: release-check
+license: AGPL-3.0-only
+compatibility: Repository with AGENTS.md; Python 3.10+ for helper scripts
+disallowed-tools: Write, Edit, NotebookEdit
 description: "Release acceptance: the mandatory run set, the clean-clone and history-less archive procedure, the regression list, and the RELEASE ACCEPTANCE format. Load before fixing a result, when preparing a normative-core commit, and whenever reproducibility is in question."
 ---
 

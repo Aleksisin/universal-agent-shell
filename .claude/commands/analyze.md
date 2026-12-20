@@ -1,5 +1,6 @@
 ---
 description: Structured analysis of given material
+argument-hint: <material>
 ---
 # /analyze <material> — Structured analysis
 

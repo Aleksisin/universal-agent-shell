@@ -231,6 +231,10 @@ def check_skills(report: Report) -> None:
             report.fail("5", f"skill {name!r}: frontmatter name is {fields.get('name')!r}, must equal the directory name")
         if not fields.get("description"):
             report.fail("5", f"skill {name!r}: frontmatter has no description")
+        if not fields.get("license"):
+            report.fail("5", f"skill {name!r}: frontmatter has no license")
+        if not fields.get("compatibility"):
+            report.fail("5", f"skill {name!r}: frontmatter has no compatibility")
 
 
 # --- 6. Agent role frontmatter and rights ------------------------------------
@@ -269,6 +273,21 @@ def check_agents(report: Report) -> None:
             report.fail("6", f"{role}: a role without write tools or Bash must be exactly {READ_ONLY_TOOLS}, got {tools}")
         if has_bash and "read-only" not in text.lower():
             report.fail("6", f"{role}: has Bash but does not state that the shell is for read-only commands only")
+        memory = fields.get("memory")
+        if memory is not None:
+            if memory not in ("user", "project", "local"):
+                report.fail("6", f"{role}: memory must be user, project, or local, got {memory!r}")
+            elif memory == "project":
+                memory_file = ROOT / ".claude" / "agent-memory" / role / "MEMORY.md"
+                if not memory_file.exists():
+                    report.fail("6", f"{role}: memory: project requires .claude/agent-memory/{role}/MEMORY.md")
+        max_turns = fields.get("maxturns")
+        if max_turns is not None:
+            if not str(max_turns).strip().isdigit() or int(str(max_turns).strip()) <= 0:
+                report.fail("6", f"{role}: maxTurns must be a positive integer, got {max_turns!r}")
+        disallowed = _tool_list(fields.get("disallowedtools", ""))
+        if disallowed and not {"Write", "Edit", "NotebookEdit"}.issubset(set(disallowed)):
+            report.fail("6", f"{role}: disallowedTools must close Write, Edit, and NotebookEdit, got {disallowed}")
 
 
 # --- 7. Secrets guard registration -------------------------------------------
@@ -292,6 +311,16 @@ def check_guard_registration(report: Report) -> None:
                         registered = True
             if not registered:
                 report.fail("7", "settings.json registers no PreToolUse hook that runs secrets_guard")
+            for event, script in (("SessionStart", "session_start.py"),
+                                  ("SubagentStop", "subagent_stop.py"),
+                                  ("PreCompact", "pre_compact.py")):
+                found = False
+                for entry in hooks.get(event, []) if isinstance(hooks, dict) else []:
+                    for hook in entry.get("hooks", []) if isinstance(entry, dict) else []:
+                        if isinstance(hook, dict) and script in str(hook.get("command", "")):
+                            found = True
+                if not found:
+                    report.fail("7", f"settings.json registers no {event} hook that runs {script}")
     config_path = ROOT / ".claude" / "guard-config.json"
     if not config_path.exists():
         report.fail("7", ".claude/guard-config.json is missing")
@@ -304,6 +333,9 @@ def check_guard_registration(report: Report) -> None:
         protected = config.get("protected") if isinstance(config, dict) else None
         if not isinstance(protected, list) or not [item for item in protected if isinstance(item, str) and item.strip()]:
             report.fail("7", ".claude/guard-config.json: 'protected' must be a non-empty list of names")
+        verdict_roles = config.get("verdict_roles") if isinstance(config, dict) else None
+        if not isinstance(verdict_roles, list) or not [item for item in verdict_roles if isinstance(item, str) and item.strip()]:
+            report.fail("7", ".claude/guard-config.json: 'verdict_roles' must be a non-empty list of role names")
     if not (ROOT / "tests" / "test_secrets_guard.py").exists():
         report.fail("7", "tests/test_secrets_guard.py is missing")
 
@@ -396,6 +428,34 @@ def check_document_reachability(report: Report) -> None:
     for name in guides:
         if name not in joined:
             report.fail("10", f"docs/guides/{name} is not named in docs/guides/README.md or AGENTS.md")
+    rules_dir = ROOT / ".claude" / "rules"
+    if rules_dir.is_dir():
+        paths, _ = index_paths()
+        for rule in sorted(rules_dir.glob("*.md")):
+            text = read_text(rule)
+            match = re.match(r"^---\s*\n(.*?)\n---", text, re.DOTALL)
+            patterns: list[str] = []
+            if match:
+                block = match.group(1).splitlines()
+                for position, line in enumerate(block):
+                    stripped = line.strip()
+                    if stripped.startswith("paths:"):
+                        tail = stripped.split(":", 1)[1].strip()
+                        if tail.startswith("["):
+                            patterns = [item.strip().strip('"').strip("'") for item in tail.strip("[]").split(",") if item.strip()]
+                        else:
+                            for item in block[position + 1:]:
+                                item = item.strip()
+                                if not item.startswith("- "):
+                                    break
+                                patterns.append(item[2:].strip().strip('"').strip("'"))
+                        break
+            if not patterns:
+                report.fail("10", f".claude/rules/{rule.name}: no paths frontmatter")
+                continue
+            for pattern in patterns:
+                if not any(fnmatch.fnmatch(path, pattern) for path in paths):
+                    report.fail("10", f".claude/rules/{rule.name}: paths pattern matches no tracked file: {pattern}")
 
 
 #: Ordered registry: (number, title, function). Numbering is the interface.

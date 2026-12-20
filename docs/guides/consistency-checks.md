@@ -86,12 +86,14 @@ with the reason in the journal. Do not add an exception field.
 **What it checks.** That `.claude/skills/` and the closed list agree: the set
 of skill directories equals `SKILL_RESPONSIBILITY` in `tests/cc/base.py`, and
 every skill has a `SKILL.md` whose frontmatter `name` equals the directory name
-and whose `description` is non-empty. The canonical directory is
-`.claude/skills/`; a junction elsewhere is not a second source.
+and whose `description`, `license`, and `compatibility` are non-empty. The
+canonical directory is `.claude/skills/`; a junction elsewhere is not a second
+source.
 
 **How it fails.** A skill directory is added, removed or renamed without the
 closed list; a `SKILL.md` is missing its frontmatter, has a `name` that does
-not match the directory, or has no description.
+not match the directory, or lacks `description`, `license`, or
+`compatibility`.
 
 **How to fix.** Update the skill and `SKILL_RESPONSIBILITY` in the same change;
 a removed skill is removed from both, and the reason goes into the journal.
@@ -102,21 +104,29 @@ a removed skill is removed from both, and the reason goes into the journal.
 exist and carry frontmatter `name` (equal to the file stem), `description` and
 `tools`; a role without write tools and without `Bash` must be exactly
 `Read, Grep, Glob`; a role with `Bash` must state in its body that the shell is
-for read-only commands only.
+for read-only commands only. Optional fields are validated: `memory` must be
+`user`, `project`, or `local`, and `project` requires
+`.claude/agent-memory/<role>/MEMORY.md`; `maxTurns` must be a positive integer;
+`disallowedTools`, when present, must close `Write`, `Edit`, and
+`NotebookEdit`.
 
 **How it fails.** A role file is missing or lacks frontmatter; a role name
 disagrees with its file; a read-only role gained a tool; a Bash role lost the
-read-only statement.
+read-only statement; `memory: project` points at a missing memory file; a
+malformed `maxTurns` or a partial `disallowedTools` list.
 
 **How to fix.** Correct the frontmatter or the mandate. Rights are a decision:
 changing a role's rights is recorded in an ADR, not only in the file.
 
 ## 7. Secrets guard registration
 
-**What it checks.** That the secrets guard is wired where it runs:
-`.claude/settings.json` registers a `PreToolUse` hook whose command runs
-`secrets_guard`, `.claude/guard-config.json` exists and parses with a
-non-empty `protected` list of names, and `tests/test_secrets_guard.py` exists.
+**What it checks.** That the secrets guard and the lifecycle hooks are wired
+where they run: `.claude/settings.json` registers a `PreToolUse` hook whose
+command runs `secrets_guard`, plus a `SessionStart` hook running
+`session_start.py`, a `SubagentStop` hook running `subagent_stop.py`, and a
+`PreCompact` hook running `pre_compact.py`; `.claude/guard-config.json` exists
+and parses with a non-empty `protected` list of names and a non-empty
+`verdict_roles` list; `tests/test_secrets_guard.py` exists.
 
 **How it fails.** The hook registration was removed or renamed; the config was
 edited into invalid JSON or an empty list; the guard test file is missing.
@@ -156,11 +166,14 @@ work to `docs/handoff/changelog.md`.
 ## 10. Document reachability
 
 **What it checks.** That every guide `docs/guides/*.md` (except `README.md`)
-is named in `docs/guides/README.md` or in `AGENTS.md`. A document nobody
-indexes is a document nobody reads.
+is named in `docs/guides/README.md` or in `AGENTS.md`, and that every path-
+scoped rule `.claude/rules/*.md` declares a `paths:` frontmatter whose patterns
+each match at least one tracked file. A document nobody indexes is a document
+nobody reads; a rule whose pattern matches nothing never loads.
 
 **How it fails.** A guide was added and the index was not updated; a guide was
-renamed and the index kept the old name.
+renamed and the index kept the old name; a rule has no `paths:` list or a
+pattern that matches no tracked file.
 
 **How to fix.** Add the line to the index in the same change that adds the
-file. The index is a list of names, not a copy of the content.
+file; fix the pattern or remove the rule.

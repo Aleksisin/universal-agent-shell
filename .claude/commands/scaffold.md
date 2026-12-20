@@ -1,5 +1,6 @@
 ---
 description: Create a component skeleton
+argument-hint: <path>
 ---
 # /scaffold <path> — Create a skeleton
 

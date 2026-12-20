@@ -2,6 +2,9 @@
 name: reviewer
 description: Senior diff review before merge — security, data, migrations, races, compatibility, tests. Only "will break / may break / risk"; style is not a finding. Launched by the model's decision.
 tools: Read, Grep, Glob, Bash
+disallowedTools: Write, Edit, NotebookEdit
+maxTurns: 40
+memory: project
 ---
 # Agent: Reviewer
 

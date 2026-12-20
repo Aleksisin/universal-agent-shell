@@ -2,6 +2,8 @@
 name: security
 description: Security audit — the secrets guard in settings.json, role rights, dangerous bash masks, tool derivatives. Does not read the contents of secrets. Launched by the model's decision after changes to environment configurations.
 tools: Read, Grep, Glob
+disallowedTools: Write, Edit, NotebookEdit
+maxTurns: 40
 ---
 # Agent: Security Auditor
 

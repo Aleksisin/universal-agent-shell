@@ -1,0 +1,181 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Tests for the agent surface added by the rules/hooks/memory pass.
+
+Cells cover: path-scoped rules files, role frontmatter (memory, maxTurns,
+disallowedTools), command hints, skill metadata, the three lifecycle hooks
+(SessionStart, SubagentStop, PreCompact) including their negative cases, and
+the feature-folder script.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+HOOKS = ROOT / ".claude" / "hooks"
+
+
+def run_hook(script: str, payload: str = "", env_root: Path | None = None) -> subprocess.CompletedProcess:
+    env = dict(os.environ)
+    if env_root is not None:
+        env["SHELL_HOOK_ROOT"] = str(env_root)
+    return subprocess.run(
+        [sys.executable, str(HOOKS / script)],
+        input=payload.encode("utf-8"),
+        capture_output=True,
+        env=env,
+        timeout=30,
+        check=False,
+    )
+
+
+class RulesFilesTest(unittest.TestCase):
+    def test_rules_have_paths_frontmatter(self) -> None:
+        rules = sorted((ROOT / ".claude" / "rules").glob("*.md"))
+        self.assertGreaterEqual(len(rules), 6)
+        for rule in rules:
+            text = rule.read_text(encoding="utf-8")
+            self.assertTrue(text.startswith("---\n"), rule.name)
+            self.assertIn("paths:", text.split("---", 2)[1], rule.name)
+            self.assertIn("  - \"", text.split("---", 2)[1], rule.name)
+
+
+class AgentSurfaceTest(unittest.TestCase):
+    def test_roles_carry_enforcement_fields(self) -> None:
+        roles = sorted((ROOT / ".claude" / "agents").glob("*.md"))
+        self.assertEqual(len(roles), 9)
+        for role in roles:
+            text = role.read_text(encoding="utf-8")
+            front = text.split("---", 2)[1]
+            self.assertIn("disallowedTools: Write, Edit, NotebookEdit", front, role.name)
+            self.assertIn("maxTurns:", front, role.name)
+
+    def test_project_memory_roles_have_memory_file(self) -> None:
+        for role in ("reviewer", "reviewer-delta", "maintainer", "doc-guardian", "test-engineer"):
+            text = (ROOT / ".claude" / "agents" / f"{role}.md").read_text(encoding="utf-8")
+            self.assertIn("memory: project", text.split("---", 2)[1], role)
+            self.assertTrue((ROOT / ".claude" / "agent-memory" / role / "MEMORY.md").is_file(), role)
+
+    def test_commands_carry_argument_hint(self) -> None:
+        for command in sorted((ROOT / ".claude" / "commands").glob("*.md")):
+            front = command.read_text(encoding="utf-8").split("---", 2)[1]
+            self.assertIn("argument-hint:", front, command.name)
+
+    def test_skills_carry_license_and_compatibility(self) -> None:
+        skills = sorted(p for p in (ROOT / ".claude" / "skills").iterdir() if p.is_dir())
+        self.assertEqual(len(skills), 32)
+        for skill in skills:
+            front = (skill / "SKILL.md").read_text(encoding="utf-8").split("---", 2)[1]
+            self.assertIn("license: AGPL-3.0-only", front, skill.name)
+            self.assertIn("compatibility:", front, skill.name)
+
+    def test_read_only_skills_close_write_tools(self) -> None:
+        for name in ("code-review", "release-check", "security-audit", "docs-consistency"):
+            front = (ROOT / ".claude" / "skills" / name / "SKILL.md").read_text(encoding="utf-8").split("---", 2)[1]
+            self.assertIn("disallowed-tools: Write, Edit, NotebookEdit", front, name)
+
+
+class LifecycleHooksTest(unittest.TestCase):
+    def test_settings_register_fail_closed_lifecycle_hooks(self) -> None:
+        settings = json.loads((ROOT / ".claude" / "settings.json").read_text(encoding="utf-8"))
+        hooks = settings["hooks"]
+        for event, script in (("SessionStart", "session_start.py"),
+                              ("SubagentStop", "subagent_stop.py"),
+                              ("PreCompact", "pre_compact.py")):
+            self.assertIn(event, hooks)
+            command = hooks[event][0]["hooks"][0]["command"]
+            self.assertIn(script, command)
+            self.assertIn("exit 2", command)
+
+    def test_session_start_prints_marker_and_state(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "AGENTS.md").write_text("# rulebook\n\nSHELL-RULEBOOK-LOADED-1\n", encoding="utf-8")
+            (root / "docs" / "handoff").mkdir(parents=True)
+            (root / "docs" / "handoff" / "state.md").write_text("# State\n\n- item one\n", encoding="utf-8")
+            result = run_hook("session_start.py", "", root)
+            self.assertEqual(result.returncode, 0, result.stderr.decode("utf-8", "replace"))
+            out = result.stdout.decode("utf-8", "replace")
+            self.assertIn("SHELL SESSION START", out)
+            self.assertIn("rulebook marker: OK", out)
+            self.assertIn("item one", out)
+
+    def test_session_start_reports_missing_marker(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "AGENTS.md").write_text("# rulebook\n\nno marker here\n", encoding="utf-8")
+            result = run_hook("session_start.py", "", root)
+            self.assertEqual(result.returncode, 0)
+            self.assertIn("MISSING", result.stdout.decode("utf-8", "replace"))
+
+    def test_subagent_stop_blocks_review_role_without_verdict(self) -> None:
+        payload = json.dumps({"agent_type": "reviewer", "last_assistant_message": "looks fine to me"})
+        result = run_hook("subagent_stop.py", payload)
+        self.assertEqual(result.returncode, 0, result.stderr.decode("utf-8", "replace"))
+        data = json.loads(result.stdout.decode("utf-8"))
+        self.assertEqual(data.get("decision"), "block")
+        self.assertIn("VERDICT", data.get("reason", ""))
+
+    def test_subagent_stop_allows_verdict_and_other_roles(self) -> None:
+        payload = json.dumps({"agent_type": "reviewer", "last_assistant_message": "findings\n\nVERDICT: PASS"})
+        result = run_hook("subagent_stop.py", payload)
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(result.stdout.decode("utf-8").strip(), "")
+        payload = json.dumps({"agent_type": "architect", "last_assistant_message": "done"})
+        result = run_hook("subagent_stop.py", payload)
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(result.stdout.decode("utf-8").strip(), "")
+
+    def test_subagent_stop_refuses_malformed_guard_config(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / ".claude").mkdir()
+            (root / ".claude" / "guard-config.json").write_text("{not json", encoding="utf-8")
+            payload = json.dumps({"agent_type": "reviewer", "last_assistant_message": "VERDICT: PASS"})
+            result = run_hook("subagent_stop.py", payload, root)
+            self.assertEqual(result.returncode, 2)
+
+    def test_pre_compact_writes_bounded_snapshot(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "docs" / "handoff").mkdir(parents=True)
+            (root / "docs" / "handoff" / "state.md").write_text("# State\n\n- item\n", encoding="utf-8")
+            result = run_hook("pre_compact.py", "{}", root)
+            self.assertEqual(result.returncode, 0, result.stderr.decode("utf-8", "replace"))
+            snapshots = list((root / ".governance" / "compaction-snapshots").glob("*.md"))
+            self.assertEqual(len(snapshots), 1)
+            self.assertIn("- item", snapshots[0].read_text(encoding="utf-8"))
+
+
+class FeatureScriptTest(unittest.TestCase):
+    def test_new_feature_creates_layout_and_refuses_duplicate(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            shutil.copytree(ROOT / "templates" / "feature", root / "templates" / "feature")
+            script = ROOT / "scripts" / "new_feature.py"
+            first = subprocess.run(
+                [sys.executable, str(script), "demo-feature", "--root", str(root)],
+                capture_output=True, timeout=30, check=False,
+            )
+            self.assertEqual(first.returncode, 0, first.stderr.decode("utf-8", "replace"))
+            target = root / "features" / "demo-feature"
+            for relative in ("REQUEST.md", "research/RESEARCH.md", "plan/PLAN.md", "implement/IMPLEMENT.md"):
+                self.assertTrue((target / relative).is_file(), relative)
+            second = subprocess.run(
+                [sys.executable, str(script), "demo-feature", "--root", str(root)],
+                capture_output=True, timeout=30, check=False,
+            )
+            self.assertEqual(second.returncode, 2)
+            self.assertIn("REFUSED", second.stderr.decode("utf-8", "replace"))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -18,6 +18,10 @@ is not named here, so a new guide is added together with its line.
 | `consistency-checks.md` | The catalog of the ten consistency checks: what each one checks, how it fails, how to fix it. |
 | `artifact-registry.md` | Review artifacts: where they live, the schema, the draft tool, binding to an exact SHA, why CRITICAL needs two. |
 | `invariants-map.md` | The invariant registry: `policy/invariants.json` format, the control-plane list, how to add an invariant, severity mapping to risk class. |
+| `cross-model.md` | The cross-model workflow: plan review by a second family before the work, verification after it, verdict and limits. |
+| `feature-workflow.md` | Feature folders: `REQUEST`, research with a GO/NO-GO gate, plan with test gates, implement record, and the script that creates them. |
+| `permissions.md` | Permissions and hardening: what the shell sets, optional write confinement and sandbox, the limits of each mechanism. |
+| `harness.md` | Why the harness matters: the capabilities a prompt cannot replace, and the two consequences the shell is built on. |
 
 Start with `adoption.md` if you are installing the shell, and with
 `consistency-checks.md` if a run is red.

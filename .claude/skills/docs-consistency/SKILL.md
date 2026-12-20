@@ -1,5 +1,9 @@
 ---
 name: docs-consistency
+license: AGPL-3.0-only
+compatibility: Repository with AGENTS.md; Python 3.10+ for helper scripts
+disallowed-tools: Write, Edit, NotebookEdit
+paths: ["docs/**", "AGENTS.md", "README.md"]
 description: The document layer's discipline - reference integrity, EOL and encoding canon, mirrors, snapshot and journal hygiene, derivative debt. ALWAYS load when editing any md document or tool configuration, renaming or moving files, or running tests/check_consistency.py.
 ---
 # The document layer: accumulated pitfalls

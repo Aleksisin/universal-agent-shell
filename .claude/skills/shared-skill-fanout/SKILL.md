@@ -1,5 +1,7 @@
 ---
 name: shared-skill-fanout
+license: AGPL-3.0-only
+compatibility: Repository with AGENTS.md; Python 3.10+ for helper scripts
 description: "Fan out promoted skills to every consumer and verify each link: canon vs copy parity, junction vs real directory, one policy table. Use when promoting a skill to a shared library, fixing missing or extra links, or auditing that every consumer actually sees a skill."
 ---
 

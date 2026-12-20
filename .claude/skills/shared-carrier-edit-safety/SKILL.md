@@ -1,5 +1,7 @@
 ---
 name: shared-carrier-edit-safety
+license: AGPL-3.0-only
+compatibility: Repository with AGENTS.md; Python 3.10+ for helper scripts
 description: "Safe edits to a shared file edited by several agents or sessions: base edits on the HEAD blob, verify by content diff, read EOL canon first, commit only named paths. Use when editing shared state, changelog, rules, or any multi-writer file, or when a concurrent commit wiped your uncommitted edit."
 ---
 

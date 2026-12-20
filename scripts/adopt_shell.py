@@ -7,7 +7,7 @@ Usage:
 
 What it does:
   - copies the shell (the directory containing this script's parent) into the
-    target, excluding .git, reports/, templates/, .governance/, caches,
+    target, excluding .git, reports/, templates/project-min/, .governance/, caches,
     .agents/ and project.json;
   - writes project.json: {"name", "adopted_at", "shell_version"} (version from
     VERSION);
@@ -32,7 +32,7 @@ from pathlib import Path
 SOURCE = Path(__file__).resolve().parents[1]
 
 EXCLUDED_NAMES = frozenset({
-    ".git", "reports", "templates", ".governance", ".agents", "project.json",
+    ".git", "reports", "project-min", ".governance", ".agents", "project.json",
     "settings.local.json", "__pycache__", ".pytest_cache", ".mypy_cache",
     ".ruff_cache", ".hermes", "scratch", ".worktrees", "node_modules",
 })

@@ -35,6 +35,42 @@
           }
         ]
       }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c 'for py in python3 python; do command -v \"$py\" >/dev/null 2>&1 && exec \"$py\" \"$CLAUDE_PROJECT_DIR/.claude/hooks/session_start.py\"; done; echo \"session_start.py: no python interpreter found\" >&2; exit 2'",
+            "statusMessage": "Session start",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c 'for py in python3 python; do command -v \"$py\" >/dev/null 2>&1 && exec \"$py\" \"$CLAUDE_PROJECT_DIR/.claude/hooks/subagent_stop.py\"; done; echo \"subagent_stop.py: no python interpreter found\" >&2; exit 2'",
+            "statusMessage": "Subagent verdict",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c 'for py in python3 python; do command -v \"$py\" >/dev/null 2>&1 && exec \"$py\" \"$CLAUDE_PROJECT_DIR/.claude/hooks/pre_compact.py\"; done; echo \"pre_compact.py: no python interpreter found\" >&2; exit 2'",
+            "statusMessage": "Pre-compact snapshot",
+            "timeout": 20
+          }
+        ]
+      }
     ]
   },
   "permissions": {
@@ -64,7 +100,21 @@
       "Bash(git stash:*)",
       "Bash(git rebase:*)",
       "Bash(git merge:*)",
-      "Bash(git commit --amend:*)"
+      "Bash(git commit --amend:*)",
+      "Bash(rm:*)",
+      "Bash(rmdir:*)",
+      "Bash(shred:*)",
+      "Bash(unlink:*)",
+      "Bash(dd:*)",
+      "Bash(mkfs:*)",
+      "Bash(fdisk:*)",
+      "Bash(chmod:*)",
+      "Bash(chown:*)",
+      "Bash(kill:*)",
+      "Bash(killall:*)",
+      "Bash(pkill:*)",
+      "Bash(pip:*)",
+      "Bash(pip3:*)"
     ],
     "allow": [
       "Bash(git status:*)",
@@ -76,6 +126,9 @@
       "Bash(python tests/test_secrets_guard.py)",
       "Bash(python3 tests/check_consistency.py)",
       "Bash(python3 tests/test_secrets_guard.py)"
-    ]
-  }
+    ],
+    "disableBypassPermissionsMode": "disable"
+  },
+  "plansDirectory": "./.claude/plans",
+  "respectGitignore": true
 }

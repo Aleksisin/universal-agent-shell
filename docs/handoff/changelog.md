@@ -4,6 +4,54 @@ Append-only journal. New entries go on top, before the previous one. Closed
 volumes move to `docs/handoff/history/` by rotation; entries there are never
 edited. One entry per task, in the template of `rules.md`.
 
+## [2026-12-20] version 0.2.0, task 5 — agent surface from the best-practice review
+
+**Done**
+- Path-scoped rules: six files in `.claude/rules/` with `paths:` frontmatter
+  (docs layer, contour, governance, skills/roles/commands, adapters, parallel
+  work); the rulebook was trimmed from 668 to 525 lines and points to them.
+- Role memory: `memory: project` on reviewer, reviewer-delta, maintainer,
+  doc-guardian, test-engineer; seeded `.claude/agent-memory/<role>/MEMORY.md`;
+  `.claude/agent-memory-local/` gitignored; memory is named untrusted input.
+- Lifecycle hooks: `session_start.py` (marker + snapshot header),
+  `subagent_stop.py` (review roles must end with `VERDICT:`), `pre_compact.py`
+  (bounded state snapshot), registered fail-closed in `.claude/settings.json`.
+- Frontmatter: `disallowedTools`, `maxTurns`, `memory` on all 9 roles;
+  `argument-hint` on 4 commands; `license` and `compatibility` on 32 skills;
+  `disallowed-tools` on 4 read-only skills; `paths` on 2 doc skills.
+- Context and sessions section in `AGENTS.md` (one task per session, compact
+  with a hint, rewind, subagents, context rot).
+- Permissions: destructive Bash commands in `ask`, bypass mode disabled,
+  `plansDirectory`, `respectGitignore`; optional hardening in
+  `docs/guides/permissions.md`.
+- Cross-model workflow guide, feature workflow guide with `templates/feature/`
+  and `scripts/new_feature.py`, harness guide; guides index updated.
+- Contour: checks 5, 6, 7, 10 extended; new `tests/test_agent_surface.py` and
+  the `surface_tests` stage of the acceptance gate.
+
+**Deviations**
+- The rulebook is 525 lines, not the 200-line guidance for instruction files:
+  it carries the normative core and now delegates branch detail to
+  `.claude/rules/`.
+
+**Not done from the task**
+- none
+
+**Affected invariants**
+- none (the closed list of 32 skills is unchanged)
+
+**Data schema**
+- not affected
+
+**Closed lists of the project**
+- none
+
+**Ownership and state**
+- changed by this task — `.claude/rules/`, `.claude/agent-memory/`,
+  `.claude/hooks/`, `.claude/settings.json`, `.claude/guard-config.json`,
+  roles, commands, skills frontmatter, `AGENTS.md`, guides, templates,
+  scripts, tests, `INVENTORY.md`, `VERSION`.
+
 ## [2026-12-20] version 0.1.0, task 4 — public release, English-only, traces removed
 
 **Done**

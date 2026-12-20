@@ -6,7 +6,7 @@ is true now, never completed tasks or test protocols (those live in
 
 ## Right now
 
-- Shell version: 0.1.0 (`VERSION`).
+- Shell version: 0.2.0 (`VERSION`).
 - No window is reserved.
 - The shell repository is committed on `main` and its tree is clean; the
   working tree matches `HEAD`.
@@ -16,6 +16,12 @@ is true now, never completed tasks or test protocols (those live in
 - Repository: public GitHub repository Aleksisin/universal-agent-shell
   (published 2026-12-20).
 - Language: English only; no local paths or source-project traces.
+- Agent surface (v0.2.0): path-scoped rules in `.claude/rules/` (6 files, `paths:`
+  frontmatter); project memory for 5 roles under `.claude/agent-memory/`;
+  lifecycle hooks SessionStart, SubagentStop, PreCompact; frontmatter fields
+  on skills, roles, commands; `docs/guides/` gained cross-model,
+  feature-workflow, permissions, harness; `templates/feature/` and
+  `scripts/new_feature.py`.
 
 ## Reservations
 
@@ -33,8 +39,10 @@ _none_
 
 ## Next steps
 
-1. <the next concrete action>
-2. <the one after it>
+1. Port the same agent surface into the source project's scaffolding under
+   its own governance route.
+2. Optional: enable workspace write confinement (`docs/guides/permissions.md`)
+   when the session works inside one repository only.
 
 ## Notes
 

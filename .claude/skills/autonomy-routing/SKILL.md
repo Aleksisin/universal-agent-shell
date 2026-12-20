@@ -1,5 +1,7 @@
 ---
 name: autonomy-routing
+license: AGPL-3.0-only
+compatibility: Repository with AGENTS.md; Python 3.10+ for helper scripts
 description: "Use when choosing Loop, Goal, Cron, delegation, Kanban, profiles, Bot Mode, or MoA for a task. Route by lifetime, ownership, and model diversity; compose only when each layer has a verified purpose."
 ---
 
