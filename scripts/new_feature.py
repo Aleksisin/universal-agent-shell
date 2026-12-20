@@ -3,12 +3,13 @@
 """Create a feature folder from templates/feature/.
 
 Usage:
-    python3 scripts/new_feature.py <slug> [--root DIR]
+    python3 scripts/new_feature.py <slug> [--root DIR] [--map]
 
 Copies REQUEST.md, RESEARCH.md, PLAN.md, IMPLEMENT.md into
 <root>/features/<slug>/ with the layout the feature-workflow guide
-describes, and refuses an existing folder. <slug> is lowercase letters,
-digits, and hyphens.
+describes, and refuses an existing folder. With --map it also copies the
+wayfinder map (MAP.md) and a first decision ticket under tickets/. <slug> is
+lowercase letters, digits, and hyphens.
 """
 
 from __future__ import annotations
@@ -33,6 +34,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Create a feature folder from templates/feature/.")
     parser.add_argument("slug", help="feature slug: lowercase letters, digits, hyphens")
     parser.add_argument("--root", default=str(ROOT), help="project root (default: the repository root)")
+    parser.add_argument("--map", action="store_true", help="also create the wayfinder MAP.md and tickets/01-first-decision.md")
     args = parser.parse_args(argv)
     if not SLUG_RE.match(args.slug):
         print(f"REFUSED: slug must match {SLUG_RE.pattern}: {args.slug!r}", file=sys.stderr)
@@ -43,16 +45,22 @@ def main(argv: list[str] | None = None) -> int:
     if target.exists():
         print(f"REFUSED: {target} already exists", file=sys.stderr)
         return 2
-    missing = [src for src, _ in LAYOUT if not (templates / src).exists()]
+    layout = list(LAYOUT)
+    if args.map:
+        layout += [("MAP.md", "MAP.md"), ("TICKET.md", "tickets/01-first-decision.md")]
+    missing = [src for src, _ in layout if not (templates / src).exists()]
     if missing:
         print(f"REFUSED: templates missing: {', '.join(missing)}", file=sys.stderr)
         return 2
-    for src, dst in LAYOUT:
+    for src, dst in layout:
         destination = target / dst
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(templates / src, destination)
     print(f"created {target}")
-    print("next: fill REQUEST.md, then write research/RESEARCH.md and its GO/NO-GO verdict")
+    if args.map:
+        print("next: fill MAP.md, then open tickets under tickets/ and work the frontier")
+    else:
+        print("next: fill REQUEST.md, then write research/RESEARCH.md and its GO/NO-GO verdict")
     return 0
 
 

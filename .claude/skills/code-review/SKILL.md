@@ -252,3 +252,48 @@ guard itself where possible, never a second written form of the rule - two
 written forms drift apart silently and the probe stays green on what the
 guard reddens. And a cell must be able to redden: pin it with a mutation
 that fails, not with a green run.
+
+## Two-axis review: Standards and Spec
+
+A review of a branch or a work-in-progress answers two questions that stay
+separate, because a change can pass one and fail the other:
+
+- **Standards**: does the code follow this repository's documented standards
+  (`docs/guides/coding-standards.md`, `CONTRIBUTING.md` when present, and the
+  coding rules of `AGENTS.md`)?
+- **Spec**: does the code faithfully implement what the originating request
+  or spec asked for?
+
+**Pin the fixed point first.** The diff is `git diff --merge-base
+<fixed-point>` plus untracked files (`git ls-files --others
+--exclude-standard`). Resolve the ref (`git rev-parse <fixed-point>`) and
+refuse an empty diff before dispatching anything.
+
+**Find the spec source** in this order: issue or request references in the
+commit messages; a path the human passed; a spec file matching the branch or
+feature name; otherwise ask where it is. If there is none, skip the Spec axis
+and say so.
+
+**Standards sources** are every file documenting how code is written here,
+plus the smell baseline below. Two rules bind the baseline: **the repository
+overrides** (a documented standard wins where the baseline would flag it), and
+**a smell is always a judgement call** ("possible Feature Envy"), never a hard
+violation. Skip anything tooling already enforces.
+
+Smell baseline (Fowler, *Refactoring*, ch. 3) - name the smell, quote the
+hunk, say what to do: Mysterious Name (rename), Duplicated Code (extract one
+place), Feature Envy (move behaviour to the data it envies), Data Clumps
+(bundle the fields), Primitive Obsession (give the concept a type), Long
+Function (extract by job), Long Parameter List (introduce an object),
+Speculative Generality (delete until a real need shows), Shotgun Surgery
+(gather the scattered change in one module), Divergent Change (split by
+reason to change), Message Chains (hide the walk), Middle Man (remove it),
+Refused Bequest (compose instead of inherit).
+
+**Run the two axes as parallel subagents**, each started with a fresh context
+window (a forked context inherits the parent's assumptions and is not a fresh
+reader). The Standards subagent receives the standards sources and the smell
+baseline pasted in full; the Spec subagent receives the spec and the diff.
+Report the two results side by side under `## Standards` and `## Spec`
+without merging or reranking them: the value is in seeing that one axis
+passed while the other failed.

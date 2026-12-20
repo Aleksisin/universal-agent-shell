@@ -19,6 +19,46 @@ spec, and it is not a permanent document — after the feature is done the
 stable part moves to the spec, the result to the journal, and the folder is
 deleted or kept as history by the project's own rule.
 
+## Wayfinder: a map of decision tickets
+
+When the work is larger than one session can hold and the way to the end is
+still foggy, do not plan it as a list of steps. Chart it as a **map** of
+decision tickets inside the feature folder:
+
+    features/<slug>/
+      MAP.md                    the map: destination, notes, decisions so far,
+                                not yet specified, out of scope
+      tickets/<NN-short-name>.md  one decision ticket per file
+
+Start from `templates/feature/MAP.md` and `templates/feature/TICKET.md`
+(`python3 scripts/new_feature.py <slug> --map` creates both).
+
+**Plan, don't do.** A ticket resolves a decision (or a fact a decision waits
+on), not a slice of the build. The map is done when the way is clear: no open
+tickets, nothing in "Not yet specified" left to sharpen.
+
+- **Frontier**: open tickets whose blockers are all closed. Work the frontier
+  one ticket per session (research tickets may run in parallel); claim a
+  ticket by writing `Status: claimed` before any work, so concurrent sessions
+  skip it.
+- **Refer by name**: in anything a human reads, call a ticket by its name
+  (`02-issue-tracker-choice`), never by a bare number.
+- **The map is an index**, not a store: a decision lives in its ticket; the
+  map's "Decisions so far" holds one line and the name.
+- **Fog of war**: "Not yet specified" holds in-scope questions you cannot
+  phrase precisely yet. Ticket when the question is sharp now (even if
+  blocked); leave in the fog when it is not. Resolving a ticket graduates fog
+  into new tickets.
+- **Out of scope** is work ruled beyond the destination: it never graduates;
+  it returns only if the destination is redrawn.
+- **Ticket types**: `research` (find a fact; may run as a subagent with a
+  fresh context), `prototype` (how it should look or behave), `grilling` (a
+  conversation with the human; decisions are theirs), `task` (manual work
+  that unblocks a decision).
+- **Charting** is one session: name the destination, map the frontier, write
+  the map and the tickets you can specify now, then stop - charting resolves
+  no decision.
+
 ## The gates
 
 1. **REQUEST** — the human or the task states the ask. No gate yet.

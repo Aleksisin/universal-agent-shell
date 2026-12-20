@@ -189,6 +189,21 @@ class FeatureScriptTest(unittest.TestCase):
             self.assertEqual(second.returncode, 2)
             self.assertIn("REFUSED", second.stderr.decode("utf-8", "replace"))
 
+    def test_new_feature_map_creates_wayfinder_files(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            shutil.copytree(ROOT / "templates" / "feature", root / "templates" / "feature")
+            script = ROOT / "scripts" / "new_feature.py"
+            result = subprocess.run(
+                [sys.executable, str(script), "demo-map", "--root", str(root), "--map"],
+                capture_output=True, timeout=30, check=False,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr.decode("utf-8", "replace"))
+            target = root / "features" / "demo-map"
+            self.assertTrue((target / "MAP.md").is_file())
+            self.assertTrue((target / "tickets" / "01-first-decision.md").is_file())
+            self.assertIn("Destination", (target / "MAP.md").read_text(encoding="utf-8"))
+
 
 if __name__ == "__main__":
     unittest.main()

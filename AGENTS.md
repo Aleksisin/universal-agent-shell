@@ -259,6 +259,16 @@ or permissions, and a merge blocked by a foreign uncommitted edit. Assigning
 a review is not batched either: a MEDIUM review and a CRITICAL dual-pass are
 raised per change, before acceptance.
 
+When the open decisions form a plan or a design too large for one message,
+run the batch as **grilling rounds** over a decision tree. A question belongs
+to the frontier when its prerequisites are settled; ask the whole frontier in
+one round, numbered, each with your recommended answer worded so that "yes"
+accepts it. Answers reshape the tree and open the next frontier; repeat until
+the frontier is empty. Facts are the agent's job (look them up, or send a
+subagent with a fresh context window - a forked context is not fresh);
+decisions are the human's: put each to the human and wait. Do not act on the
+plan until the human confirms a shared understanding.
+
 ---
 
 ## Code change procedure
@@ -501,6 +511,13 @@ reaches the material. Open the carrier before the work it governs.
   `docs/guides/permissions.md`.
 - **Why a rule is carried by a mechanism instead of a sentence:**
   `docs/guides/harness.md`.
+- **Writing or editing a steering document (rulebook, skill, guide, pointer):**
+  `docs/guides/writing-for-agents.md`.
+- **Choosing a term, challenging a fuzzy name, or offering an ADR:**
+  `docs/guides/glossary.md` (the shared language of this repository).
+- **A request that looks already rejected, or a new idea to judge:**
+  `docs/out-of-scope/README.md` (the bar and the register of rejected
+  concepts).
 - **Runtime data is not loaded into context.** Artifacts, digests, database
   exports, historical journal volumes, and any other file larger than
   ~100 KB, except the rulebook and the spec, are not read in full. The
