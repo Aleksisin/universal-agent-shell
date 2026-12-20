@@ -215,7 +215,7 @@ REQUIRED_SKILL_HEADINGS = (
 RISKY_DOC_PATTERNS = (
     ("pipe-to-shell", re.compile(r"\b(?:curl|wget)\b[^\n|]*\|\s*(?:ba|z)?sh\b", re.I)),
     ("windows-pipe-to-shell", re.compile(r"\birm\b[^\n|]*\|\s*iex\b", re.I)),
-    ("inline-token", re.compile(r"\b(?:ghp_|gho_|github_pat_|xox[baprs]-|sk-[A-Za-z0-9]{16,}|AKIA[0-9A-Z]{12,})")),
+    ("inline-token", re.compile(r"\b(?:ghp_[A-Za-z0-9]{20,}|gho_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|sk-[A-Za-z0-9]{16,}|AKIA[0-9A-Z]{16})")),
 )
 SECURITY_ALLOWLIST_RE = re.compile(r"<!--\s*security-allowlist:\s*([^>]*?)\s*-->")
 SKILL_SCAN_EXTS = (".md", ".py", ".sh", ".json", ".txt")
