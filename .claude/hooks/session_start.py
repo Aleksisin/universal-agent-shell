@@ -29,21 +29,30 @@ def main() -> int:
 
     rulebook = root / "AGENTS.md"
     if rulebook.exists():
-        text = rulebook.read_text(encoding="utf-8", errors="replace")
-        tail = [line for line in text.splitlines() if line.strip()]
-        ok = bool(tail) and tail[-1].strip() == MARKER
-        lines.append(
-            "rulebook marker: OK" if ok
-            else f"rulebook marker: MISSING (read AGENTS.md as a file; expected {MARKER})"
-        )
+        try:
+            text = rulebook.read_text(encoding="utf-8", errors="replace")
+        except OSError as error:
+            lines.append(f"rulebook marker: unreadable ({error})")
+        else:
+            tail = [line for line in text.splitlines() if line.strip()]
+            ok = bool(tail) and tail[-1].strip() == MARKER
+            lines.append(
+                "rulebook marker: OK" if ok
+                else f"rulebook marker: MISSING (read AGENTS.md as a file; expected {MARKER})"
+            )
     else:
         lines.append("rulebook marker: AGENTS.md is missing")
 
     state = root / "docs" / "handoff" / "state.md"
     if state.exists():
-        body = [line for line in state.read_text(encoding="utf-8", errors="replace").splitlines() if line.strip()]
-        lines.append("snapshot header:")
-        lines.extend("  " + line for line in body[:HEADER_LINES])
+        try:
+            text = state.read_text(encoding="utf-8", errors="replace")
+        except OSError as error:
+            lines.append(f"snapshot header: unreadable ({error})")
+        else:
+            body = [line for line in text.splitlines() if line.strip()]
+            lines.append("snapshot header:")
+            lines.extend("  " + line for line in body[:HEADER_LINES])
     else:
         lines.append("snapshot header: docs/handoff/state.md is missing")
 

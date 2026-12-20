@@ -83,6 +83,7 @@
       "Edit(./**/*.session)",
       "Edit(.claude/settings.json)",
       "Edit(.claude/hooks/**)",
+      "Edit(.claude/rules/**)",
       "Edit(.githooks/**)",
       "Edit(risk_engine/**)",
       "Edit(policy/**)",

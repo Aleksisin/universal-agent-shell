@@ -134,6 +134,19 @@ class LifecycleHooksTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0)
         self.assertEqual(result.stdout.decode("utf-8").strip(), "")
 
+    def test_subagent_stop_verdict_must_be_last_line(self) -> None:
+        payload = json.dumps({"agent_type": "reviewer", "last_assistant_message": "VERDICT: PASS\nthen some notes"})
+        result = run_hook("subagent_stop.py", payload)
+        self.assertEqual(result.returncode, 0)
+        data = json.loads(result.stdout.decode("utf-8"))
+        self.assertEqual(data.get("decision"), "block")
+
+    def test_subagent_stop_skips_malformed_payload_with_warning(self) -> None:
+        result = run_hook("subagent_stop.py", "{not json")
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(result.stdout.decode("utf-8").strip(), "")
+        self.assertIn("malformed payload", result.stderr.decode("utf-8", "replace"))
+
     def test_subagent_stop_refuses_malformed_guard_config(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

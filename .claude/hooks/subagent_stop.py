@@ -7,8 +7,10 @@ Reads the hook payload from stdin (JSON: ``agent_type``,
 in ``.claude/guard-config.json`` under ``verdict_roles`` and the last message
 does not contain a line ``VERDICT: PASS`` or ``VERDICT: BLOCK``, the stop is
 blocked with a reason (top-level ``decision: block``). A repeated stop is not
-blocked twice (``stop_hook_active``). A malformed guard config is a refusal
-(exit 2), not a silent fallback.
+blocked twice (``stop_hook_active``). The verdict must be the last non-empty
+line of the message. A malformed guard config is a refusal (exit 2), not a
+silent fallback; a malformed hook payload is a declared advisory skip (a
+warning on stderr, exit 0) because the payload comes from the environment.
 """
 
 from __future__ import annotations
@@ -50,7 +52,11 @@ def main() -> int:
         try:
             payload = json.loads(raw)
         except ValueError:
-            payload = {}
+            print("SubagentStop hook: malformed payload — check skipped (advisory)", file=sys.stderr)
+            return 0
+        if not isinstance(payload, dict):
+            print("SubagentStop hook: payload is not an object — check skipped (advisory)", file=sys.stderr)
+            return 0
     if isinstance(payload, dict) and payload.get("stop_hook_active"):
         return 0
     try:
@@ -61,8 +67,9 @@ def main() -> int:
     agent_type = str(payload.get("agent_type", "")) if isinstance(payload, dict) else ""
     if agent_type not in roles:
         return 0
-    message = str(payload.get("last_assistant_message", "")) if isinstance(payload, dict) else ""
-    if VERDICT_RE.search(message):
+    message = str(payload.get("last_assistant_message", ""))
+    lines = [line for line in message.splitlines() if line.strip()]
+    if lines and VERDICT_RE.match(lines[-1]):
         return 0
     reason = (
         f"SubagentStop: role {agent_type!r} must end with a line 'VERDICT: PASS' "

@@ -28,7 +28,10 @@ def main() -> int:
     root = repo_root()
     state = root / "docs" / "handoff" / "state.md"
     if state.exists():
-        lines = state.read_text(encoding="utf-8", errors="replace").splitlines()[:MAX_LINES]
+        try:
+            lines = state.read_text(encoding="utf-8", errors="replace").splitlines()[:MAX_LINES]
+        except OSError as error:
+            lines = [f"docs/handoff/state.md is unreadable: {error}"]
     else:
         lines = ["docs/handoff/state.md is missing"]
     target = root / ".governance" / "compaction-snapshots" / f"{time.strftime('%Y%m%d-%H%M%S')}.md"
