@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "description": "Example of a machine-wide managed-settings.json for Claude Code. Copy to the managed location of your installation; it is not read from the repository. It repeats the project's secrets guard for machines where the team file is not trusted.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Grep|Glob",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/secrets_guard.py\"",
+            "timeout": 15,
+            "statusMessage": "Secrets guard"
+          }
+        ]
+      }
+    ]
+  },
+  "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Read(./.claude/settings.local.json)",
+      "Read(./secrets/**)",
+      "Edit(./.env)",
+      "Edit(./.claude/settings.local.json)",
+      "Edit(./secrets/**)"
+    ]
+  }
+}

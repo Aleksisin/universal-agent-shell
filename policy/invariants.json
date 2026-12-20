@@ -1,0 +1,92 @@
+{
+  "version": "1",
+  "control_plane": [
+    "risk_engine/**",
+    "policy/**",
+    ".claude/hooks/**",
+    ".claude/settings.json",
+    ".githooks/**",
+    "tests/check_consistency.py",
+    "tests/precommit.py",
+    "tests/acceptance_gate.py"
+  ],
+  "invariants": [
+    {
+      "id": "RULEBOOK_MARKER",
+      "description": "The rulebook stays loadable: the shell marker is the last line of AGENTS.md.",
+      "paths": [
+        "AGENTS.md",
+        ".claude/CLAUDE.md"
+      ],
+      "symbols": [
+        "SHELL-RULEBOOK-LOADED-1"
+      ],
+      "severity": "CRITICAL"
+    },
+    {
+      "id": "SECRETS_GUARD",
+      "description": "The secrets guard and its protected-name config are the only authority on what may not be written.",
+      "paths": [
+        ".claude/hooks/secrets_guard.py",
+        ".claude/guard-config.json"
+      ],
+      "symbols": [
+        "protected"
+      ],
+      "severity": "CRITICAL"
+    },
+    {
+      "id": "GOVERNANCE_ENGINE",
+      "description": "The risk engine and its policy are the deterministic authority of MERGE_DECISION.",
+      "paths": [
+        "risk_engine/**",
+        "policy/**"
+      ],
+      "symbols": [
+        "MERGE_DECISION",
+        "governance_version"
+      ],
+      "severity": "CRITICAL"
+    },
+    {
+      "id": "CONSISTENCY_CLOSED_LISTS",
+      "description": "Closed lists of the consistency contour are control inputs; weakening one silences a check.",
+      "paths": [
+        "tests/cc/**"
+      ],
+      "symbols": [],
+      "severity": "CRITICAL"
+    },
+    {
+      "id": "RITUAL_CONTROL",
+      "description": "The pre-commit ritual and its hook wrapper decide what may reach a commit.",
+      "paths": [
+        "tests/precommit.py",
+        ".githooks/**"
+      ],
+      "symbols": [
+        "SHELL_SKIP_RITUAL_HOOK"
+      ],
+      "severity": "HIGH_RISK"
+    },
+    {
+      "id": "AGENT_ROLES",
+      "description": "Agent role definitions carry tool rights; a widened right is a control change.",
+      "paths": [
+        ".claude/agents/**",
+        ".codex/agents/**"
+      ],
+      "symbols": [],
+      "severity": "HIGH_RISK"
+    },
+    {
+      "id": "DOCS_GUIDES",
+      "description": "Guides are the documented contract of shell behaviour.",
+      "paths": [
+        "docs/guides/**"
+      ],
+      "symbols": [],
+      "severity": "MEDIUM"
+    }
+  ]
+}

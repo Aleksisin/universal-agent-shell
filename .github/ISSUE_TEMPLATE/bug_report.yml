@@ -1,0 +1,52 @@
+name: Bug report
+description: A check, guard, gate or script does not do what its contract says.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not paste secrets, tokens or `.env` contents. For a security issue use
+        GitHub Security Advisories instead (see SECURITY.md).
+  - type: input
+    id: version
+    attributes:
+      label: Shell version / commit
+      description: Output of `cat VERSION` and `git rev-parse --short HEAD`.
+      placeholder: "0.1.0 / 5603355"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, Python version, interpreter path, agent runtime (Claude Code / Codex / Hermes / other).
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Command or payload
+      description: The exact command or hook payload that reproduces the problem.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: Observed result
+      description: Exit code and the exact output (or the relevant lines).
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+      description: What the rulebook, guide or check contract says should happen; name the carrier.
+    validations:
+      required: true
+  - type: textarea
+    id: tree
+    attributes:
+      label: Tree state
+      description: Output of `git status --short`.
+      render: shell

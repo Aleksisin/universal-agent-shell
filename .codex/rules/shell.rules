@@ -1,0 +1,71 @@
+# Execution policy for OpenAI Codex CLI.
+#
+# Starlark rules apply to commands that run outside the sandbox; the most
+# restrictive decision wins (forbidden > prompt > allow). Every
+# stop-invariant git operation of the rulebook (AGENTS.md, section
+# "Stop-invariants": the operations that rewrite the working tree, the
+# index, or the history as a whole) carries a prompt barrier here — a human
+# approval, the same machine barrier Claude Code expresses through
+# ask-masks. Extending the closed list is a human decision.
+#
+# Two standing rules of the shell, not machine-closable in full:
+# - secrets are never read, printed, copied or committed; the guard hook is
+#   protection against accidents, the working rule is the real boundary;
+# - the control plane (policy/, risk_engine/, hooks, the checks that guard
+#   them) is never edited without a review.
+
+prefix_rule(
+    pattern = ["cat", ".env"],
+    decision = "forbidden",
+    justification = "Secrets are never read. Use the documented config example instead.",
+    match = ["cat .env"],
+    not_match = ["cat .env.example"],
+)
+
+prefix_rule(
+    pattern = ["git", "push"],
+    decision = "prompt",
+    justification = "Push rewrites the remote history; a stop-invariant of the rulebook.",
+    match = ["git push origin main"],
+    not_match = ["git show", "git status"],
+)
+
+prefix_rule(
+    pattern = ["git", "reset"],
+    decision = "prompt",
+    justification = "Reset cancels uncommitted work of a parallel session; a stop-invariant.",
+    match = ["git reset --hard HEAD~1"],
+    not_match = ["git diff", "git log"],
+)
+
+prefix_rule(
+    pattern = ["git", "checkout"],
+    decision = "prompt",
+    justification = "Checkout rewrites the working tree; a stop-invariant of the rulebook.",
+    match = ["git checkout main"],
+    not_match = ["git status --short"],
+)
+
+prefix_rule(
+    pattern = ["git", "clean"],
+    decision = "prompt",
+    justification = "Clean deletes untracked files without a trace; a stop-invariant.",
+    match = ["git clean -fd"],
+    not_match = ["git show"],
+)
+
+prefix_rule(
+    pattern = ["git", "stash"],
+    decision = "prompt",
+    justification = "Stash silently absorbs parallel uncommitted edits; a stop-invariant.",
+    match = ["git stash push"],
+    not_match = ["git log --oneline"],
+)
+
+prefix_rule(
+    pattern = ["git", "commit", "--amend"],
+    decision = "prompt",
+    justification = "Amend rewrites a commit; a stop-invariant of the rulebook.",
+    match = ["git commit --amend --no-edit"],
+    not_match = ["git commit -m message"],
+)

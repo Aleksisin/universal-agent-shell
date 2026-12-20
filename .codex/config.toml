@@ -1,0 +1,18 @@
+# Project layer for OpenAI Codex CLI.
+# Loaded only when this project's .codex/ layer is trusted: trust is an
+# operator action at the first run (docs/guides/codex-adapter.md).
+#
+# project_doc_max_bytes: Codex concatenates the AGENTS.md chain from the
+# repository root down to the working directory and caps it at 32 KiB by
+# default; the rulebook alone is larger than that, so the cap is raised to
+# cover the worst chain (root plus a subsystem AGENTS.md). Check 6 of the
+# consistency run guards the adapter against the actual tree: grow the cap
+# together with the rulebook.
+project_doc_max_bytes = 131072
+
+# The default working mode mirrors the rulebook's ANALYZE default: no tree
+# edits without explicit human permission. Writing tasks run in separate
+# worktrees (AGENTS.md, section "Parallel work"); switch the mode per task
+# via CLI flags or a profile, not by editing this file.
+sandbox_mode = "read-only"
+approval_policy = "on-request"

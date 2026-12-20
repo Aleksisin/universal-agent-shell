@@ -1,0 +1,25 @@
+#!/bin/sh
+# pre-merge-commit: the same ritual for the third revision of a merge.
+#
+# git merge creates its commit itself and does not call pre-commit, so the
+# ritual is duplicated here with the same meaning. Same bypass pair:
+#   SHELL_SKIP_RITUAL_HOOK=1 SHELL_RITUAL_SKIP_REASON="why"
+REPO=$(git rev-parse --show-toplevel 2>/dev/null) || REPO=""
+if [ -z "$REPO" ]; then
+    echo "[ritual-hook] environment, not a finding: git did not name the tree root" >&2
+    echo "[ritual-hook] (no git in PATH or called outside a repository)." >&2
+    exit 0
+fi
+cd "$REPO" || exit 1
+
+# Interpreter is resolved by RUNNING it, not by its presence in PATH:
+# a found candidate may still not start (wrong architecture, broken build).
+for PY in "${SHELL_PYTHON:-}" python3 python; do
+    [ -n "$PY" ] || continue
+    if command -v "$PY" >/dev/null 2>&1 && "$PY" -c 'import sys' >/dev/null 2>&1; then
+        exec "$PY" tests/precommit.py
+    fi
+done
+echo 'REFUSED: the environment cannot run the ritual' >&2
+echo '[ritual-hook] no working python3/python interpreter was found; commit refused (fail-closed).' >&2
+exit 1

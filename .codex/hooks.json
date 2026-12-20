@@ -1,0 +1,17 @@
+{
+  "description": "Secrets guard: denies any tool call whose arguments name a protected file. The wrapper delegates the decision to the canonical guard .claude/hooks/secrets_guard.py, so the protected token set stays single-sourced.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c 'for py in python3 python; do command -v \"$py\" >/dev/null 2>&1 && exec \"$py\" .codex/hooks/secrets_guard.py; done; echo \"secrets_guard: no python interpreter found\" >&2; exit 2'",
+            "timeout": 15,
+            "statusMessage": "Secrets guard"
+          }
+        ]
+      }
+    ]
+  }
+}

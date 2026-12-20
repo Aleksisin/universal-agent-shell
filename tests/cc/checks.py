@@ -1,0 +1,413 @@
+# -*- coding: utf-8 -*-
+"""The ten consistency checks of the shell, one function per check.
+
+Numbering is the interface: it matches docs/guides/consistency-checks.md and
+the report codes printed by main. Every check must be able to go red; a check
+that can only pass is not a check.
+"""
+
+from __future__ import annotations
+
+import fnmatch
+import json
+import re
+from pathlib import Path
+
+from .base import (
+    ROOT, EXCEPTIONS, MARKER, SKILL_RESPONSIBILITY, TEXT_EXTS, Report,
+    frontmatter, index_paths, iter_repo_files, matches_exceptions,
+    normalize_eol, read_text, rel, tracked_files,
+)
+
+AGENT_ROLES = (
+    "architect", "reviewer", "reviewer-delta", "skeptic", "maintainer",
+    "release", "doc-guardian", "security", "test-engineer",
+)
+
+KNOWN_EXTS = frozenset({
+    "md", "py", "json", "yaml", "yml", "toml", "sh", "txt", "cfg", "ini",
+    "js", "ts", "html", "css", "xml", "jsonl", "sql", "ps1",
+})
+GLOB_CHARS = set("*?[]{}<>|$")
+TOKEN_RE = re.compile(r"`([^`\n]+)`")
+
+#: Markdown trees left out of the reference corpus, with the reason:
+#: - .claude/skills/ quotes foreign paths as instruction material (upstream
+#:   repositories, user homes, API endpoints); it is not a map of this tree;
+#: - reports/ are dated process documents: they quote the source tree and the
+#:   plan at their date, they are history, not a map of the current tree.
+REF_CORPUS_EXCLUDE = (".claude/skills/", "reports/")
+
+CONTROL_PLANE_PREFIXES = ("risk_engine/", "policy/", ".claude/hooks/", ".githooks/")
+CONTROL_PLANE_EXACT = (
+    ".claude/settings.json", "tests/check_consistency.py",
+    "tests/precommit.py", "tests/acceptance_gate.py",
+)
+
+
+# --- 1. Rulebook load marker -------------------------------------------------
+
+def check_rulebook_marker(report: Report) -> None:
+    rulebook = ROOT / "AGENTS.md"
+    claude_md = ROOT / ".claude" / "CLAUDE.md"
+    if not rulebook.exists():
+        report.fail("1", "AGENTS.md is missing")
+    else:
+        text = read_text(rulebook)
+        if MARKER not in text:
+            report.fail("1", f"AGENTS.md does not carry the marker {MARKER!r}")
+        else:
+            tail = [line for line in text.splitlines() if line.strip()]
+            if not tail or tail[-1].strip() != MARKER:
+                report.note("1", "the marker is present but is not the last non-empty line of AGENTS.md")
+    if not claude_md.exists():
+        report.fail("1", ".claude/CLAUDE.md is missing")
+        return
+    text = read_text(claude_md).replace("\\", "/")
+    if "../AGENTS.md" not in text:
+        report.fail("1", ".claude/CLAUDE.md does not import ../AGENTS.md")
+    if MARKER not in text:
+        report.fail("1", f".claude/CLAUDE.md does not name the marker {MARKER!r}")
+
+
+# --- 2. File-name references -------------------------------------------------
+
+def is_path_token(token: str) -> bool:
+    token = token.strip()
+    if not token or any(ch.isspace() for ch in token):
+        return False
+    if "://" in token or token.lower().startswith(("http:", "https:", "mailto:")):
+        return False
+    if any(ch in GLOB_CHARS for ch in token):
+        return False
+    if ".." in token or ":" in token:
+        return False
+    if token.endswith(("/", "\\")):
+        return False
+    if token.lower().endswith((".env", ".db", ".session", ".pyc", ".log")):
+        return False
+    if matches_exceptions(token):
+        return False
+    if token.startswith("/") or re.search(r"\\[nrtvf]", token):
+        # absolute POSIX paths and escape sequences (\n, \r\n) are not references
+        return False
+    name = token.rsplit("/", 1)[-1]
+    ext = name.rsplit(".", 1)[-1].lower() if "." in name else ""
+    if "." in name and not name.rsplit(".", 1)[0] and ext in KNOWN_EXTS:
+        # a bare extension (.py, .md) is a suffix, not a path
+        return False
+    return "/" in token or "\\" in token or ext in KNOWN_EXTS or token.startswith(".")
+
+
+def _resolves(token: str, index: set[str]) -> bool:
+    if (ROOT / token).exists():
+        return True
+    if token in index:
+        return True
+    if any(path.endswith("/" + token) for path in index):
+        return True
+    if "/" not in token:
+        return any(path.rsplit("/", 1)[-1] == token for path in index)
+    return False
+
+
+def check_file_references(report: Report) -> None:
+    paths, from_git = index_paths()
+    if not from_git:
+        report.note("2", "git did not answer: index built by walking the tree (result describes the tree, not a commit)")
+    index = set(paths)
+    corpus = [
+        path for path in paths
+        if path.lower().endswith(".md") and not path.startswith(REF_CORPUS_EXCLUDE)
+    ]
+    seen: set[tuple[str, str]] = set()
+    for path in corpus:
+        text = read_text(ROOT / path)
+        for number, line in enumerate(text.splitlines(), 1):
+            for match in TOKEN_RE.finditer(line):
+                token = match.group(1).strip()
+                if not is_path_token(token):
+                    continue
+                normalized = token.replace("\\", "/")
+                if _resolves(normalized, index):
+                    continue
+                if (path, normalized) in seen:
+                    continue
+                seen.add((path, normalized))
+                report.fail("2", f"{path}:{number}: reference does not resolve: `{token}`")
+
+
+# --- 3. ADR number uniqueness ------------------------------------------------
+
+ADR_RE = re.compile(r"^ADR-(\d+)")
+
+
+def check_adr_uniqueness(report: Report) -> None:
+    directory = ROOT / "docs" / "decisions"
+    if not directory.is_dir():
+        report.note("3", "docs/decisions/ is absent: no ADR numbers to check")
+        return
+    numbers: dict[str, list[str]] = {}
+    for path in sorted(directory.glob("ADR-*.md")):
+        if path.name == "ADR-0000-template.md":
+            continue
+        match = ADR_RE.match(path.name)
+        if not match:
+            report.fail("3", f"{path.name}: file name does not start with ADR-<number>")
+            continue
+        numbers.setdefault(match.group(1), []).append(path.name)
+    for number, names in sorted(numbers.items()):
+        if len(names) > 1:
+            report.fail("3", f"ADR number {number} is used {len(names)} times: {', '.join(names)}")
+
+
+# --- 4. Configuration mirrors ------------------------------------------------
+
+MIRRORS_PATH = Path("docs") / "handoff" / "mirrors.json"
+
+
+def check_mirrors(report: Report) -> None:
+    manifest_path = ROOT / MIRRORS_PATH
+    if not manifest_path.exists():
+        report.fail("4", f"{MIRRORS_PATH.as_posix()} is missing: mirror pairs cannot be verified")
+        return
+    try:
+        manifest = json.loads(read_text(manifest_path))
+    except ValueError as error:
+        report.fail("4", f"{MIRRORS_PATH.as_posix()} is not valid JSON: {error}")
+        return
+    pairs = manifest.get("pairs") if isinstance(manifest, dict) else None
+    if not isinstance(pairs, list):
+        report.fail("4", f"{MIRRORS_PATH.as_posix()} has no 'pairs' list")
+        return
+    for pair in pairs:
+        if not isinstance(pair, dict):
+            report.fail("4", f"mirror pair is not an object: {pair!r}")
+            continue
+        original = str(pair.get("original", ""))
+        mirror = str(pair.get("mirror", ""))
+        if not original or not mirror:
+            report.fail("4", f"mirror pair without both sides: {pair!r}")
+            continue
+        left, right = ROOT / original, ROOT / mirror
+        if not left.exists() or not right.exists():
+            missing = original if not left.exists() else mirror
+            report.fail("4", f"{missing}: declared side of {original} <-> {mirror} is missing")
+            continue
+        left_text, right_text = read_text(left), read_text(right)
+        if normalize_eol(left_text) != normalize_eol(right_text):
+            report.fail("4", f"{mirror} diverged from {original}")
+            continue
+        left_bytes, right_bytes = left.read_bytes(), right.read_bytes()
+        if left_bytes != right_bytes:
+            report.fail("4", f"{mirror} matches {original} as text but not byte-for-byte (BOM/EOL difference)")
+
+
+# --- 5. Skills inventory -----------------------------------------------------
+
+def check_skills(report: Report) -> None:
+    root = ROOT / ".claude" / "skills"
+    present = set()
+    if root.is_dir():
+        present = {
+            entry.name for entry in root.iterdir()
+            if entry.is_dir() and not entry.name.startswith(".")
+        }
+    declared = set(SKILL_RESPONSIBILITY)
+    for name in sorted(present - declared):
+        report.fail("5", f"skill directory {name!r} is not declared in SKILL_RESPONSIBILITY (tests/cc/base.py)")
+    for name in sorted(declared - present):
+        report.fail("5", f"skill {name!r} is declared in SKILL_RESPONSIBILITY but its directory is missing")
+    for name in sorted(present):
+        skill_md = root / name / "SKILL.md"
+        if not skill_md.exists():
+            report.fail("5", f"skill {name!r} has no SKILL.md")
+            continue
+        fields = frontmatter(read_text(skill_md))
+        if fields is None:
+            report.fail("5", f"skill {name!r}: SKILL.md has no frontmatter")
+            continue
+        if fields.get("name") != name:
+            report.fail("5", f"skill {name!r}: frontmatter name is {fields.get('name')!r}, must equal the directory name")
+        if not fields.get("description"):
+            report.fail("5", f"skill {name!r}: frontmatter has no description")
+
+
+# --- 6. Agent role frontmatter and rights ------------------------------------
+
+WRITE_TOOLS = {"Edit", "Write", "NotebookEdit"}
+READ_ONLY_TOOLS = ["Read", "Grep", "Glob"]
+
+
+def _tool_list(value: str) -> list[str]:
+    return [part.strip() for part in value.split(",") if part.strip()]
+
+
+def check_agents(report: Report) -> None:
+    directory = ROOT / ".claude" / "agents"
+    for role in AGENT_ROLES:
+        path = directory / f"{role}.md"
+        if not path.exists():
+            report.fail("6", f"agent role {role!r} is missing: .claude/agents/{role}.md")
+            continue
+        text = read_text(path)
+        fields = frontmatter(text)
+        if fields is None:
+            report.fail("6", f"{role}: no frontmatter")
+            continue
+        if fields.get("name") != role:
+            report.fail("6", f"{role}: frontmatter name is {fields.get('name')!r}, must equal the file stem")
+        if not fields.get("description"):
+            report.fail("6", f"{role}: frontmatter has no description")
+        tools = _tool_list(fields.get("tools", ""))
+        if not tools:
+            report.fail("6", f"{role}: frontmatter has no tools")
+            continue
+        has_write = any(tool in WRITE_TOOLS for tool in tools)
+        has_bash = "Bash" in tools
+        if not has_write and not has_bash and tools != READ_ONLY_TOOLS:
+            report.fail("6", f"{role}: a role without write tools or Bash must be exactly {READ_ONLY_TOOLS}, got {tools}")
+        if has_bash and "read-only" not in text.lower():
+            report.fail("6", f"{role}: has Bash but does not state that the shell is for read-only commands only")
+
+
+# --- 7. Secrets guard registration -------------------------------------------
+
+def check_guard_registration(report: Report) -> None:
+    settings_path = ROOT / ".claude" / "settings.json"
+    if not settings_path.exists():
+        report.fail("7", ".claude/settings.json is missing")
+    else:
+        try:
+            settings = json.loads(read_text(settings_path))
+        except ValueError as error:
+            report.fail("7", f".claude/settings.json is not valid JSON: {error}")
+            settings = None
+        if isinstance(settings, dict):
+            registered = False
+            hooks = settings.get("hooks", {})
+            for entry in hooks.get("PreToolUse", []) if isinstance(hooks, dict) else []:
+                for hook in entry.get("hooks", []) if isinstance(entry, dict) else []:
+                    if isinstance(hook, dict) and "secrets_guard" in str(hook.get("command", "")):
+                        registered = True
+            if not registered:
+                report.fail("7", "settings.json registers no PreToolUse hook that runs secrets_guard")
+    config_path = ROOT / ".claude" / "guard-config.json"
+    if not config_path.exists():
+        report.fail("7", ".claude/guard-config.json is missing")
+    else:
+        try:
+            config = json.loads(read_text(config_path))
+        except ValueError as error:
+            report.fail("7", f".claude/guard-config.json is not valid JSON: {error}")
+            config = None
+        protected = config.get("protected") if isinstance(config, dict) else None
+        if not isinstance(protected, list) or not [item for item in protected if isinstance(item, str) and item.strip()]:
+            report.fail("7", ".claude/guard-config.json: 'protected' must be a non-empty list of names")
+    if not (ROOT / "tests" / "test_secrets_guard.py").exists():
+        report.fail("7", "tests/test_secrets_guard.py is missing")
+
+
+# --- 8. EOL canon ------------------------------------------------------------
+
+def _declares_lf(attributes: list[str], extension: str) -> bool:
+    sample = "sample." + extension
+    for line in attributes:
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        parts = stripped.split()
+        pattern, attrs = parts[0], " ".join(parts[1:]).lower()
+        if "eol=lf" in attrs and fnmatch.fnmatch(sample, pattern):
+            return True
+    return False
+
+
+def check_eol_canon(report: Report) -> None:
+    attributes_path = ROOT / ".gitattributes"
+    if not attributes_path.exists():
+        report.fail("8", ".gitattributes is missing: the EOL canon is not declared")
+    else:
+        lines = read_text(attributes_path).splitlines()
+        for extension in ("py", "md", "json", "yaml"):
+            if not _declares_lf(lines, extension):
+                report.fail("8", f".gitattributes does not declare eol=lf for *.{extension}")
+        if not any("text=auto" in line.replace(" ", "") for line in lines):
+            report.note("8", ".gitattributes does not declare '* text=auto'")
+    tracked = tracked_files()
+    if tracked is None:
+        report.note("8", "git did not answer: working copies of tracked files are not checked (untracked files are out of scope)")
+        return
+    for path in tracked:
+        full = ROOT / path
+        if full.suffix.lower() not in TEXT_EXTS or not full.is_file():
+            continue
+        data = full.read_bytes()
+        if b"\0" in data:
+            continue
+        if b"\r\n" in data:
+            report.fail("8", f"{path}: working copy has CRLF ({data.count(b'\r\n')} lines); the canon is LF")
+
+
+# --- 9. Snapshot hygiene -----------------------------------------------------
+
+STATE_PATH = Path("docs") / "handoff" / "state.md"
+TEST_COUNT_RE = re.compile(r"\d+\s+passed")
+
+
+def check_snapshot_hygiene(report: Report) -> None:
+    state = ROOT / STATE_PATH
+    if not state.exists():
+        report.fail("9", f"{STATE_PATH.as_posix()} is missing: the snapshot carrier is required")
+        return
+    text = read_text(state)
+    lines = text.splitlines()
+    if len(lines) > 500:
+        report.fail("9", f"{STATE_PATH.as_posix()} has {len(lines)} lines (limit 500): a snapshot, not a log")
+    for number, line in enumerate(lines, 1):
+        if TEST_COUNT_RE.search(line):
+            report.fail("9", f"{STATE_PATH.as_posix()}:{number}: test count in a snapshot goes stale: {line.strip()!r}")
+
+
+# --- 10. Document reachability ----------------------------------------------
+
+GUIDES_DIR = Path("docs") / "guides"
+
+
+def check_document_reachability(report: Report) -> None:
+    directory = ROOT / GUIDES_DIR
+    guides = sorted(
+        path.name for path in directory.glob("*.md") if path.name != "README.md"
+    ) if directory.is_dir() else []
+    if not guides:
+        report.note("10", "docs/guides/ has no guides yet: nothing to check for reachability")
+        return
+    carriers = []
+    readme = directory / "README.md"
+    if readme.exists():
+        carriers.append(read_text(readme))
+    rulebook = ROOT / "AGENTS.md"
+    if rulebook.exists():
+        carriers.append(read_text(rulebook))
+    if not carriers:
+        report.fail("10", "neither docs/guides/README.md nor AGENTS.md exists to name the guides: " + ", ".join(guides))
+        return
+    joined = "\n".join(carriers)
+    for name in guides:
+        if name not in joined:
+            report.fail("10", f"docs/guides/{name} is not named in docs/guides/README.md or AGENTS.md")
+
+
+#: Ordered registry: (number, title, function). Numbering is the interface.
+CHECKS = (
+    ("1", "Rulebook load marker", check_rulebook_marker),
+    ("2", "File-name references", check_file_references),
+    ("3", "ADR number uniqueness", check_adr_uniqueness),
+    ("4", "Configuration mirrors", check_mirrors),
+    ("5", "Skills inventory", check_skills),
+    ("6", "Agent role frontmatter and rights", check_agents),
+    ("7", "Secrets guard registration", check_guard_registration),
+    ("8", "EOL canon", check_eol_canon),
+    ("9", "Snapshot hygiene", check_snapshot_hygiene),
+    ("10", "Document reachability", check_document_reachability),
+)

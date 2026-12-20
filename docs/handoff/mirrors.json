@@ -1,0 +1,5 @@
+{
+  "_": "Mirror manifest. mirror_roots lists directories whose contents must match their declared mirrors; pairs lists the mirror relations. A mirror that IS declared must match; a mirror that is NOT declared is a divergence, not an exception. Keep this file valid JSON and update it in the same change that adds or removes a mirror. See docs/decisions/ADR-0002-config-mirrors.md.",
+  "mirror_roots": [],
+  "pairs": []
+}

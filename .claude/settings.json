@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Grep|Glob",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c 'for py in python3 python; do command -v \"$py\" >/dev/null 2>&1 && exec \"$py\" \"$CLAUDE_PROJECT_DIR/.claude/hooks/secrets_guard.py\"; done; echo \"secrets_guard.py: no python interpreter found\" >&2; exit 2'",
+            "statusMessage": "Secrets guard",
+            "timeout": 15
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write|NotebookEdit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c 'for py in python3 python; do command -v \"$py\" >/dev/null 2>&1 && exec \"$py\" \"$CLAUDE_PROJECT_DIR/.claude/hooks/governance_pretooluse.py\"; done; echo \"governance_pretooluse.py: no python interpreter found\" >&2; exit 2'",
+            "statusMessage": "Control-plane guard",
+            "timeout": 20
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c 'for py in python3 python; do command -v \"$py\" >/dev/null 2>&1 && exec \"$py\" \"$CLAUDE_PROJECT_DIR/.claude/hooks/governance_stop.py\"; done; echo \"governance_stop.py: no python interpreter found\" >&2; exit 2'",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  },
+  "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Read(./.claude/settings.local.json)",
+      "Read(./**/*.session)",
+      "Edit(./.env)",
+      "Edit(./.claude/settings.local.json)",
+      "Edit(./**/*.session)",
+      "Edit(.claude/settings.json)",
+      "Edit(.claude/hooks/**)",
+      "Edit(.githooks/**)",
+      "Edit(risk_engine/**)",
+      "Edit(policy/**)",
+      "Edit(tests/check_consistency.py)",
+      "Edit(tests/precommit.py)",
+      "Edit(tests/acceptance_gate.py)",
+      "Edit(./.claude/guard-config.json)",
+      "Edit(./tests/cc/**)"
+    ],
+    "ask": [
+      "Bash(git push:*)",
+      "Bash(git reset:*)",
+      "Bash(git checkout:*)",
+      "Bash(git clean:*)",
+      "Bash(git stash:*)",
+      "Bash(git rebase:*)",
+      "Bash(git merge:*)",
+      "Bash(git commit --amend:*)"
+    ],
+    "allow": [
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git show:*)",
+      "Bash(git rev-parse:*)",
+      "Bash(python tests/check_consistency.py)",
+      "Bash(python tests/test_secrets_guard.py)",
+      "Bash(python3 tests/check_consistency.py)",
+      "Bash(python3 tests/test_secrets_guard.py)"
+    ]
+  }
+}

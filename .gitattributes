@@ -1,0 +1,31 @@
+# Line-ending canon for the shell.
+# Working copies are LF; the declaration is what a clone gets, not what a
+# writer happens to produce. See docs/guides/eol-canon.md.
+
+* text=auto eol=lf
+
+# Text carriers: one explicit canon each, so a Windows checkout does not
+# hand a CRLF file to a hook or a parser.
+*.py    text eol=lf
+*.md    text eol=lf
+*.json  text eol=lf
+*.yaml  text eol=lf
+*.yml   text eol=lf
+*.toml  text eol=lf
+*.txt   text eol=lf
+*.rules text eol=lf
+*.sh    text eol=lf
+*.html  text eol=lf
+*.css   text eol=lf
+*.js    text eol=lf
+*.ini   text eol=lf
+*.cfg   text eol=lf
+
+# Executables and config read by a hook: the interpreter must see LF.
+.claude/hooks/** text eol=lf
+.githooks/*      text eol=lf
+
+# Binary: never normalise, never convert.
+*.png binary
+*.zip binary
+*.woff2 binary

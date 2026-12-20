@@ -1,0 +1,23 @@
+# Guides
+
+Every document in this directory, one line each. The list is a closed list:
+consistency check 10 (Document reachability) reddens when a guide exists that
+is not named here, so a new guide is added together with its line.
+
+| Guide | What it is for |
+|---|---|
+| `README.md` | This index. |
+| `adoption.md` | Installing the shell into a project: prerequisites, quick start, what gets installed, `project.json`, hooks, skills fan-out, the first commit ritual, updating later, what is intentionally not included. |
+| `parallel-work.md` | Working beside other windows: the fourteen rules condensed, and the worktree procedure (create, reserve, merge order, clean-clone check). |
+| `window-mail.md` | The window-to-window mail channel: carrier, addressing, the letter, ack/done, the tool, limits. |
+| `environments-map.md` | How the three environments (Claude Code, Codex, Hermes) are wired, and where each mechanism lives. |
+| `codex-adapter.md` | Running Codex CLI against the repository: trust step, config keys, hooks wrapper, agent TOML, rules, skills junction. |
+| `coding-standards.md` | The engineering working rules: carriers, encoding, file tools instead of shell, no silent weakening, a test red before the fix, commit subjects. |
+| `eol-canon.md` | Line endings: the `.gitattributes` rules, LF working copies, and the CRLF traps on Windows. |
+| `verification-tools.md` | The table of verification tools with their commands and when to run each. |
+| `consistency-checks.md` | The catalog of the ten consistency checks: what each one checks, how it fails, how to fix it. |
+| `artifact-registry.md` | Review artifacts: where they live, the schema, the draft tool, binding to an exact SHA, why CRITICAL needs two. |
+| `invariants-map.md` | The invariant registry: `policy/invariants.json` format, the control-plane list, how to add an invariant, severity mapping to risk class. |
+
+Start with `adoption.md` if you are installing the shell, and with
+`consistency-checks.md` if a run is red.

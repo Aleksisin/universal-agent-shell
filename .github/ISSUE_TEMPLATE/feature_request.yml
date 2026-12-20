@@ -1,0 +1,30 @@
+name: Feature or rule change
+description: Propose a new check, guard, guide, skill or rule change.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What goes wrong today, or what is missing. A concrete case beats an idea.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: What should change and where (carrier path). If it changes a rule, a closed list or a guard, say which ADR will record the decision.
+    validations:
+      required: true
+  - type: textarea
+    id: falsifier
+    attributes:
+      label: How we will know it works
+      description: The check or measurement that would fail before the change and pass after it. A change without a red-before cell is not accepted.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: What else was tried or rejected, and why.

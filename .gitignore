@@ -1,0 +1,25 @@
+# Governance working files: review artifacts and the ritual-skip trail are
+# local evidence, never committed.
+.governance/
+
+# Python bytecode and caches
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Worktrees and local scratch
+.worktrees/
+.claude/worktrees/
+scratch/
+
+# Junctions created by adoption (skills fan-out) are machine-local
+.agents/
+
+# Local settings and secrets
+.claude/settings.local.json
+.env
+*.session
+
+# project.json stays tracked: it records the adoption of a project.

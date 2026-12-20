@@ -1,0 +1,9 @@
+{
+  "protected": [
+    ".env",
+    ".claude/settings.local.json",
+    ".session",
+    "secrets/",
+    "credentials"
+  ]
+}

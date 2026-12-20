@@ -1,0 +1,92 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Review artifact",
+  "description": "Evidence, not authority: verdict PASS means the review evidence is valid, never MERGE_ALLOWED by itself. The gate (risk_engine/governance_check.py) decides. Stored in .governance/reviews/<review_id>.json (gitignored).",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "review_id",
+    "review_session_id",
+    "review_scope",
+    "reviewer",
+    "verdict",
+    "commit_sha",
+    "base_sha",
+    "risk_class",
+    "governance_version",
+    "reviewed_invariants",
+    "reviewed_markers",
+    "tests_executed",
+    "reasoning",
+    "timestamp"
+  ],
+  "properties": {
+    "review_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Unique id of this review pass; two CRITICAL passes must differ"
+    },
+    "review_session_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Review session id; two CRITICAL passes must differ"
+    },
+    "review_scope": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What was actually reviewed; two CRITICAL passes must differ"
+    },
+    "reviewer": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Reviewer identity (role, agent or human)"
+    },
+    "verdict": {
+      "type": "string",
+      "enum": ["PASS", "BLOCK", "PASS_WITH_LOW"],
+      "description": "Only PASS accepts; the gate never treats PASS as MERGE_ALLOWED"
+    },
+    "commit_sha": {
+      "type": "string",
+      "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$",
+      "description": "Full SHA of the reviewed commit; the gate requires exact equality with head"
+    },
+    "base_sha": {
+      "type": "string",
+      "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$",
+      "description": "Full SHA of the reviewed range base"
+    },
+    "risk_class": {
+      "type": "string",
+      "enum": ["TRIVIAL", "ROUTINE", "MEDIUM", "HIGH_RISK", "CRITICAL"]
+    },
+    "governance_version": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "SHA-256 hex of policy/invariants.json at head; mismatch with the current value rejects the artifact"
+    },
+    "reviewed_invariants": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Invariant ids actually checked"
+    },
+    "reviewed_markers": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Markers covered by the review (control_plane, tests, large_diff, invariant ids)"
+    },
+    "tests_executed": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "What was actually run"
+    },
+    "reasoning": {
+      "type": "string",
+      "description": "Why the verdict is what it is"
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

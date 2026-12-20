@@ -1,0 +1,166 @@
+# Consistency checks catalog
+
+The catalog of the ten checks of `tests/check_consistency.py` (implementation:
+the `tests/cc/` package). The rulebook carries only the run commands and the
+one-line index; the mechanics of each check and its failure modes live here.
+
+The catalog is a projection of the code: on divergence `tests/cc/*` is
+correct, not this file. The numbers 1–10 are external addresses: the snapshot,
+the journal and ADRs refer to a check by number, so the set of numbers is a
+closed list, and a check is never renumbered to tidy the list.
+
+Run it from the repository root:
+
+    python tests/check_consistency.py
+
+Exit code 0 means every check passed; 1 means at least one check reported a
+failure, each named with its number and a class; 2 means the run itself could
+not be completed (an unreadable tree, a missing interpreter) and no verdict
+was produced. A run that cannot finish is never a pass.
+
+## 1. Rulebook load marker
+
+**What it checks.** That the rulebook exists and names its load marker:
+`AGENTS.md` carries `SHELL-RULEBOOK-LOADED-1` (a marker present but not on the
+last non-empty line is reported as a note, not a failure), and
+`.claude/CLAUDE.md` imports `../AGENTS.md` and names the same marker.
+
+**How it fails.** The marker is missing from `AGENTS.md`; `CLAUDE.md` does not
+import the rulebook or names a different token; one of the two files is absent.
+
+**How to fix.** Restore the marker in `AGENTS.md` and the import plus marker in
+`CLAUDE.md`. A section appended after the marker produces a note: move it
+before the marker.
+
+## 2. File-name references
+
+**What it checks.** That a path named in backticks in a tracked markdown file
+resolves in the tree: by the path itself, an exact tracked path, a path suffix,
+or a file name. The corpus is tracked markdown; `.claude/skills/` (an upstream
+library quoting foreign paths) and `reports/` (dated build history) are
+excluded. Tokens that are not paths (URLs, globs, bare extensions,
+`.env`/`.db`/`.session`, paths with spaces) are skipped; `EXCEPTIONS` in
+`tests/cc/base.py` names paths absent by design (for example
+`docs/handoff/andon.md`, which exists only while an andon is raised). Fenced
+code blocks are not excluded: a backticked path inside a fence is scanned too.
+
+**How it fails.** You renamed or deleted a file and a document still names it,
+or wrote a plausible path from memory. The message names the file, the line
+and the unresolved token.
+
+**How to fix.** Correct the reference, or create the file. Do not silence it by
+removing the backticks: an unbackticked path is not checked and the stale claim
+survives. A path that exists only in some states goes into `EXCEPTIONS` with a
+comment naming why.
+
+## 3. ADR number uniqueness
+
+**What it checks.** That no two records in `docs/decisions/` claim the same
+number. The number is the file-name prefix `ADR-NNNN-`; the title after it is
+free. `ADR-0000-template.md` is the reserved template and is skipped by the
+check (it keeps number 0 by convention, not by machine guard).
+
+**How it fails.** Two windows took the next number at the same time, or a copy
+of a record kept its number.
+
+**How to fix.** An occupied number is declared as a divergence, not reused:
+renumber the *newer* record to the next free number and say so in its header
+and in the journal. Never renumber an existing record to tidy the sequence.
+
+## 4. Configuration mirrors
+
+**What it checks.** The manifest `docs/handoff/mirrors.json`: every declared
+pair (`original` / `mirror`) exists on both sides and agrees as text after
+newline normalization and byte-for-byte (so a BOM or an EOL difference is
+reported separately). An empty `pairs` list is valid: the shell declares no
+mirror pair between environments.
+
+**How it fails.** A declared side is missing, or one side was edited without
+the other.
+
+**How to fix.** Make the two sides agree, or remove the pair from the manifest
+with the reason in the journal. Do not add an exception field.
+
+## 5. Skills inventory
+
+**What it checks.** That `.claude/skills/` and the closed list agree: the set
+of skill directories equals `SKILL_RESPONSIBILITY` in `tests/cc/base.py`, and
+every skill has a `SKILL.md` whose frontmatter `name` equals the directory name
+and whose `description` is non-empty. The canonical directory is
+`.claude/skills/`; a junction elsewhere is not a second source.
+
+**How it fails.** A skill directory is added, removed or renamed without the
+closed list; a `SKILL.md` is missing its frontmatter, has a `name` that does
+not match the directory, or has no description.
+
+**How to fix.** Update the skill and `SKILL_RESPONSIBILITY` in the same change;
+a removed skill is removed from both, and the reason goes into the journal.
+
+## 6. Agent role frontmatter and rights
+
+**What it checks.** That the nine role carriers `.claude/agents/<role>.md`
+exist and carry frontmatter `name` (equal to the file stem), `description` and
+`tools`; a role without write tools and without `Bash` must be exactly
+`Read, Grep, Glob`; a role with `Bash` must state in its body that the shell is
+for read-only commands only.
+
+**How it fails.** A role file is missing or lacks frontmatter; a role name
+disagrees with its file; a read-only role gained a tool; a Bash role lost the
+read-only statement.
+
+**How to fix.** Correct the frontmatter or the mandate. Rights are a decision:
+changing a role's rights is recorded in an ADR, not only in the file.
+
+## 7. Secrets guard registration
+
+**What it checks.** That the secrets guard is wired where it runs:
+`.claude/settings.json` registers a `PreToolUse` hook whose command runs
+`secrets_guard`, `.claude/guard-config.json` exists and parses with a
+non-empty `protected` list of names, and `tests/test_secrets_guard.py` exists.
+
+**How it fails.** The hook registration was removed or renamed; the config was
+edited into invalid JSON or an empty list; the guard test file is missing.
+
+**How to fix.** Restore the registration or the config. A guard that is not
+registered is not a guard: a missing registration is always a failure, never
+"not applicable".
+
+## 8. EOL canon
+
+**What it checks.** That `.gitattributes` declares `eol=lf` for `*.py`, `*.md`,
+`*.json` and `*.yaml` and carries `* text=auto` (a missing `text=auto` is a
+note); and that tracked text files whose extension is in `TEXT_EXTS` have LF
+working copies, with no CRLF. The check reads the working copy, not the index.
+
+**How it fails.** A Windows writer (`Path.write_text()`, a PowerShell redirect,
+an editor default) wrote CRLF into a carrier; a declaration was dropped from
+`.gitattributes`.
+
+**How to fix.** Rewrite the working copy with the right bytes
+(`write_bytes`, never a translating writer) and `git add` it; restore the
+declaration. Untracked files are out of scope: the check prints a note when
+git cannot answer.
+
+## 9. Snapshot hygiene
+
+**What it checks.** `docs/handoff/state.md` exists, is at most 500 lines, and
+carries no test-suite counts (a line matching `<number> passed`). That is the
+machine part of "the snapshot holds current state only".
+
+**How it fails.** The snapshot grew into a journal, or a test count was copied
+into it (counts go stale; they belong to a run report or the journal).
+
+**How to fix.** Rewrite the snapshot to the current state only; move completed
+work to `docs/handoff/changelog.md`.
+
+## 10. Document reachability
+
+**What it checks.** That every guide `docs/guides/*.md` (except `README.md`)
+is named in `docs/guides/README.md` or in `AGENTS.md`. A document nobody
+indexes is a document nobody reads.
+
+**How it fails.** A guide was added and the index was not updated; a guide was
+renamed and the index kept the old name.
+
+**How to fix.** Add the line to the index in the same change that adds the
+file. The index is a list of names, not a copy of the content.

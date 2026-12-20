@@ -1,0 +1,176 @@
+# Changelog
+
+Append-only journal. New entries go on top, before the previous one. Closed
+volumes move to `docs/handoff/history/` by rotation; entries there are never
+edited. One entry per task, in the template of `rules.md`.
+
+## [2026-12-20] version 0.1.0, task 4 — public release, English-only, traces removed
+
+**Done**
+- Repository visibility changed to public.
+- Russian text removed everywhere: README is English-only; reports rewritten
+  in English; the 16 shared skills were translated and condensed to English
+  and their Cyrillic reference/script/test files dropped; hooks, tests, git
+  hooks and guides switched to English messages (`bypass declared`,
+  `REFUSED`, `VERDICT: GREEN/RED`).
+- Local traces removed: absolute user paths, local repository paths, machine
+  paths and source-project identifiers are gone from the working tree and
+  from the rebuilt history.
+- History rebuilt for the public release; force-pushed `main`.
+- Pre-publication audit repeated on the final tree: history secret scan
+  (pattern classes) 0 hits; Cyrillic scan 0 files; local-path scan 0 hits.
+
+**Deviations**
+- GitHub Actions stays disabled (account billing); the local contour is the
+  verdict.
+
+**Not done from the task**
+- none
+
+**Affected invariants**
+- none (content and metadata only)
+
+**Data schema**
+- not affected
+
+**Closed lists of the project**
+- none
+
+**Ownership and state**
+- changed by this task — all tracked files (English rewrite), repository
+  visibility, rebuilt history.
+
+## [2026-12-20] version 0.1.0, task 3 — repository settings and CI
+
+**Done**
+- Private repository Aleksisin/universal-agent-shell created, `main` pushed;
+  description, topics (agent-shell, ai-agents, claude-code, codex, governance,
+  python, scaffolding), issues enabled, wiki disabled, license detected as
+  AGPL-3.0.
+- A guard-contour workflow was tried and failed in 8 s with no steps and no
+  log (account billing blocks runners, the same class as the sibling
+  repository). Actions is disabled for this repository and the trial workflow
+  removed; the local contour (`tests/acceptance_gate.py`) is the verdict.
+
+**Deviations**
+- GitHub Actions not available on this account: no remote CI signal.
+
+**Not done from the task**
+- none
+
+**Affected invariants**
+- none
+
+**Data schema**
+- not affected
+
+**Closed lists of the project**
+- none
+
+**Ownership and state**
+- changed by this task — `README.md`, this entry; repository settings on
+  GitHub.
+
+## [2026-12-20] version 0.1.0, task 2 — publication as a private repository
+
+**Done**
+- Added the public-facing scaffolding: `LICENSE` (canonical AGPL-3.0),
+  `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md` (Contributor
+  Covenant 2.1), `.github/ISSUE_TEMPLATE/*`, `.github/PULL_REQUEST_TEMPLATE.md`.
+- README and PROVENANCE updated with the repository address and community
+  links.
+- Pre-publication audit: full-history pattern scan of all 8 commits (0 hits),
+  tracked sensitive files reviewed (only the guard, its test, `.env.example`
+  and ADR-0003), bloat checked (largest blob 169 KB), absolute user paths
+  present only in `reports/` (build history).
+
+**Deviations**
+- none
+
+**Not done from the task**
+- none
+
+**Affected invariants**
+- none (documentation and scaffolding only)
+
+**Data schema**
+- not affected
+
+**Closed lists of the project**
+- none
+
+**Ownership and state**
+- changed by this task — `LICENSE`, `CONTRIBUTING.md`, `SECURITY.md`,
+  `CODE_OF_CONDUCT.md`, `.github/**`, `README.md`, `PROVENANCE.md`,
+  `docs/handoff/state.md`, this entry.
+
+## [2026-12-20] version 0.1.0, task 1 — peer-review fixes
+
+**Done**
+- Guards: control-plane hook covers `.claude/guard-config.json` and `tests/cc/**`;
+  malformed guard config refuses instead of falling back; stop-hook stub body
+  ignores comments; settings hooks resolve the interpreter and fail closed.
+- Governance: `--post-acceptance` removed from docs (no such mode in v0.1.0);
+  handoff commit is checked by the ordinary gate.
+- Contour: CRLF message fixed; catalog aligned with the implemented checks.
+- Ritual: commit-subject prefixes aligned with the commit standard; bypass
+  reason required in `--message-only`; acceptance gate `tree_clean` fails on a
+  dirty tree or missing HEAD, `--allow-dirty` documented.
+- Skills: domain paths and names neutralized in executable helpers; inventory
+  hashes recomputed; three condensed skills added (worktree-control,
+  test-design, release-check).
+- Docs: adoption flags and copy command fixed; reporting procedure no longer
+  names a missing script.
+
+**Deviations**
+- `AGENTS.md` was not edited after the protected-file guard blocked edits;
+  no change was needed there for these findings.
+
+**Not done from the task**
+- none
+
+**Affected invariants**
+- `RITUAL_CONTROL`, `CONSISTENCY_CLOSED_LISTS`, `SECRETS_GUARD` (tests only,
+  no policy change).
+
+**Data schema**
+- not affected
+
+**Closed lists of the project**
+- `SKILL_RESPONSIBILITY`: 29 -> 32 skills.
+
+**Ownership and state**
+- changed by this task — the files named above; changed before it and not by
+  its work — none.
+
+## [2026-12-20] version 0.1.0, task 0 — the shell is assembled
+
+**Done**
+- AGENTS.md:1 — the universal rulebook, marker `SHELL-RULEBOOK-LOADED-1`.
+- docs/handoff/rules.md:1 — the reporting process.
+
+**Deviations**
+- none
+
+**Not done from the task**
+- none
+
+**Affected invariants**
+- none
+
+**Data schema**
+- not affected
+
+**Closed lists of the project**
+- none
+
+**Ownership and state**
+- created by this task — the shell tree.
+- changed before it and not by its work — none.
+- will reach a clean clone — the first commit.
+
+**What was not verified**
+- nothing
+
+**Questions for review**
+- none
