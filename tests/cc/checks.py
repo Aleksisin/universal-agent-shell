@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""The ten consistency checks of the shell, one function per check.
+"""The eleven consistency checks of the shell, one function per check.
 
 Numbering is the interface: it matches docs/guides/consistency-checks.md and
 the report codes printed by main. Every check must be able to go red; a check
@@ -9,6 +9,7 @@ that can only pass is not a check.
 from __future__ import annotations
 
 import fnmatch
+import importlib.util
 import json
 import re
 from pathlib import Path
@@ -205,6 +206,54 @@ def check_mirrors(report: Report) -> None:
 
 # --- 5. Skills inventory -----------------------------------------------------
 
+RISK_LEVELS = ("none", "safe", "critical", "offensive", "unknown")
+REQUIRED_SKILL_HEADINGS = (
+    ("When to Use", re.compile(r"^##\s+(?:When to Use|Use this skill when|When to Use This Skill)\s*$", re.M)),
+    ("Limitations", re.compile(r"^##\s+Limitations\s*$", re.M)),
+    ("Safety and side effects", re.compile(r"^##\s+Safety and side effects\s*$", re.M)),
+)
+RISKY_DOC_PATTERNS = (
+    ("pipe-to-shell", re.compile(r"\b(?:curl|wget)\b[^\n|]*\|\s*(?:ba|z)?sh\b", re.I)),
+    ("windows-pipe-to-shell", re.compile(r"\birm\b[^\n|]*\|\s*iex\b", re.I)),
+    ("inline-token", re.compile(r"\b(?:ghp_|gho_|github_pat_|xox[baprs]-|sk-[A-Za-z0-9]{16,}|AKIA[0-9A-Z]{12,})")),
+)
+SECURITY_ALLOWLIST_RE = re.compile(r"<!--\s*security-allowlist:\s*([^>]*?)\s*-->")
+SKILL_SCAN_EXTS = (".md", ".py", ".sh", ".json", ".txt")
+BUDGET_FILE = ROOT / "tests" / "validation-budget.json"
+
+
+def _skill_validation_warnings(root: Path, present: set[str]) -> tuple[list[str], int]:
+    """Collect warnings for the skills and report risky documentation patterns."""
+    warnings: list[str] = []
+    risky: list[str] = []
+    for name in sorted(present):
+        skill_md = root / name / "SKILL.md"
+        if not skill_md.exists():
+            continue
+        text = read_text(skill_md)
+        fields = frontmatter(text)
+        if fields is not None:
+            risk = fields.get("risk")
+            if not risk:
+                warnings.append(f"skill {name!r}: frontmatter has no risk label")
+            elif risk not in RISK_LEVELS:
+                risky.append(f"skill {name!r}: risk {risk!r} is not one of {', '.join(RISK_LEVELS)}")
+        for title, pattern in REQUIRED_SKILL_HEADINGS:
+            if not pattern.search(text):
+                warnings.append(f"skill {name!r}: no '## {title}' section")
+    for path in sorted(root.rglob("*")):
+        if not path.is_file() or path.suffix.lower() not in SKILL_SCAN_EXTS:
+            continue
+        content = read_text(path)
+        if SECURITY_ALLOWLIST_RE.search(content):
+            continue
+        for number, line in enumerate(content.splitlines(), start=1):
+            for label, pattern in RISKY_DOC_PATTERNS:
+                if pattern.search(line):
+                    risky.append(f"{rel(path)}:{number}: risky documentation pattern {label!r} (add <!-- security-allowlist: reason --> if intentional)")
+    return risky, len(warnings)
+
+
 def check_skills(report: Report) -> None:
     root = ROOT / ".claude" / "skills"
     present = set()
@@ -235,6 +284,24 @@ def check_skills(report: Report) -> None:
             report.fail("5", f"skill {name!r}: frontmatter has no license")
         if not fields.get("compatibility"):
             report.fail("5", f"skill {name!r}: frontmatter has no compatibility")
+        risk = fields.get("risk")
+        if risk and risk not in RISK_LEVELS:
+            report.fail("5", f"skill {name!r}: risk {risk!r} is not one of {', '.join(RISK_LEVELS)}")
+    risky, warning_count = _skill_validation_warnings(root, present)
+    for problem in risky:
+        report.fail("5", problem)
+    try:
+        budget = json.loads(BUDGET_FILE.read_text(encoding="utf-8"))
+        max_warnings = budget["maxWarnings"]
+        if not isinstance(max_warnings, int) or isinstance(max_warnings, bool) or max_warnings < 0:
+            raise ValueError("maxWarnings must be a non-negative integer")
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        report.fail("5", f"tests/validation-budget.json is missing or invalid: {error}")
+        return
+    if warning_count > max_warnings:
+        report.fail("5", f"skill validation warnings {warning_count} exceed the budget {max_warnings} (tests/validation-budget.json); close warnings or raise the budget deliberately")
+    else:
+        report.note("5", f"skill validation warnings: {warning_count}/{max_warnings} (budget)")
 
 
 # --- 6. Agent role frontmatter and rights ------------------------------------
@@ -458,6 +525,71 @@ def check_document_reachability(report: Report) -> None:
                     report.fail("10", f".claude/rules/{rule.name}: paths pattern matches no tracked file: {pattern}")
 
 
+# --- 11. Skills manifest -----------------------------------------------------
+
+def _load_builder():
+    path = ROOT / "scripts" / "build_skills_index.py"
+    spec = importlib.util.spec_from_file_location("shell_build_skills_index", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def check_skills_manifest(report: Report) -> None:
+    index_path = ROOT / "skills_index.json"
+    mirror_path = ROOT / "data" / "skills_index.json"
+    schema_path = ROOT / "schemas" / "skills-index.v1.schema.json"
+    for path in (index_path, mirror_path, schema_path):
+        if not path.exists():
+            report.fail("11", f"{rel(path)} is missing")
+    if not (index_path.exists() and mirror_path.exists() and schema_path.exists()):
+        return
+    if index_path.read_bytes() != mirror_path.read_bytes():
+        report.fail("11", "data/skills_index.json is not a byte-for-byte mirror of skills_index.json")
+    try:
+        entries = json.loads(index_path.read_text(encoding="utf-8"))
+        schema = json.loads(schema_path.read_text(encoding="utf-8"))
+    except ValueError as error:
+        report.fail("11", f"skills manifest or schema is not valid JSON: {error}")
+        return
+    if not isinstance(entries, list):
+        report.fail("11", "skills_index.json must be a JSON array")
+        return
+    required = schema.get("items", {}).get("required", [])
+    if not isinstance(required, list) or not required:
+        report.fail("11", "schemas/skills-index.v1.schema.json declares no required fields")
+        return
+    ids = []
+    for position, entry in enumerate(entries):
+        if not isinstance(entry, dict):
+            report.fail("11", f"skills_index.json[{position}] is not an object")
+            continue
+        for key in required:
+            if key not in entry:
+                report.fail("11", f"skills_index.json[{position}] has no {key!r}")
+        if entry.get("risk") not in RISK_LEVELS:
+            report.fail("11", f"skills_index.json[{position}] risk {entry.get('risk')!r} is not one of {', '.join(RISK_LEVELS)}")
+        skill_id = entry.get("id")
+        ids.append(skill_id)
+        if skill_id and not (ROOT / ".claude" / "skills" / str(skill_id) / "SKILL.md").exists():
+            report.fail("11", f"skills_index.json entry {skill_id!r} names a missing skill")
+        if skill_id and entry.get("path") != f".claude/skills/{skill_id}":
+            report.fail("11", f"skills_index.json entry {skill_id!r} path is {entry.get('path')!r}")
+    skills_root = ROOT / ".claude" / "skills"
+    disk_ids = sorted(
+        p.name for p in skills_root.iterdir()
+        if p.is_dir() and not p.name.startswith(".") and (p / "SKILL.md").exists()
+    ) if skills_root.is_dir() else []
+    if ids != disk_ids:
+        report.fail("11", f"skills_index.json ids differ from .claude/skills directories (or are not sorted): {len(ids)} entries against {len(disk_ids)} skills")
+    builder = _load_builder()
+    expected = builder.render(builder.build_entries(ROOT))
+    if index_path.read_bytes() != expected:
+        report.fail("11", "skills_index.json is stale: run python3 scripts/build_skills_index.py")
+    if mirror_path.read_bytes() != expected:
+        report.fail("11", "data/skills_index.json is stale: run python3 scripts/build_skills_index.py")
+
+
 #: Ordered registry: (number, title, function). Numbering is the interface.
 CHECKS = (
     ("1", "Rulebook load marker", check_rulebook_marker),
@@ -470,4 +602,5 @@ CHECKS = (
     ("8", "EOL canon", check_eol_canon),
     ("9", "Snapshot hygiene", check_snapshot_hygiene),
     ("10", "Document reachability", check_document_reachability),
+    ("11", "Skills manifest", check_skills_manifest),
 )

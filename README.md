@@ -22,7 +22,7 @@ independent of which model or environment runs today.
 | `.claude/` | the original adapter: `CLAUDE.md` (imports the rulebook), `settings.json`, commands, hooks (guards + lifecycle), 9 agent roles, the canonical skills, `rules/` (path-scoped rules loaded on matching paths), `agent-memory/` (project-scope role memory) |
 | `.codex/` | the read-only Codex adapter: `config.toml`, `hooks.json`, agents in TOML, Starlark rules |
 | `.githooks/` | `pre-commit`, `pre-merge-commit`, `prepare-commit-msg` → `tests/precommit.py`; fail-closed |
-| `tests/` | the contour: `check_consistency.py` + `cc/` (ten checks), `precommit.py`, `acceptance_gate.py`, the guard tests |
+| `tests/` | the contour: `check_consistency.py` + `cc/` (eleven checks), `precommit.py`, `acceptance_gate.py`, the guard tests |
 | `risk_engine/`, `policy/` | governance: risk classification, review artifacts, `governance_check`, `artifact_draft`, the invariant registry and the artifact schema |
 | `docs/` | `handoff/` (state, changelog, rules, mirrors), `decisions/` (ADR template + ADR-0001..0004), `guides/` (index in `docs/guides/README.md`) |
 | `scripts/` | `adopt_shell.py` (install into a project), `new_project.py` (a new project with the shell), `new_feature.py` (create a feature folder) |

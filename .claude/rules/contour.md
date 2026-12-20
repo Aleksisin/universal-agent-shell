@@ -9,7 +9,7 @@ paths:
 
 Loaded when working with the contour, hooks, scripts, or templates.
 
-## The ten consistency checks
+## The eleven consistency checks
 
 `tests/check_consistency.py` works only with the text of files: it opens no
 database and runs no product. Its git dependency is optional and degrades to
@@ -22,12 +22,13 @@ addresses; index, catalog, and failure codes are one set.
 2. File-name references — every mentioned file resolves; a failure is named by class, each with its recipe.
 3. ADR number uniqueness — no number is taken twice.
 4. Configuration mirrors — copies match the original per `docs/handoff/mirrors.json`, text and bytes separately.
-5. Skills inventory — every skill of the closed list exists on disk and every skill on disk is listed; the frontmatter `name` matches the directory.
+5. Skills inventory — every skill of the closed list exists on disk and every skill on disk is listed; the frontmatter `name` matches the directory; a missing `risk` label or required heading and a risky documentation pattern count against `tests/validation-budget.json` (risky patterns fail outright unless allowlisted).
 6. Agent role frontmatter and rights — every role declares `name`, `description`, `tools`; a read-only role holds only read tools; the Codex derivatives match the Claude originals in composition.
 7. Secrets guard and hook registration — every protected name of the guard config is closed by the hook; the guard and lifecycle hooks are registered in the settings.
 8. EOL canon — the working copies of declared files match `.gitattributes` (LF for text).
 9. Snapshot hygiene — only current state: no completed-task headings, no test-suite counts, a snapshot is not a log.
 10. Document reachability — guides in the documentation map, every ADR named outside itself.
+11. Skills manifest — `skills_index.json` and its `data/` mirror are fresh against the skill frontmatter, sorted by id, valid against the schema and byte-identical to each other.
 
 What the check does not cover: it does not execute the product, it does not
 prove a test green, it does not read databases.

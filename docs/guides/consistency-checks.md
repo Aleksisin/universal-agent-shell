@@ -1,11 +1,11 @@
 # Consistency checks catalog
 
-The catalog of the ten checks of `tests/check_consistency.py` (implementation:
+The catalog of the eleven checks of `tests/check_consistency.py` (implementation:
 the `tests/cc/` package). The rulebook carries only the run commands and the
 one-line index; the mechanics of each check and its failure modes live here.
 
 The catalog is a projection of the code: on divergence `tests/cc/*` is
-correct, not this file. The numbers 1–10 are external addresses: the snapshot,
+correct, not this file. The numbers 1–11 are external addresses: the snapshot,
 the journal and ADRs refer to a check by number, so the set of numbers is a
 closed list, and a check is never renumbered to tidy the list.
 
@@ -177,3 +177,23 @@ pattern that matches no tracked file.
 
 **How to fix.** Add the line to the index in the same change that adds the
 file; fix the pattern or remove the rule.
+
+
+## 11. Skills manifest
+
+**What it checks.** That `skills_index.json` and its byte-for-byte mirror
+`data/skills_index.json` exist, are valid JSON and agree bytes; that every
+entry carries the fields required by `schemas/skills-index.v1.schema.json`,
+a valid `risk` label and a `path` under `.claude/skills/`; that the ids equal
+the skill directories sorted by id; and that the content equals what
+`scripts/build_skills_index.py` produces from the skill frontmatter. The
+generated and runtime file classes are declared in
+`scripts/workflow_contract.py`.
+
+**How it fails.** A skill was added or edited and the manifest was not
+regenerated; the mirror was edited alone; an entry lacks a schema field or
+carries an unknown risk label.
+
+**How to fix.** Run `python3 scripts/build_skills_index.py` and commit both
+generated files together with the skill edit. Never hand-edit the generated
+files.

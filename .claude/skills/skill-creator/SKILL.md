@@ -39,6 +39,26 @@ Then after the skill is done (but again, the order is flexible), you can also ru
 
 Cool? Cool.
 
+## Shell validation contract
+
+A skill in this shell is validated by consistency check 5. Required for a
+new skill:
+
+- frontmatter `risk`: one of `none`, `safe`, `critical`, `offensive`,
+  `unknown` (`none` for pure reasoning, `safe` for read-only work,
+  `critical` for state changes, `offensive` for authorized security work);
+- three headings: `## When to Use`, `## Limitations`,
+  `## Safety and side effects`;
+- no risky documentation patterns (`curl | bash`, `wget | sh`, `irm | iex`,
+  inline tokens) unless the file declares `<!-- security-allowlist: reason -->`.
+
+Missing labels and headings are counted as warnings against
+`tests/validation-budget.json`; adding a skill without them fails check 5
+until the budget is raised deliberately. After creating or editing a skill
+run `python3 scripts/build_skills_index.py` (the manifest
+`skills_index.json` and its `data/` mirror are generated, never hand-edited)
+and `python3 tests/check_consistency.py`.
+
 ## Communicating with the user
 
 The skill creator is liable to be used by people across a wide range of familiarity with coding jargon. If you haven't heard (and how could you, it's only very recently that it started), there's a trend now where the power of Claude is inspiring plumbers to open up their terminals, parents and grandparents to google "how to install npm". On the other hand, the bulk of users are probably fairly computer-literate.

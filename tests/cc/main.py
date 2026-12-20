@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Runner of the consistency contour: ten checks in order, report codes, exit code."""
+"""Runner of the consistency contour: eleven checks in order, report codes, exit code."""
 
 from __future__ import annotations
 

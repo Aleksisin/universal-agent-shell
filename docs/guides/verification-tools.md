@@ -30,7 +30,7 @@ SHAs or revisions git resolves; the default is the working tree against
 
 ## The consistency check
 
-`python tests/check_consistency.py` runs the ten checks (catalog:
+`python tests/check_consistency.py` runs the eleven checks (catalog:
 `docs/guides/consistency-checks.md`). Exit 0 = all passed, 1 = at least one
 check failed (each named with its number and class), 2 = the run could not be
 completed and produced no verdict.

@@ -4,6 +4,12 @@
 
 Usage:
   python scripts/adopt_shell.py --target <dir> [--force] [--junction-skills] [--hooks]
+  python scripts/adopt_shell.py --target <dir> [...] --approve <digest>
+
+Two-phase apply: a run without --approve only prints the plan and its approval
+digest and writes nothing (exit 2). Re-run with --approve <digest> to apply;
+a digest that does not match the plan is refused (exit 1). Before overwriting
+existing files the script copies them into .adopt-backup/<timestamp>/.
 
 What it does:
   - copies the shell (the directory containing this script's parent) into the
@@ -21,6 +27,7 @@ Refuses a non-empty target unless --force. Stdlib only; Windows-safe.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import shutil
@@ -131,6 +138,61 @@ def enable_hooks(target: Path) -> bool:
     return True
 
 
+def _source_manifest() -> list[dict]:
+    files: list[dict] = []
+    for dirpath, dirnames, filenames in os.walk(SOURCE):
+        dirnames[:] = sorted(name for name in dirnames if name not in EXCLUDED_NAMES)
+        if Path(dirpath).name == ".claude" and "worktrees" in dirnames:
+            dirnames.remove("worktrees")
+        for name in sorted(filenames):
+            if name in EXCLUDED_NAMES or name.endswith(EXCLUDED_SUFFIXES):
+                continue
+            path = Path(dirpath) / name
+            files.append({
+                "path": path.relative_to(SOURCE).as_posix(),
+                "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+            })
+    files.sort(key=lambda item: item["path"])
+    return files
+
+
+def build_plan(target: Path, force: bool, junction_skills: bool, hooks: bool,
+               name: str | None) -> dict:
+    return {
+        "target": str(Path(target).resolve()),
+        "shell_version": shell_version(),
+        "force": bool(force),
+        "junction_skills": bool(junction_skills),
+        "hooks": bool(hooks),
+        "name": name,
+        "files": _source_manifest(),
+    }
+
+
+def plan_digest(plan: dict) -> str:
+    payload = json.dumps(plan, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def _backup_overwritten(target: Path, plan: dict) -> Path | None:
+    if not target.exists():
+        return None
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    backup = target / ".adopt-backup" / stamp
+    copied = 0
+    candidates = [item["path"] for item in plan["files"]] + ["project.json"]
+    for relative in candidates:
+        existing = target / relative
+        if existing.is_file():
+            destination = backup / relative
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(existing, destination)
+            copied += 1
+    if not copied:
+        return None
+    return backup
+
+
 def adopt(target: Path, force: bool = False, junction_skills: bool = False,
           hooks: bool = False, name: str | None = None) -> dict:
     target = Path(target).resolve()
@@ -169,10 +231,33 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--junction-skills", action="store_true", help="link .agents/skills to .claude/skills")
     parser.add_argument("--hooks", action="store_true", help="set core.hooksPath=.githooks in the target")
     parser.add_argument("--name", default=None, help="project name for project.json")
+    parser.add_argument("--approve", default=None, help="apply only with the approval digest printed by the preview run")
     args = parser.parse_args(argv)
 
-    adopt(args.target, force=args.force, junction_skills=args.junction_skills,
+    target = Path(args.target).resolve()
+    if target.exists() and any(p.name != ".git" for p in target.iterdir()) and not args.force:
+        print(f"refused: {target} is not empty (use --force to overwrite)", file=sys.stderr)
+        return 1
+    plan = build_plan(target, args.force, args.junction_skills, args.hooks, args.name)
+    digest = plan_digest(plan)
+    if args.approve is None:
+        print(f"adopt preview: target {plan['target']}")
+        print(f"  shell_version: {plan['shell_version']}")
+        print(f"  files to write: {len(plan['files'])}")
+        print(f"  force: {plan['force']}; junction-skills: {plan['junction_skills']}; hooks: {plan['hooks']}")
+        print(f"approval digest: {digest}")
+        print("nothing was written; re-run with --approve <digest> to apply")
+        return 2
+    if args.approve.strip().lower() != digest:
+        print("refused: --approve does not match the approval digest of this plan; nothing was written",
+              file=sys.stderr)
+        return 1
+    backup = _backup_overwritten(target, plan)
+    adopt(target, force=args.force, junction_skills=args.junction_skills,
           hooks=args.hooks, name=args.name)
+    print(f"approval digest: {digest}")
+    if backup is not None:
+        print(f"backup of overwritten files: {backup}")
     return 0
 
 

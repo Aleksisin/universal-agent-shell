@@ -21,8 +21,9 @@ installs, and what it deliberately does not. The normative rules stay in
 Three commands, from the shell's root:
 
 ```sh
-# an existing project directory (empty or not)
+# an existing project directory: preview first, then apply with the digest
 python scripts/adopt_shell.py --target /path/to/project --hooks
+python scripts/adopt_shell.py --target /path/to/project --hooks --approve <digest>
 
 # a brand-new project: git init + adopt + first commit
 python scripts/new_project.py /path/to/project --name my-project
@@ -40,7 +41,16 @@ The copy form installs the files (dotfiles included) but writes no
 
 ## What `adopt_shell.py` does
 
-`scripts/adopt_shell.py --target <dir> [--junction-skills] [--hooks] [--force]`
+`scripts/adopt_shell.py --target <dir> [--junction-skills] [--hooks] [--force] [--approve <digest>]`
+
+**Two-phase apply.** A run without `--approve` prints the plan (target, shell
+version, number of files, flags) and an `approval digest` computed over the
+target path, the flags and the hashes of the source files; it writes nothing
+and exits 2. Re-run with `--approve <digest>` to apply; a digest that does
+not match the plan is refused with exit 1. Before overwriting existing files
+the script copies them into `.adopt-backup/<timestamp>/` in the target.
+`scripts/new_project.py` calls the same adoption directly for a fresh
+directory, where nothing is overwritten.
 
 1. Copies the shell into the target, excluding `.git`, `reports`,
    `templates/project-min`, caches and `.governance` (the feature templates

@@ -15,7 +15,7 @@ is not named here, so a new guide is added together with its line.
 | `coding-standards.md` | The engineering working rules: carriers, encoding, file tools instead of shell, no silent weakening, a test red before the fix, commit subjects. |
 | `eol-canon.md` | Line endings: the `.gitattributes` rules, LF working copies, and the CRLF traps on Windows. |
 | `verification-tools.md` | The table of verification tools with their commands and when to run each. |
-| `consistency-checks.md` | The catalog of the ten consistency checks: what each one checks, how it fails, how to fix it. |
+| `consistency-checks.md` | The catalog of the eleven consistency checks: what each one checks, how it fails, how to fix it. |
 | `artifact-registry.md` | Review artifacts: where they live, the schema, the draft tool, binding to an exact SHA, why CRITICAL needs two. |
 | `invariants-map.md` | The invariant registry: `policy/invariants.json` format, the control-plane list, how to add an invariant, severity mapping to risk class. |
 | `cross-model.md` | The cross-model workflow: plan review by a second family before the work, verification after it, verdict and limits. |

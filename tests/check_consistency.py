@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Consistency contour entry point: ten checks over the document layer.
+"""Consistency contour entry point: eleven checks over the document layer.
 
 Run:  python tests/check_consistency.py [--json]
 Exit: 0 when every check passes, 1 on any failure.
