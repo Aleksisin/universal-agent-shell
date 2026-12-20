@@ -491,6 +491,25 @@ If you're in Cowork, the main things to know are:
 - Description optimization (`run_loop.py` / `run_eval.py`) should work in Cowork just fine since it uses `claude -p` via subprocess, not a browser, but please save it until you've fully finished making the skill and the user agrees it's in good shape.
 - **Updating an existing skill**: The user might be asking you to update an existing skill, not create a new one. Follow the update guidance in the claude.ai section above.
 
+
+---
+
+## Comparing evaluation results and external evaluators
+
+When two iterations produce evaluation results, do not compare them by eye:
+run `scripts/compare_results.py before.json after.json --brief-out brief.json`.
+The comparison names resolved and new failures by check id, score/grade/risk
+deltas, and the improvement brief splits failing checks (required fixes) from
+warning checks (recommended fixes), at most five of each, plus a
+`suggestedPrompt` you can hand to the next iteration.
+
+External evaluators enter through the metric-pack contract
+(`scripts/metric_packs.py`): a JSON manifest names a local command; the pack
+prints `checks`, `metrics`, and `artifacts` as JSON, and its findings are
+stored under `extensions[]` without touching the core report. A malformed
+manifest is refused; a failing pack is recorded as an error extension.
+
+
 ---
 
 ## Reference files

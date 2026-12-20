@@ -6,6 +6,7 @@ Stages, in order:
   consistency        - tests/check_consistency.py
   secrets_guard_tests- tests/test_secrets_guard.py (unittest)
   surface_tests      - tests/test_agent_surface.py (unittest)
+  eval_tools_tests   - tests/test_eval_tools.py (unittest: metric packs, compare)
   compileall         - byte-compile tests/, scripts/, hooks
   secrets_scan       - no tracked file is a protected secret file
   tree_clean         - tracked files match HEAD and HEAD exists (a dirty tree
@@ -30,7 +31,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 TESTS = ROOT / "tests"
 
-SHELL_TEST_FILES = frozenset({"test_secrets_guard.py", "test_agent_surface.py", "test_precommit.py", "test_governance_gate.py"})
+SHELL_TEST_FILES = frozenset({"test_secrets_guard.py", "test_agent_surface.py", "test_eval_tools.py", "test_precommit.py", "test_governance_gate.py"})
 DEFAULT_PROTECTED = (".env", ".claude/settings.local.json", ".session", "secrets/", "credentials")
 EXCLUDE_DIRS = frozenset({".git", "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache",
                           ".governance", ".agents", "node_modules", ".venv", "venv"})
@@ -89,6 +90,11 @@ def stage_secrets_guard_tests() -> tuple[str, str]:
 
 def stage_surface_tests() -> tuple[str, str]:
     code, output = _run([sys.executable, str(TESTS / "test_agent_surface.py")])
+    return ("PASS" if code == 0 else "FAIL"), _tail(output)
+
+
+def stage_eval_tools_tests() -> tuple[str, str]:
+    code, output = _run([sys.executable, str(TESTS / "test_eval_tools.py")])
     return ("PASS" if code == 0 else "FAIL"), _tail(output)
 
 
@@ -161,6 +167,7 @@ STAGES = (
     ("consistency", stage_consistency),
     ("secrets_guard_tests", stage_secrets_guard_tests),
     ("surface_tests", stage_surface_tests),
+    ("eval_tools_tests", stage_eval_tools_tests),
     ("compileall", stage_compileall),
     ("secrets_scan", stage_secrets_scan),
     ("tree_clean", stage_tree_clean),

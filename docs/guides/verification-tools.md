@@ -110,6 +110,31 @@ The order that converges: write the artifact, then re-draft it with the class
 the gate computes for the SAME tip, and verify with `ARTIFACTS: N valid` —
 never with the draft's own claim.
 
+## Skill evaluation tools
+
+Two local tools serve the skill-creator eval loop; both are deterministic,
+stdlib-only, and print JSON to stdout.
+
+- **Metric packs** — external evaluators declared by a manifest
+  (`scripts/metric_packs.py`). Run:
+  `python3 scripts/metric_packs.py run --manifest <manifest.json> --target <skill-dir>`.
+  The pack command runs from the manifest directory with the target path and
+  kind appended and `METRIC_PACK_TARGET` / `METRIC_PACK_TARGET_KIND` /
+  `METRIC_PACK_MANIFEST` in the environment; it prints `checks`, `metrics`,
+  `artifacts`. Findings land under `extensions[]` only: a pack never changes
+  the core report. A malformed manifest is refused (exit 2); a pack that fails
+  at runtime is recorded as an extension with an `error` field.
+- **Compare and improvement brief** — compare two evaluation results
+  (`.claude/skills/skill-creator/scripts/compare_results.py`):
+  `python3 .claude/skills/skill-creator/scripts/compare_results.py before.json after.json [--brief-out brief.json]`.
+  Output carries `scoreDelta`, grade/risk before and after, `resolvedFailures`,
+  `newFailures` (by check id), warning deltas, `nextAction`, and an
+  `improvementBrief` with required and recommended fixes (at most five each)
+  and a `suggestedPrompt`. Missing summary fields are reported as null, never
+  invented.
+
+Cells: `tests/test_eval_tools.py` (stage `eval_tools_tests` of the gate).
+
 ## Adoption tools
 
 `python scripts/adopt_shell.py` and `python scripts/new_project.py` are
