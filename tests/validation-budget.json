@@ -1,1 +1,12 @@
-{"maxWarnings": 129}
+{
+  "maxWarnings": 129,
+  "breakdown": {
+    "risk": 32,
+    "license_source": 0,
+    "when_to_use": 32,
+    "limitations": 32,
+    "safety_and_side_effects": 32,
+    "size": 1
+  },
+  "note": "closed legacy debt: 32 skills predate the content contract (no risk label and no three required sections), and one SKILL.md is at or above 20000 bytes. The budget never rises without a recorded human decision; a stale breakdown fails check 5."
+}

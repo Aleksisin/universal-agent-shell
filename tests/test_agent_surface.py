@@ -285,6 +285,15 @@ class SkillContractTest(unittest.TestCase):
         payload = json.loads((ROOT / "tests" / "validation-budget.json").read_text(encoding="utf-8"))
         self.assertIsInstance(payload.get("maxWarnings"), int)
         self.assertGreaterEqual(payload["maxWarnings"], 0)
+        self.assertIsInstance(payload.get("breakdown"), dict)
+
+    def test_budget_breakdown_matches_measurement(self) -> None:
+        sys.path.insert(0, str(ROOT))
+        from tests.cc import checks  # noqa: E402
+        payload = json.loads((ROOT / "tests" / "validation-budget.json").read_text(encoding="utf-8"))
+        root = ROOT / ".claude" / "skills"
+        present = {p.name for p in root.iterdir() if p.is_dir() and not p.name.startswith(".")}
+        self.assertEqual(payload["breakdown"], checks.skill_warning_breakdown(root, present))
 
 
 class TestIntegrityGuardTest(unittest.TestCase):

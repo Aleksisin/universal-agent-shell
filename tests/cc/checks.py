@@ -258,6 +258,28 @@ def _skill_validation_warnings(root: Path, present: set[str]) -> tuple[list[str]
     return risky, len(warnings)
 
 
+def skill_warning_breakdown(root: Path, present: set[str]) -> dict[str, int]:
+    counts = {"risk": 0, "license_source": 0, "when_to_use": 0, "limitations": 0,
+              "safety_and_side_effects": 0, "size": 0}
+    keys = ("when_to_use", "limitations", "safety_and_side_effects")
+    for name in sorted(present):
+        skill_md = root / name / "SKILL.md"
+        if not skill_md.exists():
+            continue
+        text = read_text(skill_md)
+        fields = frontmatter(text)
+        if fields is not None and not fields.get("risk"):
+            counts["risk"] += 1
+        if fields is not None and not fields.get("license_source"):
+            counts["license_source"] += 1
+        for key, (_title, pattern) in zip(keys, REQUIRED_SKILL_HEADINGS):
+            if not pattern.search(text):
+                counts[key] += 1
+        if skill_md.stat().st_size >= 20000:
+            counts["size"] += 1
+    return counts
+
+
 def check_skills(report: Report) -> None:
     root = ROOT / ".claude" / "skills"
     present = set()
@@ -309,6 +331,14 @@ def check_skills(report: Report) -> None:
         report.fail("5", f"skill validation warnings {warning_count} exceed the budget {max_warnings} (tests/validation-budget.json); close warnings or raise the budget deliberately")
     else:
         report.note("5", f"skill validation warnings: {warning_count}/{max_warnings} (budget)")
+    declared = budget.get("breakdown")
+    if not isinstance(declared, dict):
+        report.fail("5", "tests/validation-budget.json has no breakdown object (the budget number must name what it counts)")
+    else:
+        measured = skill_warning_breakdown(root, present)
+        mismatched = {key: (declared.get(key), value) for key, value in measured.items() if declared.get(key) != value}
+        if mismatched:
+            report.fail("5", f"budget breakdown is stale: {mismatched} (declared, measured); update the breakdown and maxWarnings together")
 
 
 # --- 6. Agent role frontmatter and rights ------------------------------------
