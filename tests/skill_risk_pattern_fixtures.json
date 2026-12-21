@@ -23,7 +23,10 @@
     },
     {
       "pattern": "inline-token",
-      "text": "token = ghp_ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+      "parts": [
+        "ghp_",
+        "aaaaaaaaaaaaaaaaaaaa"
+      ]
     },
     {
       "pattern": "curl-data-secret",

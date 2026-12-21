@@ -254,7 +254,11 @@ def risk_fixture_problems(patterns: list[dict] | None = None, fixtures: Path = R
         pattern = by_id.get(case.get("pattern"))
         if pattern is None:
             problems.append(f"fixture names unknown pattern {case.get('pattern')!r}")
-        elif not pattern.search(case.get("text", "")):
+            continue
+        text = case.get("text")
+        if text is None:
+            text = "".join(case.get("parts", []))
+        if not pattern.search(text):
             problems.append(f"pattern {case['pattern']} misses its positive fixture")
     for text in payload.get("negative", []):
         for item in patterns:
@@ -266,6 +270,13 @@ def risk_fixture_problems(patterns: list[dict] | None = None, fixtures: Path = R
 RISKY_DOC_PATTERNS = tuple((item["id"], item["pattern"]) for item in load_risk_patterns())
 RISK_PATTERN_CLASSES = {item["id"]: item["class"] for item in load_risk_patterns()}
 TIERS = ("recommended", "experimental", "reference")
+
+
+def tier_problem(name: str, fields: dict | None) -> str | None:
+    tier = (fields or {}).get("tier")
+    if tier and tier not in TIERS:
+        return f"skill {name!r}: tier {tier!r} is not one of {', '.join(TIERS)}"
+    return None
 SECURITY_ALLOWLIST_RE = re.compile(r"<!--\s*security-allowlist:(?!\s*(?:reason|<reason>)\s*-->)\s*([^>]*?\S)\s*-->")
 SKILL_SCAN_EXTS = (".md", ".py", ".sh", ".json", ".txt")
 BUDGET_FILE = ROOT / "tests" / "validation-budget.json"
@@ -371,9 +382,9 @@ def check_skills(report: Report) -> None:
         if not skill_md.exists():
             continue
         fields = frontmatter(read_text(skill_md)) or {}
-        tier = fields.get("tier")
-        if tier and tier not in TIERS:
-            report.fail("5", f"skill {name!r}: tier {tier!r} is not one of {', '.join(TIERS)}")
+        problem = tier_problem(name, fields)
+        if problem:
+            report.fail("5", problem)
     risky, warning_count = _skill_validation_warnings(root, present)
     for problem in risky:
         report.fail("5", problem)

@@ -43,6 +43,13 @@ class MutationOpsTest(unittest.TestCase):
         text = "a == 1\nb == 2\n"
         self.assertEqual({2}, {m["line"] for m in module.collect_mutants(text, 2, 2)})
 
+    def test_comments_and_docstrings_are_not_mutated(self) -> None:
+        module = _load("mutation_run")
+        text = '"""docstring with a == b and 1"""\n# comment a == 2\nx = a == 1\n'
+        code_lines = module.python_code_lines(text)
+        mutants = module.collect_mutants(text, 1, 3, code_lines=code_lines)
+        self.assertEqual({3}, {m["line"] for m in mutants})
+
     def test_defensive_bad_lines_yield_no_mutants(self) -> None:
         module = _load("mutation_run")
         self.assertEqual([], module.collect_mutants("import os\n", 1, 1))
@@ -125,6 +132,13 @@ class RiskFixturesTest(unittest.TestCase):
 
 
 class TierSchemaTest(unittest.TestCase):
+    def test_tier_problem_detects_invalid_and_allows_valid_or_absent(self) -> None:
+        sys.path.insert(0, str(ROOT))
+        from tests.cc import checks
+        self.assertIsNone(checks.tier_problem("x", {}))
+        self.assertIsNone(checks.tier_problem("x", {"tier": "recommended"}))
+        self.assertIn("not one of", checks.tier_problem("x", {"tier": "gold"}) or "")
+
     def test_manifest_carries_experimental_tier_by_default(self) -> None:
         entries = json.loads((ROOT / "skills_index.json").read_text(encoding="utf-8"))
         self.assertTrue(all(entry["tier"] == "experimental" for entry in entries))

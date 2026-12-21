@@ -16,6 +16,12 @@ modified: mutants are applied in the copy, the command is run there, the file
 is restored. A mutant whose edit does not compile (for .py files) counts as
 invalid and is not run.
 
+Before any mutant the check runs once on an unmutated copy: a failing baseline
+stops the run (exit 2) instead of counting every mutant as killed. Comments and
+docstring lines are skipped for Python targets. A timed-out mutant kills the
+whole process tree (taskkill on Windows, process group elsewhere) and counts
+as killed with rc 124.
+
 Report: planted, killed (the check failed), survived (the check passed),
 invalid; the percentage caught; the survivor list with line and edit; and the
 sha256 of the target file and the line scope, so a count can be reproduced.
@@ -28,6 +34,7 @@ from __future__ import annotations
 import argparse
 import concurrent.futures
 import hashlib
+import io
 import json
 import os
 import re
@@ -35,6 +42,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import tokenize
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -80,10 +88,26 @@ def _mutations_for_line(line: str) -> list[str]:
     return [text for text in out if text != line]
 
 
-def collect_mutants(text: str, start: int, end: int) -> list[dict]:
+def python_code_lines(text: str) -> set[int] | None:
+    """Line numbers carrying code tokens: comments, blank lines and pure string
+    literal lines (docstrings) are left out of the mutation scope."""
+    lines: set[int] = set()
+    try:
+        tokens = list(tokenize.generate_tokens(io.StringIO(text).readline))
+    except (tokenize.TokenError, IndentationError, SyntaxError):
+        return None
+    for token in tokens:
+        if token.type in (tokenize.NAME, tokenize.NUMBER, tokenize.OP):
+            lines.add(token.start[0])
+    return lines
+
+
+def collect_mutants(text: str, start: int, end: int, code_lines: set[int] | None = None) -> list[dict]:
     lines = text.splitlines(keepends=True)
     mutants = []
     for number in range(max(1, start), min(end, len(lines)) + 1):
+        if code_lines is not None and number not in code_lines:
+            continue
         for new_line in _mutations_for_line(lines[number - 1]):
             mutants.append({"line": number, "old": lines[number - 1].rstrip("\n"), "new": new_line.rstrip("\n")})
     return mutants
@@ -115,13 +139,30 @@ def make_copy(files: list[str], target_dir: Path) -> Path:
     return target_dir
 
 
+def _kill_tree(pid: int) -> None:
+    if os.name == "nt":
+        subprocess.run(["taskkill", "/F", "/T", "/PID", str(pid)], capture_output=True, check=False)
+    else:
+        try:
+            os.killpg(os.getpgid(pid), 9)
+        except (ProcessLookupError, PermissionError):
+            pass
+
+
 def run(command: str, cwd: Path, timeout: int) -> int:
     env = dict(os.environ)
     env.pop("PYTHONPATH", None)
+    proc = subprocess.Popen(command, shell=True, cwd=str(cwd), stdout=subprocess.PIPE,
+                            stderr=subprocess.PIPE, env=env)
     try:
-        proc = subprocess.run(command, shell=True, cwd=str(cwd), capture_output=True, timeout=timeout, env=env)
+        proc.communicate(timeout=timeout)
         return proc.returncode
     except subprocess.TimeoutExpired:
+        _kill_tree(proc.pid)
+        try:
+            proc.communicate(timeout=10)
+        except subprocess.TimeoutExpired:
+            pass
         return 124
 
 
@@ -147,6 +188,15 @@ def run_mutants(files: list[str], relative: str, mutants: list[dict], command: s
     survivors: list[dict] = []
     killed = 0
     invalid = 0
+    baseline = run(command, worker_copies[0], timeout)
+    if baseline != 0:
+        if not keep:
+            shutil.rmtree(base, ignore_errors=True)
+        return {"target": relative, "target_sha256": sha, "planted": len(mutants), "killed": 0,
+                "survived": 0, "invalid": 0, "score": "baseline failed",
+                "error": f"baseline check failed on an unmutated copy (rc={baseline}); "
+                         "a broken check would count every mutant as killed",
+                "survivors": [], "copies": [str(base)] if keep else []}
     try:
         lock = __import__("threading").Lock()
         counter = {"next": 0}
@@ -220,12 +270,19 @@ def main(argv: list[str] | None = None) -> int:
             print("ERROR: --lines expects <from>-<to>", file=sys.stderr)
             return 1
     text = (ROOT / relative).read_text(encoding="utf-8")
-    mutants = collect_mutants(text, start, end)
+    code_lines = python_code_lines(text) if relative.endswith(".py") else None
+    mutants = collect_mutants(text, start, end, code_lines=code_lines)
     files = _git_ls()
     ignored = _ignored_targets()
     result = run_mutants(files, relative, mutants, args.check, args.jobs, args.timeout, args.keep, ROOT)
     result["scope"] = f"{start}-{end}"
     result["ignored_files_not_copied"] = len(ignored)
+    if result.get("error"):
+        if args.json:
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+        else:
+            print(f"ERROR: {result['error']}", file=sys.stderr)
+        return 2
     if args.json:
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0
