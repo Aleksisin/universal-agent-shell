@@ -280,5 +280,39 @@ class SkillContractTest(unittest.TestCase):
         self.assertGreaterEqual(payload["maxWarnings"], 0)
 
 
+class TestIntegrityGuardTest(unittest.TestCase):
+    @staticmethod
+    def _scan(diff: str):
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import check_test_integrity  # noqa: E402
+        return check_test_integrity.scan_diff(diff)
+
+    def _diff(self, path: str, line: str) -> str:
+        return f"+++ b/{path}\n@@ -1,0 +10,1 @@\n+{line}\n"
+
+    def test_unconditional_skip_is_flagged_and_allowlisted_by_reason(self) -> None:
+        self.assertTrue(any(f.rule == "TI01" for f in self._scan(self._diff("tests/test_a.py", "@unittest.skip(\"x\")"))))
+        self.assertTrue(any(f.rule == "TI01" for f in self._scan(self._diff("tests/test_a.py", "self.skipTest(\"later\")"))))
+        allowed = self._diff("tests/test_a.py", "@unittest.skip(\"x\")  # test-allow: platform") + "+# test-allow: platform\n"
+        self.assertEqual([], [f for f in self._scan(allowed) if f.rule == "TI01"])
+
+    def test_tautological_assert_is_flagged_and_real_assert_clean(self) -> None:
+        self.assertTrue(any(f.rule == "TI02" for f in self._scan(self._diff("tests/test_a.py", "assert True"))))
+        self.assertTrue(any(f.rule == "TI02" for f in self._scan(self._diff("tests/test_a.py", "self.assertEqual(x, x)"))))
+        self.assertFalse(any(f.rule == "TI02" for f in self._scan(self._diff("tests/test_a.py", "self.assertEqual(compute(1), 2)"))))
+
+    def test_self_mock_of_module_under_test_is_flagged(self) -> None:
+        hit = self._diff("tests/test_parser.py", "with patch(\"parser.parse\") as m: m.return_value = 1")
+        self.assertTrue(any(f.rule == "TI03" for f in self._scan(hit)))
+        other = self._diff("tests/test_parser.py", "with patch(\"other.parse\") as m: m.return_value = 1")
+        self.assertFalse(any(f.rule == "TI03" for f in self._scan(other)))
+
+    def test_test_env_branch_in_production_is_flagged(self) -> None:
+        hit = self._diff("src/server.js", "if (process.env.NODE_ENV === 'test') { return true; }")
+        self.assertTrue(any(f.rule == "TI04" for f in self._scan(hit)))
+        clean = self._diff("src/server.js", "if (process.env.NODE_ENV === 'production') { return false; }")
+        self.assertFalse(any(f.rule == "TI04" for f in self._scan(clean)))
+
+
 if __name__ == "__main__":
     unittest.main()

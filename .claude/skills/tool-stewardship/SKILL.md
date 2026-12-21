@@ -1,6 +1,7 @@
 ---
 name: tool-stewardship
 license: AGPL-3.0-only
+license_source: LICENSE
 compatibility: Repository with AGENTS.md; Python 3.10+ for helper scripts
 description: "Check the index before writing any new script or tool, prefer editing in place over copying, and document a tool the day it is built. Use before creating a tool, when an existing one overlaps, or when retiring a duplicate."
 ---

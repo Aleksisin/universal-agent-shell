@@ -1,6 +1,7 @@
 ---
 name: phase-execution
 license: AGPL-3.0-only
+license_source: LICENSE
 compatibility: Repository with AGENTS.md; Python 3.10+ for helper scripts
 description: A task from opening to merge - read the snapshot and open items, take the reservation, isolate in a worktree, analyze the spec before the edit, implement, test, fixate, merge, and write the handoff. Load when starting a phase or any task that edits the normative core.
 ---

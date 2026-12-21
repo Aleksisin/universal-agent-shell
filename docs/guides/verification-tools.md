@@ -151,3 +151,14 @@ described in `docs/guides/adoption.md`. Their verification is that
 | `risk_engine.governance_check` | a human before a merge; the purity check after a handoff |
 | `risk_engine.artifact_draft` | a human, together with the governance check |
 | `scripts/adopt_shell.py` | `scripts/new_project.py` |
+
+## Diff-scoped test integrity guard
+
+`python3 scripts/check_test_integrity.py --base <ref> [--head <ref>]` scans
+the ADDED lines of a diff for faked green tests: an unconditional skip or
+ignore added to tests (TI01), a tautological assertion (TI02), mocking the
+module under test inside its own tests (TI03), and a production branch on a
+test-environment marker (TI04). An added `test-allow: <reason>` line disables
+the rules for that file; unknown options are errors; `--json` prints machine
+output and `--soft` only reports. The script is advisory at review time and
+is not part of the commit ritual.

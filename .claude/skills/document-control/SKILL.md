@@ -1,6 +1,7 @@
 ---
 name: document-control
 license: AGPL-3.0-only
+license_source: LICENSE
 compatibility: Repository with AGENTS.md; Python 3.10+ for helper scripts
 paths: ["docs/**", "AGENTS.md"]
 description: Protection of the document layer - markdown as the source of truth, append-only ADRs and journal, snapshot and countable-claims rules, the mirrors manifest, role and skill frontmatter. Load on any edit of md documents, mirrors, the snapshot, or frontmatter, and before a consistency run.

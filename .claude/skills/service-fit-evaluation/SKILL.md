@@ -4,6 +4,7 @@ description: "Use when evaluating a service, plan, tool, model, harness or metho
 version: 1.0.0
 author: Hermes Agent
 license: AGPL-3.0-only
+license_source: LICENSE
 compatibility: Repository with AGENTS.md; Python 3.10+ for helper scripts
 platforms: [linux, macos, windows]
 metadata:

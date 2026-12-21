@@ -1,6 +1,7 @@
 ---
 name: probe-or-verdict
 license: AGPL-3.0-only
+license_source: LICENSE
 compatibility: Repository with AGENTS.md; Python 3.10+ for helper scripts
 description: "Use when deciding whether a probe or guard should block work: measure the price of the verdict, give the probe two hands (pre-commit predicate plus state tool), keep parity with the rule by import, and name the boundary of applicability."
 ---

@@ -1,6 +1,7 @@
 ---
 name: idea-injection
 license: AGPL-3.0-only
+license_source: LICENSE
 compatibility: Repository with AGENTS.md; Python 3.10+ for helper scripts
 description: "Find and rank improvement ideas for a project via structural lenses, novelty checks, and cheap pilots, then hand a shortlist to the operator for ratification. Use when asked what could be improved, or before planning a work window that needs candidate ideas."
 ---

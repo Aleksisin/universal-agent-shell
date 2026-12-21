@@ -1,6 +1,7 @@
 ---
 name: governance-routing
 license: AGPL-3.0-only
+license_source: LICENSE
 compatibility: Repository with AGENTS.md; Python 3.10+ for helper scripts
 description: Route a change by its risk class - classify with risk_engine.governance_check, pick the review depth the artifact requires, and never let routing replace the deterministic gate.
 ---

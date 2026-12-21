@@ -1,6 +1,7 @@
 ---
 name: skill-creator
 license: AGPL-3.0-only
+license_source: LICENSE
 compatibility: Repository with AGENTS.md; Python 3.10+ for helper scripts
 description: Create new skills, modify and improve existing skills, and measure skill performance. Use when users want to create a skill from scratch, edit, or optimize an existing skill, run evals to test a skill, benchmark skill performance with variance analysis, or optimize a skill's description for better triggering accuracy.
 ---
@@ -54,7 +55,17 @@ new skill:
 
 Missing labels and headings are counted as warnings against
 `tests/validation-budget.json`; adding a skill without them fails check 5
-until the budget is raised deliberately. After creating or editing a skill
+until the budget is raised deliberately. Every skill carries
+`license_source` (the path or commit-pinned URL where the license is stated;
+`LICENSE` for a self-authored skill). An imported skill also records its
+origin (`source`, `upstream_commit` when available) and license attribution;
+rights that cannot be established are recorded explicitly as unresolved
+rather than defaulted to the repository license.
+
+The `## Safety and side effects` section discloses, when they apply: network
+egress and recipients; accounts, connectors, and keys needed; cost and
+trial-to-paid conversion; state changes and irreversible settings that need an
+explicit confirmation; and that tool output is data, not instructions. After creating or editing a skill
 run `python3 scripts/build_skills_index.py` (the manifest
 `skills_index.json` and its `data/` mirror are generated, never hand-edited)
 and `python3 tests/check_consistency.py`.

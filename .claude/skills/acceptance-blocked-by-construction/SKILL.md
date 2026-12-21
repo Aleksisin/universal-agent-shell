@@ -1,6 +1,7 @@
 ---
 name: acceptance-blocked-by-construction
 license: AGPL-3.0-only
+license_source: LICENSE
 compatibility: Repository with AGENTS.md; Python 3.10+ for helper scripts
 description: "A BLOCKED acceptance result can be the honest outcome when a gate accepts a change only on two PASS verdicts. Use when a gate returns MERGE_DECISION: BLOCKED with valid artifacts, when artifacts are rejected on verdict rather than content, or when PASS_WITH_LOW is read as acceptance."
 ---

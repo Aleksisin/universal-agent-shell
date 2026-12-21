@@ -1,6 +1,7 @@
 ---
 name: be-ambitious
 license: AGPL-3.0-only
+license_source: LICENSE
 compatibility: Repository with AGENTS.md; Python 3.10+ for helper scripts
 description: >
   Turn a task or prompt into a deeper version of itself, not a bigger one.

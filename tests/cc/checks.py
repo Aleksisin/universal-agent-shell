@@ -238,6 +238,8 @@ def _skill_validation_warnings(root: Path, present: set[str]) -> tuple[list[str]
                 warnings.append(f"skill {name!r}: frontmatter has no risk label")
             elif risk not in RISK_LEVELS:
                 risky.append(f"skill {name!r}: risk {risk!r} is not one of {', '.join(RISK_LEVELS)}")
+        if fields is not None and not fields.get("license_source"):
+            warnings.append(f"skill {name!r}: frontmatter has no license_source")
         for title, pattern in REQUIRED_SKILL_HEADINGS:
             if not pattern.search(text):
                 warnings.append(f"skill {name!r}: no '## {title}' section")

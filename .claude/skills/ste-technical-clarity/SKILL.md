@@ -1,6 +1,7 @@
 ---
 name: ste-technical-clarity
 license: AGPL-3.0-only
+license_source: LICENSE
 compatibility: Repository with AGENTS.md; Python 3.10+ for helper scripts
 description: "Simplify technical text in the spirit of ASD-STE100 and choose the answer form: text, diagram, HTML page or video. Use when text is overloaded (long complex sentences, nominalisations, passive, synonym drift) or when deciding which form delivers the result."
 ---

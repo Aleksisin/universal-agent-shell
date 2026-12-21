@@ -61,6 +61,7 @@ def build_entries(root: Path = ROOT) -> list[dict]:
             "name": fields.get("name") or directory.name,
             "description": fields.get("description", ""),
             "license": fields.get("license", ""),
+            "license_source": fields.get("license_source", ""),
             "compatibility": fields.get("compatibility", ""),
             "risk": risk,
             "source": fields.get("source") or "self",

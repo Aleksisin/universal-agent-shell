@@ -1,6 +1,7 @@
 ---
 name: planted-truth-controls
 license: AGPL-3.0-only
+license_source: LICENSE
 compatibility: Repository with AGENTS.md; Python 3.10+ for helper scripts
 description: "Prove a pipeline can recover a planted answer and catch deliberately corrupted input before trusting any result on real data. Use before running a fit, solver, audit, or search whose correctness is unknown."
 ---

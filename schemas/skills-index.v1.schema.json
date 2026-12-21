@@ -6,7 +6,7 @@
   "type": "array",
   "items": {
     "type": "object",
-    "required": ["id", "path", "name", "description", "license", "compatibility", "risk", "source", "date_added"],
+    "required": ["id", "path", "name", "description", "license", "license_source", "compatibility", "risk", "source", "date_added"],
     "additionalProperties": true,
     "properties": {
       "id": {"type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "description": "skill directory name"},
@@ -14,6 +14,7 @@
       "name": {"type": "string", "description": "frontmatter name, equals the id"},
       "description": {"type": "string", "description": "frontmatter description"},
       "license": {"type": "string"},
+      "license_source": {"type": "string", "description": "path or URL pinned to a commit where the license is stated (LICENSE for self-authored skills)"},
       "compatibility": {"type": "string"},
       "risk": {"type": "string", "enum": ["none", "safe", "critical", "offensive", "unknown"], "description": "declared risk label; unknown marks an unlabelled legacy skill"},
       "source": {"type": "string", "description": "self or a provenance token"},

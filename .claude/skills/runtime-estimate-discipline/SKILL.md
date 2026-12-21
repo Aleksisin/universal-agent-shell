@@ -1,6 +1,7 @@
 ---
 name: runtime-estimate-discipline
 license: AGPL-3.0-only
+license_source: LICENSE
 compatibility: Repository with AGENTS.md; Python 3.10+ for helper scripts
 description: "Estimate runtimes only from a measurement of this exact run, and restructure the task rather than scaling hardware when the forecast is long. Use before launching any job whose runtime is not yet measured."
 ---

@@ -1,6 +1,7 @@
 ---
 name: diagnosing-bugs
 license: AGPL-3.0-only
+license_source: LICENSE
 compatibility: Repository with AGENTS.md; Python 3.10+ for helper scripts
 description: Diagnosing complex errors and regressions - a reproducible red signal, minimization, ranked hypotheses, single-variable probes, a fix with a red regression test, and instrumentation cleanup. Load for a specific reproducible defect, crash, flake, or performance regression.
 ---

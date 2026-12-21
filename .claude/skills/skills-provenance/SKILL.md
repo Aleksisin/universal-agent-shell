@@ -1,6 +1,7 @@
 ---
 name: skills-provenance
 license: AGPL-3.0-only
+license_source: LICENSE
 compatibility: Repository with AGENTS.md; Python 3.10+ for helper scripts
 description: "Provenance, freshness and hygiene for third-party skills in team libraries (Hermes, Claude Code). Use when installing or updating an external skill (skills.sh, GitHub, npx skills), checking freshness, licence or scan verdict, deciding on a whole package, or auditing a library."
 ---

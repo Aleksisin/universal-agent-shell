@@ -1,6 +1,7 @@
 ---
 name: docs-consistency
 license: AGPL-3.0-only
+license_source: LICENSE
 compatibility: Repository with AGENTS.md; Python 3.10+ for helper scripts
 disallowed-tools: Write, Edit, NotebookEdit
 paths: ["docs/**", "AGENTS.md", "README.md"]

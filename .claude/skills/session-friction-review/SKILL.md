@@ -1,6 +1,7 @@
 ---
 name: session-friction-review
 license: AGPL-3.0-only
+license_source: LICENSE
 compatibility: Repository with AGENTS.md; Python 3.10+ for helper scripts
 description: Review finished AI sessions for friction — failed tool calls, retries, user interruptions, course corrections — and turn recurring pain into shared learnings or skills. Use after a completed work window, for a retrospective or weekly review, when the user asks what the team learned, or when a session felt like a fight.
 ---

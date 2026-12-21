@@ -1,6 +1,7 @@
 ---
 name: team-learnings
 license: AGPL-3.0-only
+license_source: LICENSE
 compatibility: Repository with AGENTS.md; Python 3.10+ for helper scripts
 description: "Shared team learnings base across projects: record lessons, search before re-solving, promote proven ones into skills or ADRs, run maintenance. Use when asked to record a lesson, what we know about X, to turn it into a skill or ADR, or when a problem seems solved before."
 ---

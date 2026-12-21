@@ -1,6 +1,7 @@
 ---
 name: release-check
 license: AGPL-3.0-only
+license_source: LICENSE
 compatibility: Repository with AGENTS.md; Python 3.10+ for helper scripts
 disallowed-tools: Write, Edit, NotebookEdit
 description: "Release acceptance: the mandatory run set, the clean-clone and history-less archive procedure, the regression list, and the RELEASE ACCEPTANCE format. Load before fixing a result, when preparing a normative-core commit, and whenever reproducibility is in question."
@@ -77,3 +78,17 @@ unexpected files are named in the report and stay out of this task's commit.
 
 Every line is a command's output, not a recollection. A result that cannot be
 reproduced from the named state is reported as not accepted, with the reason.
+
+## 6. Published check (after a push or a release)
+
+A local green run does not prove what was published. After pushing or
+releasing, verify the published state itself:
+
+1. Resolve the remote ref (for example with `git ls-remote <remote>
+   refs/heads/<branch>`) and confirm it equals the local release commit.
+2. For a published artifact (release asset, archive, catalog file), fetch it
+   and compare its digest or bytes with the release commit; a green local tag
+   is not the evidence. A published commit is immutable: if main moved on,
+   the released commit and its bytes are still what is verified.
+3. Report local host or environment updates (hooks, agent installs, MCP
+   host configs, session reloads) separately from the release verdict.
