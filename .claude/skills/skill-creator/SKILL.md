@@ -572,3 +572,33 @@ Repeating one more time the core loop here for emphasis:
 Please add steps to your TodoList, if you have such a thing, to make sure you don't forget. If you're in Cowork, please specifically put "Create evals JSON and run `eval-viewer/generate_review.py` so human can review test cases" in your TodoList to make sure it happens.
 
 Good luck!
+
+## Skill craft: RED baseline, Red Flags, trigger tests, layout
+
+Writing a skill is TDD applied to process documentation:
+
+1. **RED baseline**: run a pressure scenario with a subagent WITHOUT the
+   skill and record the exact rationalizations the agent uses. If you never
+   watched an agent fail without the skill, you do not know the skill teaches
+   the right thing.
+2. Write the minimal skill that answers those specific failures.
+3. **GREEN**: rerun the scenario; then close loopholes (new rationalizations)
+   and rerun until compliance holds.
+
+**Red Flags tables** are the compact form of that practice: two columns,
+"Thought" (the rationalization in the agent's voice) and "Reality" (the
+counter). Put one in a skill whose failure mode is a rationalized shortcut.
+
+**Trigger tests**: keep the exact phrases that should invoke a skill (an
+explicit request such as "use code-review", and a natural request) and check
+the skill is announced before tool work in a clean session.
+
+**Layout**: an installed skill directory holds only `SKILL.md`, `references/`,
+`scripts/`, and its assets. Pressure scenarios, creation logs, and `test-*`
+files belong outside the skill directory - an agent may read them as live
+instructions. Check 5 fails on `CREATION-LOG.md` and `test-*.md` inside a
+skill directory.
+
+**Size**: a `SKILL.md` of 20 000 bytes or more is reported as a warning
+(some harnesses truncate a skill at compaction); move rarely-needed detail
+into `references/`. Warnings are counted against `tests/validation-budget.json`.

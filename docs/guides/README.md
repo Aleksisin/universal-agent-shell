@@ -22,6 +22,7 @@ is not named here, so a new guide is added together with its line.
 | `feature-workflow.md` | Feature folders: `REQUEST`, research with a GO/NO-GO gate, plan with test gates, implement record, and the script that creates them. |
 | `permissions.md` | Permissions and hardening: what the shell sets, optional write confinement and sandbox, the limits of each mechanism. |
 | `harness.md` | Why the harness matters: the capabilities a prompt cannot replace, and the two consequences the shell is built on. |
+| `skill-actions.md` | Skill actions and the session bootstrap: action vocabulary, per-harness tool maps, the Hermes plugin hook, and the adapter acceptance test. |
 | `writing-for-agents.md` | Writing steering documents: context pointers and branches, the two loads, information hierarchy, completion criteria, leading words, pruning, splitting. |
 | `glossary.md` | Shared language: the repository glossary with `_Avoid_` lists, rules for challenging terms, and when an ADR is offered. |
 

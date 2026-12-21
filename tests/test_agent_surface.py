@@ -71,7 +71,7 @@ class AgentSurfaceTest(unittest.TestCase):
 
     def test_skills_carry_license_and_compatibility(self) -> None:
         skills = sorted(p for p in (ROOT / ".claude" / "skills").iterdir() if p.is_dir())
-        self.assertEqual(len(skills), 32)
+        self.assertEqual(len(skills), 33)
         for skill in skills:
             front = (skill / "SKILL.md").read_text(encoding="utf-8").split("---", 2)[1]
             self.assertIn("license: AGPL-3.0-only", front, skill.name)
@@ -319,6 +319,50 @@ class TestIntegrityGuardTest(unittest.TestCase):
         self.assertTrue(any(f.rule == "TI04" for f in self._scan(hit)))
         clean = self._diff("src/server.js", "if (process.env.NODE_ENV === 'production') { return false; }")
         self.assertFalse(any(f.rule == "TI04" for f in self._scan(clean)))
+
+
+class HermesPluginTest(unittest.TestCase):
+    @staticmethod
+    def _load_plugin():
+        import importlib.util
+        path = ROOT / ".hermes-plugin" / "__init__.py"
+        spec = importlib.util.spec_from_file_location("shell_hermes_plugin", path)
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[spec.name] = module
+        spec.loader.exec_module(module)
+        return module
+
+    class _Ctx:
+        def __init__(self):
+            self.skills = {}
+            self.hooks = {}
+
+        def register_skill(self, name, path, description=""):
+            self.skills[name] = (str(path), description)
+
+        def register_hook(self, name, fn):
+            self.hooks[name] = fn
+
+    def test_registers_every_skill_with_description(self) -> None:
+        plugin = self._load_plugin()
+        ctx = self._Ctx()
+        plugin.register(ctx)
+        expected = sorted(p.parent.name for p in (ROOT / ".claude" / "skills").glob("*/SKILL.md"))
+        self.assertEqual(sorted(ctx.skills), expected)
+        self.assertIn("using-universal", ctx.skills)
+        self.assertTrue(ctx.skills["using-universal"][1])
+
+    def test_bootstrap_injected_only_on_first_turn_of_a_non_subagent(self) -> None:
+        plugin = self._load_plugin()
+        ctx = self._Ctx()
+        plugin.register(ctx)
+        hook = ctx.hooks["pre_llm_call"]
+        first = hook(is_first_turn=True, platform=None)
+        self.assertIsInstance(first, dict)
+        self.assertIn(plugin.BOOTSTRAP_MARKER, first["context"])
+        self.assertIn("using-universal", first["context"])
+        self.assertIsNone(hook(is_first_turn=True, platform="subagent"))
+        self.assertIsNone(hook(is_first_turn=False, platform=None))
 
 
 if __name__ == "__main__":

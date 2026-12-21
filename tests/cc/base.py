@@ -80,6 +80,7 @@ SKILL_RESPONSIBILITY: set[str] = {
     "window-mail",
     "release-check",
     "test-design",
+    "using-universal",
     "worktree-control",
 }
 

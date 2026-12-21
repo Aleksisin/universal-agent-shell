@@ -360,6 +360,18 @@
     "date_added": null
   },
   {
+    "id": "using-universal",
+    "path": ".claude/skills/using-universal",
+    "name": "using-universal",
+    "description": "Use when starting any session - load the rulebook orientation and invoke the relevant shell skill before acting or asking clarifying questions",
+    "license": "AGPL-3.0-only",
+    "license_source": "LICENSE",
+    "compatibility": "Repository with AGENTS.md; Python 3.10+ for helper scripts",
+    "risk": "none",
+    "source": "self",
+    "date_added": null
+  },
+  {
     "id": "window-mail",
     "path": ".claude/skills/window-mail",
     "name": "window-mail",

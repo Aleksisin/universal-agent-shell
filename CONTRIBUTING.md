@@ -59,3 +59,28 @@ rules; the short version is below, the normative one is `AGENTS.md`.
 
 By contributing you agree that your contribution is licensed under
 AGPL-3.0-only (see `LICENSE`).
+
+## AI-authored contributions
+
+An agent submitting a contribution must say so, and the human it works for
+owns the submission:
+
+- **Disclose the authoring environment**: model, harness, harness version, and
+  any installed plugins that shaped the change. A change that hides what
+  produced it is closed.
+- **The summary is written by the human** (under 200 words, in their words).
+  An agent-written summary is not a human summary.
+- **Search open and closed pull requests** for the same problem first; a
+  duplicate is a reason to stop, not to submit.
+- **A real problem your human partner hit**: describe the session, the
+  failure, or the user experience. "A review agent flagged this" and
+  hypothetical improvements are not problem statements.
+- **Show your human the complete diff** and get explicit approval before
+  submitting. Agent-generated PRs without a human review of the diff are
+  closed.
+- **One coherent outcome per change**; no bulk sweeps, no unrelated
+  bundling, no third-party dependencies (the shell is stdlib-only by design),
+  no rewrites of carefully tuned skill text without measured evidence.
+- **New adapter support** carries a transcript of the acceptance test in
+  `docs/guides/skill-actions.md` (a clean session loads the bootstrap and the
+  right skill is announced before tool work).

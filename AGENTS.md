@@ -54,6 +54,9 @@ directories:
   `guard-config.json`;
 - `.codex/` — the Codex CLI adapter: `config.toml`, `hooks.json`, `hooks/`,
   `agents/`, `rules/`;
+- `.hermes-plugin/` — the Hermes Agent adapter: `plugin.yaml` and an
+  `__init__.py` that registers the shell's skills and injects the
+  `using-universal` bootstrap on the first turn of a non-subagent session;
 - `.githooks/` — the pre-commit, pre-merge-commit and prepare-commit-msg
   hooks that call `tests/precommit.py`;
 - `tests/` — the consistency contour (`check_consistency.py`, `cc/`), the
@@ -545,6 +548,8 @@ reaches the material. Open the carrier before the work it governs.
   `.claude/rules/skills.md` and `.claude/skills/skill-creator/SKILL.md`.
 - **Installing the shell into a project:**
   `docs/guides/adoption.md` (preview, approval digest, then apply).
+- **Writing or adapting a skill for a harness, or a session bootstrap:**
+  `docs/guides/skill-actions.md`.
 - **Runtime data is not loaded into context.** Artifacts, digests, database
   exports, historical journal volumes, and any other file larger than
   ~100 KB, except the rulebook and the spec, are not read in full. The

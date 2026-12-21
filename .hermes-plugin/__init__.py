@@ -1,0 +1,82 @@
+"""Hermes plugin: register the shell's skills and inject the session bootstrap.
+
+The bootstrap is injected on the first turn of a non-subagent session
+(platform != "subagent"); a leaf subagent receives an empty history and must
+not inherit the controller's bootstrap.
+"""
+
+import os
+import re
+from pathlib import Path
+
+BOOTSTRAP_MARKER = "universal-agent-shell bootstrap for hermes"
+
+
+def _skills_dir() -> str:
+    here = os.path.dirname(os.path.realpath(__file__))
+    candidates = (
+        os.path.realpath(os.path.join(here, "..", ".claude", "skills")),
+        os.path.realpath(os.path.join(here, ".claude", "skills")),
+    )
+    for cand in candidates:
+        if os.path.isfile(os.path.join(cand, "using-universal", "SKILL.md")):
+            return cand
+    raise RuntimeError(
+        "universal shell plugin: cannot find the skills tree "
+        f"(looked at {candidates}). Reinstall or fix the plugin path."
+    )
+
+
+def _strip_frontmatter(content: str) -> str:
+    match = re.match(r"^---\r?\n[\s\S]*?\r?\n---\r?\n([\s\S]*)$", content)
+    return (match.group(1) if match else content).strip()
+
+
+def _frontmatter_value(content: str, key: str) -> str:
+    match = re.match(r"^---\r?\n([\s\S]*?)\r?\n---\r?\n", content)
+    if not match:
+        return ""
+    for line in match.group(1).splitlines():
+        name, sep, value = line.partition(":")
+        if sep and name.strip() == key:
+            return value.strip().strip("\"'")
+    return ""
+
+
+def _build_bootstrap(skills_dir: str) -> str:
+    with open(os.path.join(skills_dir, "using-universal", "SKILL.md"), encoding="utf-8") as handle:
+        body = _strip_frontmatter(handle.read())
+    tools_path = os.path.join(skills_dir, "using-universal", "references", "hermes-tools.md")
+    with open(tools_path, encoding="utf-8") as handle:
+        tool_mapping = handle.read().strip()
+    return (
+        "<EXTREMELY_IMPORTANT>\n"
+        f"{BOOTSTRAP_MARKER}\n\n"
+        "This session runs under the universal agent shell. Follow the "
+        "using-universal skill below before acting or asking questions.\n\n"
+        f"{body}\n\n## Loading shell skills on Hermes\n\n"
+        "Shell skills are registered with the Hermes skill loader; invoke one "
+        "with skill_view. If a lookup fails, read the skill file directly:\n"
+        f"`read_file(\"{skills_dir}/skill-name/SKILL.md\")`\n\n"
+        "The shell skills directory is: "
+        f"`{skills_dir}`\n\n{tool_mapping}\n</EXTREMELY_IMPORTANT>"
+    )
+
+
+def register(ctx):
+    skills_dir = _skills_dir()
+    bootstrap = _build_bootstrap(skills_dir)
+    for name in sorted(os.listdir(skills_dir)):
+        skill_md = os.path.join(skills_dir, name, "SKILL.md")
+        if os.path.isfile(skill_md):
+            with open(skill_md, encoding="utf-8") as handle:
+                description = _frontmatter_value(handle.read(), "description")
+            ctx.register_skill(name, Path(skill_md), description=description)
+
+    def pre_llm_call(session_id=None, user_message=None, conversation_history=None,
+                    is_first_turn=None, model=None, platform=None, **kwargs):
+        if is_first_turn and platform != "subagent":
+            return {"context": bootstrap}
+        return None
+
+    ctx.register_hook("pre_llm_call", pre_llm_call)

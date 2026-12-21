@@ -89,3 +89,28 @@ addresses from the target or pass them explicitly.
 - Worktrees isolate files, not intent: two windows can still pick the same
   shared counter. The reservation in the snapshot and the re-read rule are
   the coordination; there is no filesystem lock.
+
+## Never delete what was never committed
+
+A file in a worktree that `git status` lists (untracked or modified) exists
+nowhere else - not on a branch, not in history. Do not delete it by any
+route: no remove, no clean, no stash, no restore, no forced worktree removal.
+Ask the human about those specific files; if the answer does not arrive, the
+answer is **keep them**: leave the files and the worktree in place and end
+the turn with the file list and the question.
+
+Before removing a worktree, also check artifacts git ignores (saved
+sessions, plan workspaces, scratch notes): a clean `git status` does not
+mean an empty directory. When the directory was created by a tool or another
+runtime, check the process working directories and junctions first.
+
+## Verify the worktree base
+
+Record `START_HEAD` (`git rev-parse HEAD`) before creating a worktree. A
+native worktree tool may start from the remote default branch instead of
+`START_HEAD`, leaving local commits (for example a just-written plan)
+behind. After creation, compare: if the new HEAD differs and is an ancestor
+of `START_HEAD`, fast-forward it; if the histories diverged, stop and report
+`DIVERGED` instead of guessing. Inside a submodule `GIT_DIR != GIT_COMMON`
+too: check `git rev-parse --show-superproject-working-tree` before deciding
+you are already in a linked worktree.

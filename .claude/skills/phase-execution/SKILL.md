@@ -295,3 +295,26 @@ the specific methods and tools, and what (other than the human or the model)
 shows the result is right - and the answers belong in the working text
 BEFORE the first edit. A window that skips it declares the skip instead of
 taking it as silent economy.
+
+## Subagent-driven execution: per-task review, rulings, four stops
+
+When executing an approved plan task by task, dispatch a **fresh subagent per
+task** (the context is constructed, never inherited) and run a **task review
+after each**: first that the work matches the spec, then the quality of the
+code. Finish with one broad review of the whole branch. Right-size a task as
+the smallest unit that carries its own test cycle and is worth a fresh
+reviewer's gate.
+
+**Rulings, not stalls.** A running plan does not park on a question. Decide,
+and record the decision in the ledger as
+`Ruling: <what was decided> - <why> - <what it costs if wrong>`, then continue.
+Only four things stop execution and ask the human:
+
+1. an irreversible or destructive operation;
+2. a security-sensitive action;
+3. a side effect outside this worktree - a merge, a push to a shared branch,
+   a publish (these are stop-invariants);
+4. a plan so broken that every path forward is a guess.
+
+Do not interleave "should I continue?" check-ins between tasks: the human
+approved the plan; execute it until it completes or one of the four stops hits.

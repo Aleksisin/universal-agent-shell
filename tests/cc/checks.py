@@ -240,6 +240,8 @@ def _skill_validation_warnings(root: Path, present: set[str]) -> tuple[list[str]
                 risky.append(f"skill {name!r}: risk {risk!r} is not one of {', '.join(RISK_LEVELS)}")
         if fields is not None and not fields.get("license_source"):
             warnings.append(f"skill {name!r}: frontmatter has no license_source")
+        if skill_md.stat().st_size >= 20000:
+            warnings.append(f"skill {name!r}: SKILL.md is {skill_md.stat().st_size} bytes (>= 20000)")
         for title, pattern in REQUIRED_SKILL_HEADINGS:
             if not pattern.search(text):
                 warnings.append(f"skill {name!r}: no '## {title}' section")
@@ -274,6 +276,9 @@ def check_skills(report: Report) -> None:
         if not skill_md.exists():
             report.fail("5", f"skill {name!r} has no SKILL.md")
             continue
+        for dev_file in sorted(root.joinpath(name).rglob("*")):
+            if dev_file.is_file() and (dev_file.name == "CREATION-LOG.md" or dev_file.name.startswith("test-") and dev_file.suffix == ".md"):
+                report.fail("5", f"skill {name!r} ships skill-development material: {rel(dev_file)}")
         fields = frontmatter(read_text(skill_md))
         if fields is None:
             report.fail("5", f"skill {name!r}: SKILL.md has no frontmatter")

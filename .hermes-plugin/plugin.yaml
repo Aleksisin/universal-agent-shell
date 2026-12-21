@@ -1,0 +1,5 @@
+name: universal-agent-shell
+version: 0.2.0
+description: Universal agent shell skills and session bootstrap for Hermes Agent
+provides_hooks:
+  - pre_llm_call

@@ -50,6 +50,13 @@ available, `upstream_commit`; unresolved rights are written explicitly instead
 of being defaulted. The `## Safety and side effects` section discloses egress,
 accounts, cost, state changes, and irreversible settings.
 
+### Speak in actions
+
+A skill names actions ("read a file", "run a command", "dispatch a subagent"),
+not harness tool names; the per-harness map lives in
+`.claude/skills/using-universal/references/`. Legacy skills that still name a
+concrete tool are not mass-rewritten: edit them only when touched.
+
 ## Agent roles
 
 Every role in `.claude/agents/` declares `name` (file stem), `description`,
@@ -72,7 +79,7 @@ orchestrate agents and skills.
 
 ## Hygiene
 
-- Canonical skills are `.claude/skills/`; the closed list of 32 names is
+- Canonical skills are `.claude/skills/`; the closed list of 33 names is
   `SKILL_RESPONSIBILITY` in `tests/cc/base.py`, guarded by check 5; the
   inventory with hashes is `.claude/skills/INVENTORY.md`.
 - One skill per subject; a skill carries accumulated pitfalls, not a
