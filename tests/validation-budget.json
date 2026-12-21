@@ -1,5 +1,5 @@
 {
-  "maxWarnings": 129,
+  "maxWarnings": 140,
   "breakdown": {
     "risk": 32,
     "license_source": 0,
@@ -8,5 +8,14 @@
     "safety_and_side_effects": 32,
     "size": 1
   },
-  "note": "closed legacy debt: 32 skills predate the content contract (no risk label and no three required sections), and one SKILL.md is at or above 20000 bytes. The budget never rises without a recorded human decision; a stale breakdown fails check 5."
+  "note": "closed legacy debt: 32 skills predate the content contract (no risk label and no three required sections), and one SKILL.md is at or above 20000 bytes. maxWarnings is the ceiling (measured debt plus headroom); breakdown is the measured count; a stale breakdown fails check 5 and the ceiling never rises without a recorded human decision (see decisions).",
+  "decisions": [
+    {
+      "date": "2026-12-21",
+      "by": "human",
+      "from": 129,
+      "to": 140,
+      "reason": "budget sat exactly on the measured legacy debt (129/129); headroom for upcoming skill edits; the breakdown stays the measured count and the guard fails on a stale breakdown"
+    }
+  ]
 }

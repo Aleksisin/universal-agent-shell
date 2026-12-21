@@ -294,6 +294,11 @@ class SkillContractTest(unittest.TestCase):
         root = ROOT / ".claude" / "skills"
         present = {p.name for p in root.iterdir() if p.is_dir() and not p.name.startswith(".")}
         self.assertEqual(payload["breakdown"], checks.skill_warning_breakdown(root, present))
+        measured = sum(payload["breakdown"].values())
+        self.assertGreaterEqual(payload["maxWarnings"], measured)
+        if payload["maxWarnings"] > measured:
+            self.assertTrue(payload.get("decisions"), "headroom needs a recorded decision")
+            self.assertEqual(payload["decisions"][-1]["to"], payload["maxWarnings"])
 
 
 class TestIntegrityGuardTest(unittest.TestCase):

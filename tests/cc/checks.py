@@ -413,6 +413,15 @@ def check_skills(report: Report) -> None:
         mismatched = {key: (declared.get(key), value) for key, value in measured.items() if declared.get(key) != value}
         if mismatched:
             report.fail("5", f"budget breakdown is stale: {mismatched} (declared, measured); update the breakdown and maxWarnings together")
+        measured_total = sum(measured.values())
+        if max_warnings < measured_total:
+            report.fail("5", f"maxWarnings {max_warnings} is below the measured breakdown total {measured_total}")
+        decisions = budget.get("decisions")
+        if max_warnings > measured_total:
+            if not isinstance(decisions, list) or not decisions:
+                report.fail("5", "maxWarnings exceeds the measured breakdown but no decision is recorded in tests/validation-budget.json decisions")
+            elif decisions[-1].get("to") != max_warnings:
+                report.fail("5", f"the last recorded decision ends at {decisions[-1].get('to')!r}, maxWarnings is {max_warnings}")
 
 
 # --- 6. Agent role frontmatter and rights ------------------------------------
