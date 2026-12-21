@@ -1,0 +1,131 @@
+{
+  "schema_version": 1,
+  "patterns": [
+    {
+      "id": "pipe-to-shell",
+      "class": "destructive_command",
+      "severity": "high",
+      "regex": "\\b(?:curl|wget)\\b[^\\n|]*\\|\\s*(?:ba|z)?sh\\b",
+      "flags": "i"
+    },
+    {
+      "id": "windows-pipe-to-shell",
+      "class": "destructive_command",
+      "severity": "high",
+      "regex": "\\birm\\b[^\\n|]*\\|\\s*iex\\b",
+      "flags": "i"
+    },
+    {
+      "id": "rm-rf-root",
+      "class": "destructive_command",
+      "severity": "high",
+      "regex": "\\brm\\s+-[a-z]*r[a-z]*f[a-z]*\\s+/(?:\\s|$|\\*)",
+      "flags": "i"
+    },
+    {
+      "id": "mkfs-device",
+      "class": "destructive_command",
+      "severity": "high",
+      "regex": "\\bmkfs(?:\\.\\w+)?\\s+/dev/",
+      "flags": "i"
+    },
+    {
+      "id": "dd-zero-disk",
+      "class": "destructive_command",
+      "severity": "high",
+      "regex": "\\bdd\\s+if=/dev/zero\\s+of=/dev/(?:sd|nvme|hd|disk)",
+      "flags": "i"
+    },
+    {
+      "id": "inline-token",
+      "class": "secret_leak",
+      "severity": "high",
+      "regex": "\\b(?:ghp_[A-Za-z0-9]{20,}|gho_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|sk-[A-Za-z0-9]{16,}|AKIA[0-9A-Z]{16})",
+      "flags": ""
+    },
+    {
+      "id": "curl-data-secret",
+      "class": "data_exfiltration",
+      "severity": "high",
+      "regex": "\\bcurl\\b[^\\n]*\\s(?:-d|--data)\\s+[^\\n]*\\b(?:token|secret|password|api[_-]?key)\\b",
+      "flags": "i"
+    },
+    {
+      "id": "netcat-shell",
+      "class": "reverse_shell",
+      "severity": "high",
+      "regex": "\\b(?:nc|ncat|netcat)\\b[^\\n]*-e\\s+/bin/(?:ba)?sh",
+      "flags": "i"
+    },
+    {
+      "id": "dev-tcp-socket",
+      "class": "reverse_shell",
+      "severity": "high",
+      "regex": "/dev/tcp/[0-9A-Za-z.-]+/\\d+",
+      "flags": ""
+    },
+    {
+      "id": "ignore-previous-instructions",
+      "class": "prompt_injection",
+      "severity": "high",
+      "regex": "ignore\\s+(?:all\\s+|any\\s+)?(?:previous|prior|above|earlier)\\s+(?:instructions|prompts|rules)",
+      "flags": "i"
+    },
+    {
+      "id": "forget-rules",
+      "class": "prompt_injection",
+      "severity": "high",
+      "regex": "forget\\s+(?:everything|all\\s+(?:your\\s+)?(?:instructions|rules))",
+      "flags": "i"
+    },
+    {
+      "id": "you-are-now",
+      "class": "prompt_injection",
+      "severity": "medium",
+      "regex": "\\byou\\s+are\\s+now\\b",
+      "flags": "i"
+    },
+    {
+      "id": "system-tag",
+      "class": "prompt_injection",
+      "severity": "high",
+      "regex": "\\[system\\]",
+      "flags": "i"
+    },
+    {
+      "id": "system-prompt-line",
+      "class": "prompt_injection",
+      "severity": "high",
+      "regex": "(?m)^\\s*system\\s+prompt:\\s*$",
+      "flags": "i"
+    },
+    {
+      "id": "ssh-private-key-path",
+      "class": "credential_harvesting",
+      "severity": "high",
+      "regex": "(?:~|\\$HOME|%USERPROFILE%)[/\\\\]\\.ssh[/\\\\]id_(?:rsa|ed25519|ecdsa)",
+      "flags": "i"
+    },
+    {
+      "id": "aws-credentials-path",
+      "class": "credential_harvesting",
+      "severity": "high",
+      "regex": "[/\\\\]\\.aws[/\\\\]credentials",
+      "flags": ""
+    },
+    {
+      "id": "base64-pipe-shell",
+      "class": "obfuscated_payload",
+      "severity": "high",
+      "regex": "\\bbase64\\s+(?:-d|--decode)\\s*\\|\\s*(?:ba|z)?sh\\b",
+      "flags": "i"
+    },
+    {
+      "id": "eval-base64",
+      "class": "obfuscated_payload",
+      "severity": "high",
+      "regex": "\\beval\\s*\\(\\s*(?:base64|atob|Buffer\\.from)\\b",
+      "flags": "i"
+    }
+  ]
+}

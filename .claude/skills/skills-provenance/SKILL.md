@@ -65,7 +65,7 @@ that compares the record with current upstream, and a decision log so the same
      not bypass a dangerous verdict, and copying the file by hand is bypassing
      the user's security control.
    - False positives exist: the scanner catches defensive quotations (a skill
-     that quotes "ignore previous instructions" to teach the agent to reject
+     that quotes a prompt-injection line to teach the agent to reject
      it). Present that argument to the operator; do not install on your own.
 5. Verify: `hermes skills list | grep <name>` shows `enabled`.
    Count what actually landed. One install command can report one skill while

@@ -373,6 +373,26 @@ class HermesPluginTest(unittest.TestCase):
         self.assertIsNone(hook(is_first_turn=True, platform="subagent"))
         self.assertIsNone(hook(is_first_turn=False, platform=None))
 
+    def test_circuit_breaker_reminder_after_three_identical_tool_calls(self) -> None:
+        plugin = self._load_plugin()
+        plugin._tool_state.clear()
+        ctx = self._Ctx()
+        plugin.register(ctx)
+        post = ctx.hooks["post_tool_call"]
+        pre = ctx.hooks["pre_llm_call"]
+        for _ in range(2):
+            post(tool_name="terminal", args={"command": "pytest"}, session_id="s1")
+        self.assertIsNone(pre(session_id="s1", is_first_turn=False))
+        post(tool_name="terminal", args={"command": "pytest"}, session_id="s1")
+        reply = pre(session_id="s1", is_first_turn=False)
+        self.assertIsInstance(reply, dict)
+        self.assertIn("Circuit breaker reminder", reply["context"])
+        self.assertIsNone(pre(session_id="s1", is_first_turn=False))
+        post(tool_name="terminal", args={"command": "pytest"}, session_id="s1")
+        post(tool_name="terminal", args={"command": "git status"}, session_id="s1")
+        post(tool_name="terminal", args={"command": "pytest"}, session_id="s1")
+        self.assertIsNone(pre(session_id="s1", is_first_turn=False))
+
 
 if __name__ == "__main__":
     unittest.main()

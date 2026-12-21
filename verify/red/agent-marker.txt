@@ -1,0 +1,17 @@
+[1] FAIL Rulebook load marker
+    - AGENTS.md does not carry the marker 'SHELL-RULEBOOK-LOADED-1'
+[2] FAIL File-name references
+    - docs/guides/verification-tools.md:188: reference does not resolve: `verify/ledger.tsv`
+    note: git did not answer: index built by walking the tree (result describes the tree, not a commit)
+[3] OK   ADR number uniqueness
+[4] OK   Configuration mirrors
+[5] OK   Skills inventory
+    note: skill validation warnings: 129/129 (budget)
+[6] OK   Agent role frontmatter and rights
+[7] OK   Secrets guard registration
+[8] OK   EOL canon
+    note: git did not answer: working copies of tracked files are not checked (untracked files are out of scope)
+[9] OK   Snapshot hygiene
+[10] OK   Document reachability
+[11] OK   Skills manifest
+RESULT: 11 checks, failures: 2

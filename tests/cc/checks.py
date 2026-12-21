@@ -212,11 +212,60 @@ REQUIRED_SKILL_HEADINGS = (
     ("Limitations", re.compile(r"^##\s+Limitations\s*$", re.M)),
     ("Safety and side effects", re.compile(r"^##\s+Safety and side effects\s*$", re.M)),
 )
-RISKY_DOC_PATTERNS = (
-    ("pipe-to-shell", re.compile(r"\b(?:curl|wget)\b[^\n|]*\|\s*(?:ba|z)?sh\b", re.I)),
-    ("windows-pipe-to-shell", re.compile(r"\birm\b[^\n|]*\|\s*iex\b", re.I)),
-    ("inline-token", re.compile(r"\b(?:ghp_[A-Za-z0-9]{20,}|gho_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|sk-[A-Za-z0-9]{16,}|AKIA[0-9A-Z]{16})")),
-)
+RISK_PATTERNS_FILE = ROOT / "tests" / "skill_risk_patterns.json"
+RISK_FIXTURES_FILE = ROOT / "tests" / "skill_risk_pattern_fixtures.json"
+RISK_CLASSES = ("prompt_injection", "data_exfiltration", "destructive_command",
+                "credential_harvesting", "obfuscated_payload", "reverse_shell", "secret_leak")
+RISK_SEVERITIES = ("low", "medium", "high")
+
+
+def load_risk_patterns(path: Path = RISK_PATTERNS_FILE) -> list[dict]:
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    patterns = payload.get("patterns")
+    if not isinstance(patterns, list) or not patterns:
+        raise ValueError("skill_risk_patterns.json must hold a non-empty patterns list")
+    seen = set()
+    out = []
+    for item in patterns:
+        for key in ("id", "class", "severity", "regex"):
+            if not isinstance(item.get(key), str) or not item.get(key):
+                raise ValueError(f"risk pattern entry lacks {key!r}: {item!r}")
+        if item["id"] in seen:
+            raise ValueError(f"duplicate risk pattern id {item['id']!r}")
+        seen.add(item["id"])
+        if item["class"] not in RISK_CLASSES:
+            raise ValueError(f"risk pattern {item['id']} has unknown class {item['class']!r}")
+        if item["severity"] not in RISK_SEVERITIES:
+            raise ValueError(f"risk pattern {item['id']} has unknown severity {item['severity']!r}")
+        flags = re.I if "i" in item.get("flags", "") else 0
+        if "m" in item.get("flags", ""):
+            flags |= re.M
+        out.append({"id": item["id"], "class": item["class"], "severity": item["severity"],
+                    "pattern": re.compile(item["regex"], flags)})
+    return out
+
+
+def risk_fixture_problems(patterns: list[dict] | None = None, fixtures: Path = RISK_FIXTURES_FILE) -> list[str]:
+    patterns = patterns if patterns is not None else load_risk_patterns()
+    by_id = {item["id"]: item["pattern"] for item in patterns}
+    payload = json.loads(fixtures.read_text(encoding="utf-8"))
+    problems: list[str] = []
+    for case in payload.get("positive", []):
+        pattern = by_id.get(case.get("pattern"))
+        if pattern is None:
+            problems.append(f"fixture names unknown pattern {case.get('pattern')!r}")
+        elif not pattern.search(case.get("text", "")):
+            problems.append(f"pattern {case['pattern']} misses its positive fixture")
+    for text in payload.get("negative", []):
+        for item in patterns:
+            if item["pattern"].search(text):
+                problems.append(f"pattern {item['id']} fires on negative fixture: {text[:60]!r}")
+    return problems
+
+
+RISKY_DOC_PATTERNS = tuple((item["id"], item["pattern"]) for item in load_risk_patterns())
+RISK_PATTERN_CLASSES = {item["id"]: item["class"] for item in load_risk_patterns()}
+TIERS = ("recommended", "experimental", "reference")
 SECURITY_ALLOWLIST_RE = re.compile(r"<!--\s*security-allowlist:(?!\s*(?:reason|<reason>)\s*-->)\s*([^>]*?\S)\s*-->")
 SKILL_SCAN_EXTS = (".md", ".py", ".sh", ".json", ".txt")
 BUDGET_FILE = ROOT / "tests" / "validation-budget.json"
@@ -254,7 +303,8 @@ def _skill_validation_warnings(root: Path, present: set[str]) -> tuple[list[str]
         for number, line in enumerate(content.splitlines(), start=1):
             for label, pattern in RISKY_DOC_PATTERNS:
                 if pattern.search(line):
-                    risky.append(f"{rel(path)}:{number}: risky documentation pattern {label!r} (add <!-- security-allowlist: reason --> if intentional)")
+                    cls = RISK_PATTERN_CLASSES.get(label, "unknown")
+                    risky.append(f"{rel(path)}:{number}: risky documentation pattern {label!r} ({cls}) (add <!-- security-allowlist: reason --> if intentional)")
     return risky, len(warnings)
 
 
@@ -316,9 +366,22 @@ def check_skills(report: Report) -> None:
         risk = fields.get("risk")
         if risk and risk not in RISK_LEVELS:
             report.fail("5", f"skill {name!r}: risk {risk!r} is not one of {', '.join(RISK_LEVELS)}")
+    for name in sorted(present):
+        skill_md = root / name / "SKILL.md"
+        if not skill_md.exists():
+            continue
+        fields = frontmatter(read_text(skill_md)) or {}
+        tier = fields.get("tier")
+        if tier and tier not in TIERS:
+            report.fail("5", f"skill {name!r}: tier {tier!r} is not one of {', '.join(TIERS)}")
     risky, warning_count = _skill_validation_warnings(root, present)
     for problem in risky:
         report.fail("5", problem)
+    try:
+        for problem in risk_fixture_problems():
+            report.fail("5", f"risk pattern registry: {problem}")
+    except (OSError, ValueError, KeyError) as error:
+        report.fail("5", f"tests/skill_risk_patterns.json is missing or invalid: {error}")
     try:
         budget = json.loads(BUDGET_FILE.read_text(encoding="utf-8"))
         max_warnings = budget["maxWarnings"]
@@ -606,6 +669,8 @@ def check_skills_manifest(report: Report) -> None:
                 report.fail("11", f"skills_index.json[{position}] has no {key!r}")
         if entry.get("risk") not in RISK_LEVELS:
             report.fail("11", f"skills_index.json[{position}] risk {entry.get('risk')!r} is not one of {', '.join(RISK_LEVELS)}")
+        if entry.get("tier") not in TIERS:
+            report.fail("11", f"skills_index.json[{position}] tier {entry.get('tier')!r} is not one of {', '.join(TIERS)}")
         skill_id = entry.get("id")
         ids.append(skill_id)
         if skill_id and not (ROOT / ".claude" / "skills" / str(skill_id) / "SKILL.md").exists():
@@ -625,6 +690,28 @@ def check_skills_manifest(report: Report) -> None:
         report.fail("11", "skills_index.json is stale: run python3 scripts/build_skills_index.py")
     if mirror_path.read_bytes() != expected:
         report.fail("11", "data/skills_index.json is stale: run python3 scripts/build_skills_index.py")
+    evidence_path = ROOT / "skills_evidence.json"
+    if not evidence_path.exists():
+        report.fail("11", "skills_evidence.json is missing")
+        return
+    try:
+        evidence = json.loads(evidence_path.read_text(encoding="utf-8"))
+        skills_evidence = evidence.get("skills", {})
+        if not isinstance(skills_evidence, dict):
+            raise ValueError("skills must be an object")
+    except (ValueError, AttributeError) as error:
+        report.fail("11", f"skills_evidence.json is not valid: {error}")
+        return
+    for entry in entries:
+        if not isinstance(entry, dict) or entry.get("tier") != "recommended":
+            continue
+        reports = skills_evidence.get(entry.get("id"), {}).get("reports", [])
+        if not isinstance(reports, list) or not reports:
+            report.fail("11", f"skill {entry.get('id')!r} is recommended with no evidence report in skills_evidence.json")
+            continue
+        for report_path in reports:
+            if not isinstance(report_path, str) or not (ROOT / report_path).is_file():
+                report.fail("11", f"skill {entry.get('id')!r} evidence report does not exist: {report_path!r}")
 
 
 #: Ordered registry: (number, title, function). Numbering is the interface.

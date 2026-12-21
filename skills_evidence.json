@@ -1,0 +1,5 @@
+{
+  "schema_version": 1,
+  "note": "Evidence registry for skill tiers. A recommended skill must list at least one existing report path under skills.<id>.reports; experimental and reference need none. Reviewers read the reports; the validator only checks the metadata and that the paths exist.",
+  "skills": {}
+}

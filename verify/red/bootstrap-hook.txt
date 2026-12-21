@@ -1,0 +1,14 @@
+F..
+======================================================================
+FAIL: test_bootstrap_injected_only_on_first_turn_of_a_non_subagent (tests.test_agent_surface.HermesPluginTest.test_bootstrap_injected_only_on_first_turn_of_a_non_subagent)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\shogu\AppData\Local\Temp\red1-mt5dar49\tests\test_agent_surface.py", line 370, in test_bootstrap_injected_only_on_first_turn_of_a_non_subagent
+    self.assertIsInstance(first, dict)
+    ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+AssertionError: None is not an instance of <class 'dict'>
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.145s
+
+FAILED (failures=1)

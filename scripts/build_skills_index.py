@@ -24,6 +24,8 @@ SKILLS = ROOT / ".claude" / "skills"
 CANONICAL = ROOT / "skills_index.json"
 MIRROR = ROOT / "data" / "skills_index.json"
 RISK_LEVELS = ("none", "safe", "critical", "offensive", "unknown")
+TIERS = ("recommended", "experimental", "reference")
+DEFAULT_TIER = "experimental"
 
 
 def _frontmatter(text: str) -> dict[str, str]:
@@ -55,6 +57,9 @@ def build_entries(root: Path = ROOT) -> list[dict]:
         risk = fields.get("risk") or "unknown"
         if risk not in RISK_LEVELS:
             risk = "unknown"
+        tier = (fields.get("tier") or DEFAULT_TIER).strip().lower()
+        if tier not in TIERS:
+            tier = DEFAULT_TIER
         entries.append({
             "id": directory.name,
             "path": f".claude/skills/{directory.name}",
@@ -64,6 +69,7 @@ def build_entries(root: Path = ROOT) -> list[dict]:
             "license_source": fields.get("license_source", ""),
             "compatibility": fields.get("compatibility", ""),
             "risk": risk,
+            "tier": tier,
             "source": fields.get("source") or "self",
             "date_added": fields.get("date_added") or None,
         })

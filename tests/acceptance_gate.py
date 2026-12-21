@@ -98,6 +98,11 @@ def stage_eval_tools_tests() -> tuple[str, str]:
     return ("PASS" if code == 0 else "FAIL"), _tail(output)
 
 
+def stage_tooling_tests() -> tuple[str, str]:
+    code, output = _run([sys.executable, str(TESTS / "test_tooling.py")])
+    return ("PASS" if code == 0 else "FAIL"), _tail(output)
+
+
 def stage_compileall() -> tuple[str, str]:
     targets = [str(TESTS), str(ROOT / "scripts"), str(ROOT / ".claude" / "hooks"), str(ROOT / ".codex" / "hooks")]
     existing = [target for target in targets if Path(target).exists()]
@@ -168,6 +173,7 @@ STAGES = (
     ("secrets_guard_tests", stage_secrets_guard_tests),
     ("surface_tests", stage_surface_tests),
     ("eval_tools_tests", stage_eval_tools_tests),
+    ("tooling_tests", stage_tooling_tests),
     ("compileall", stage_compileall),
     ("secrets_scan", stage_secrets_scan),
     ("tree_clean", stage_tree_clean),

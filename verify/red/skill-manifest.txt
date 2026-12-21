@@ -1,0 +1,2 @@
+STALE: skills_index.json is stale (run scripts/build_skills_index.py)
+STALE: data/skills_index.json is stale (run scripts/build_skills_index.py)

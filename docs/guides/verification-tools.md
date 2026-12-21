@@ -162,3 +162,68 @@ test-environment marker (TI04). An added `test-allow: <reason>` line disables
 the rules for that file; unknown options are errors; `--json` prints machine
 output and `--soft` only reports. The script is advisory at review time and
 is not part of the commit ritual.
+
+## Mutation runner
+
+`scripts/mutation_run.py` plants single-line defects in a copy of the project
+and measures whether a check notices them:
+
+```bash
+python3 scripts/mutation_run.py --check "python3 -m unittest tests.test_tooling" --file scripts/mutation_run.py --lines 60-120
+```
+
+The copy holds the files git lists (tracked plus untracked not ignored); a
+check that needs an ignored file fails there and the refused count is printed.
+Defects are hand-made single-line edits: inverted comparison, `and`/`or` or
+`&&`/`||` swapped, `True`/`False` flipped, a literal moved by one, a `raise`
+turned into `pass`, a returned value turned into `None`. A `.py` edit that no
+longer compiles counts as `invalid` and is not run. The report prints
+`planted`, `killed`, `survived`, `invalid`, the caught score and every
+survivor with its line and edit, together with the target's sha256 and the
+line scope, so the number can be reproduced. A survivor is a finding about the
+check, not about the code.
+
+## Verification ledger
+
+`verify/ledger.tsv` (tracked by git) records which checks are proven by a
+failing run and still current. Columns: id, property, covers, covers_hash,
+command, level, red_file, synced_at, note.
+
+- `covers` is a comma-separated list of files or directories; `covers_hash`
+  is the sha256 over their relative names and bytes.
+- `red_file` must exist and hold a line starting with `FAIL`, `STALE`, `ERROR`
+  or `RED` - the recorded failing run on a planted defect. Prefer the output
+  of the mutation runner; a hand-written file is accepted but is not proof of
+  who wrote it.
+- States: `holds` (hash current and red recorded), `stale` (covered code
+  changed after the last sync), `unproven` (no usable red file), `unchecked`
+  (no ledger row at all). `status` runs no command. Only `sync <id> --note`
+  moves the hash forward, and it refuses an empty note or a missing red file.
+- `level`: `exhaustive`, `bounded`, `sampled` or `unit`, saying what the check
+  really covers. `waive <path> --reason` records code with nothing to state;
+  `gaps` lists code files with no row and no waiver.
+
+Start with a small set of invariants: the ledger is useful while every row
+holds; an unproven row tells the truth about a check that was never seen red.
+
+## Skill evidence tiers and usage
+
+- `skills_index.json` carries `tier` per skill: `experimental` (default),
+  `reference` (consultation, no execution-quality claim) or `recommended`.
+  A recommended skill must list at least one existing report path under
+  `skills_evidence.json`; check 11 refuses otherwise. Tiers are metadata; the
+  evidence is read by reviewers, and a tie on one small task is inconclusive.
+- `scripts/skill_usage_report.py` opens the local session store read-only and
+  counts direct skill invocations from stored tool calls: per-skill counts,
+  names outside the manifest, and skills with zero recorded calls. No prompt
+  text or transcript is printed or stored, and the library is never modified.
+
+## Skill content risk classes
+
+`tests/skill_risk_patterns.json` holds the risky documentation patterns as
+classed data (prompt injection, data exfiltration, destructive command,
+credential harvesting, obfuscated payload, reverse shell, secret leak); extra
+`<!-- security-allowlist: <reason> -->` with a real reason exempts a file.
+`tests/skill_risk_pattern_fixtures.json` pins one positive per pattern and
+negatives that must stay clean; check 5 fails on a missing fixture hit or a
+false positive.

@@ -5,11 +5,19 @@ The bootstrap is injected on the first turn of a non-subagent session
 not inherit the controller's bootstrap.
 """
 
+import json
 import os
 import re
 from pathlib import Path
 
 BOOTSTRAP_MARKER = "universal-agent-shell bootstrap for hermes"
+STOP_REPEAT_LIMIT = 3
+CIRCUIT_REMINDER = (
+    "Circuit breaker reminder: the same tool call with the same arguments ran "
+    "three times in a row. Do not repeat it again: name what failed, write one "
+    "hypothesis, and change the approach."
+)
+_tool_state = {}
 
 
 def _skills_dir() -> str:
@@ -73,10 +81,33 @@ def register(ctx):
                 description = _frontmatter_value(handle.read(), "description")
             ctx.register_skill(name, Path(skill_md), description=description)
 
+    def post_tool_call(tool_name=None, args=None, session_id=None, **kwargs):
+        key = session_id or "default"
+        signature = f"{tool_name}:" + json.dumps(args or {}, sort_keys=True, default=str)
+        entry = _tool_state.setdefault(key, {"signature": None, "count": 0, "pending": False})
+        if entry["signature"] == signature:
+            entry["count"] += 1
+        else:
+            entry["signature"] = signature
+            entry["count"] = 1
+            entry["pending"] = False
+        if entry["count"] >= STOP_REPEAT_LIMIT:
+            entry["pending"] = True
+        return None
+
     def pre_llm_call(session_id=None, user_message=None, conversation_history=None,
                     is_first_turn=None, model=None, platform=None, **kwargs):
+        parts = []
         if is_first_turn and platform != "subagent":
-            return {"context": bootstrap}
+            parts.append(bootstrap)
+        key = session_id or "default"
+        entry = _tool_state.get(key)
+        if entry and entry.get("pending"):
+            entry["pending"] = False
+            parts.append(CIRCUIT_REMINDER)
+        if parts:
+            return {"context": "\n\n".join(parts)}
         return None
 
     ctx.register_hook("pre_llm_call", pre_llm_call)
+    ctx.register_hook("post_tool_call", post_tool_call)
