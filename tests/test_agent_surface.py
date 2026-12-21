@@ -274,6 +274,13 @@ class SkillContractTest(unittest.TestCase):
         for sample in clean:
             self.assertFalse(any(pattern.search(sample) for _, pattern in checks.RISKY_DOC_PATTERNS), sample)
 
+    def test_placeholder_allowlist_does_not_disable_the_scan(self) -> None:
+        sys.path.insert(0, str(ROOT))
+        from tests.cc import checks  # noqa: E402
+        self.assertIsNone(checks.SECURITY_ALLOWLIST_RE.search("<!-- security-allowlist: reason -->"))
+        self.assertIsNone(checks.SECURITY_ALLOWLIST_RE.search("<!-- security-allowlist: <reason> -->"))
+        self.assertIsNotNone(checks.SECURITY_ALLOWLIST_RE.search("<!-- security-allowlist: documents forbidden patterns -->"))
+
     def test_budget_file_is_loaded(self) -> None:
         payload = json.loads((ROOT / "tests" / "validation-budget.json").read_text(encoding="utf-8"))
         self.assertIsInstance(payload.get("maxWarnings"), int)

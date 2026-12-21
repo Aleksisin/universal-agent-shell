@@ -40,6 +40,8 @@ Then after the skill is done (but again, the order is flexible), you can also ru
 
 Cool? Cool.
 
+<!-- security-allowlist: this skill documents the contract and names dangerous patterns in prose to forbid them -->
+
 ## Shell validation contract
 
 A skill in this shell is validated by consistency check 5. Required for a
