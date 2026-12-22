@@ -227,3 +227,21 @@ credential harvesting, obfuscated payload, reverse shell, secret leak); extra
 `tests/skill_risk_pattern_fixtures.json` pins one positive per pattern and
 negatives that must stay clean; check 5 fails on a missing fixture hit or a
 false positive.
+
+## Corpus census, stale-file naming and the early-return rule
+
+- `scripts/corpus_census.py [--root <dir>] [--json]` classifies the corpus
+  into `code`, `test`, `fixture` and `generated` and prints recommended
+  excludes (`**/<fixture dir>/`). Test **code** stays in the corpus (tests
+  reference real symbols); fixture trees (`testData`, `fixtures`,
+  `__snapshots__`, `__mocks__`, `__fixtures__`) are the recommended excludes.
+  The classifier is pure (`classify(path, text, hint)`); scanning is separate.
+- `verification_ledger.stale_files(row, root, snapshot)` names the covered
+  files whose bytes changed (with a stored per-file snapshot) or every
+  covered file when only the aggregate hash is known; `state_of` still
+  returns `holds` / `stale` / `unproven`.
+- `scripts/check_test_integrity.py` adds **TI05 early-return**: a test body
+  that returns before any assertion is a vacuous pass (the `if (!up) return`
+  class); it is flagged on added lines of test files only.
+- `ManifestSyncTest` pins `VERSION` to `.hermes-plugin/plugin.yaml` and keeps
+  the injected bootstrap text under the host limit (8192 characters).

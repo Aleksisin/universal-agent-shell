@@ -19,9 +19,16 @@ What it does:
     VERSION);
   - with --junction-skills: creates .agents/skills as a junction (Windows
     mklink /J, then symlink, then a plain copy) to .claude/skills;
-  - with --hooks: sets core.hooksPath=.githooks when the target is a git repo.
+  - with --hooks: sets core.hooksPath=.githooks when the target is a git repo;
+  - with --section: does NOT copy the shell tree; writes only a marker-fenced
+    section (<!-- SHELL_SECTION_START --> ... <!-- SHELL_SECTION_END -->) into
+    the target's AGENTS.md (creating it if missing). Existing content outside
+    the markers is preserved verbatim; a second run with the same body is
+    unchanged; --section-remove strips the section (and keeps the file when
+    other content remains). A non-empty target is allowed in section mode: the
+    project already owns its files.
 
-Refuses a non-empty target unless --force. Stdlib only; Windows-safe.
+Refuses a non-empty target unless --force (full mode). Stdlib only; Windows-safe.
 """
 
 from __future__ import annotations
@@ -37,6 +44,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 SOURCE = Path(__file__).resolve().parents[1]
+SECTION_START = "<!-- SHELL_SECTION_START -->"
+SECTION_END = "<!-- SHELL_SECTION_END -->"
+SECTION_FILE = "AGENTS.md"
 
 EXCLUDED_NAMES = frozenset({
     ".git", "reports", "project-min", ".governance", ".agents", "project.json",
@@ -224,6 +234,72 @@ def adopt(target: Path, force: bool = False, junction_skills: bool = False,
     return manifest
 
 
+def section_body() -> str:
+    """The short, conditional block written into a host project's AGENTS.md.
+
+    It is conditional on purpose: the same block may sit in a project that
+    did not copy the shell tree (the subagent pointer and the marker), so it
+    never claims the shell is installed - it says how to find out and where
+    the entry points are.
+    """
+    return (
+        f"{SECTION_START}\n"
+        "## Universal agent shell\n\n"
+        "This project uses the universal agent shell (a rulebook plus skills). "
+        "Check for `AGENTS.md` with the `SHELL-RULEBOOK-LOADED-1` marker at the "
+        "root before assuming it is installed; when it is absent, read the "
+        "project's own `AGENTS.md` only.\n\n"
+        "- **Entry point for every session and for subagents:** the "
+        "`using-universal` skill (`.claude/skills/using-universal/SKILL.md`) - "
+        "invoke a relevant shell skill before acting or asking questions; the "
+        "per-harness tool map is in its `references/` directory.\n"
+        "- **Subagents:** the controller's session bootstrap is not sent to a "
+        "subagent; this block is the subagent's pointer to the same entry "
+        "point. Read `AGENTS.md` (the rulebook) and `using-universal` first.\n"
+        f"{SECTION_END}"
+    )
+
+
+def replace_or_append_marked_section(path: Path, body: str, start: str, end: str) -> str:
+    """created | updated | appended | unchanged. Content outside markers is kept."""
+    if not path.exists():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes((body + "\n").encode("utf-8"))
+        return "created"
+    content = path.read_text(encoding="utf-8")
+    start_idx = content.find(start)
+    end_idx = content.find(end)
+    if start_idx != -1 and end_idx > start_idx:
+        existing = content[start_idx:end_idx + len(end)]
+        if existing == body:
+            return "unchanged"
+        path.write_bytes((content[:start_idx] + body + content[end_idx + len(end):]).encode("utf-8"))
+        return "updated"
+    trimmed = content.rstrip()
+    sep = "\n\n" if trimmed else ""
+    path.write_bytes((trimmed + sep + body + "\n").encode("utf-8"))
+    return "appended"
+
+
+def remove_marked_section(path: Path, start: str, end: str) -> str:
+    """removed | not-found | kept (kept = no file). Deletes the file when empty."""
+    if not path.exists():
+        return "kept"
+    content = path.read_text(encoding="utf-8")
+    start_idx = content.find(start)
+    end_idx = content.find(end)
+    if start_idx == -1 or end_idx <= start_idx:
+        return "not-found"
+    before = content[:start_idx].rstrip()
+    after = content[end_idx + len(end):].lstrip("\n")
+    remainder = (before + ("\n\n" if before and after else "") + after).strip()
+    if not remainder:
+        path.unlink()
+        return "removed"
+    path.write_bytes((remainder + "\n").encode("utf-8"))
+    return "removed"
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Install the universal agent shell into a project")
     parser.add_argument("--target", required=True, type=Path)
@@ -232,9 +308,44 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--hooks", action="store_true", help="set core.hooksPath=.githooks in the target")
     parser.add_argument("--name", default=None, help="project name for project.json")
     parser.add_argument("--approve", default=None, help="apply only with the approval digest printed by the preview run")
+    parser.add_argument("--section", action="store_true",
+                        help="write only the marker-fenced section into the target's AGENTS.md (no tree copy)")
+    parser.add_argument("--section-remove", action="store_true",
+                        help="strip the marker-fenced section from the target's AGENTS.md")
     args = parser.parse_args(argv)
 
     target = Path(args.target).resolve()
+    if args.section and args.section_remove:
+        parser.error("choose either --section or --section-remove")
+    if args.section or args.section_remove:
+        if not target.exists():
+            print(f"refused: target does not exist: {target}", file=sys.stderr)
+            return 1
+        agents = target / SECTION_FILE
+        body = section_body()
+        if args.section:
+            plan = {"mode": "section", "target": str(target), "file": SECTION_FILE,
+                    "shell_version": shell_version(), "body_sha256": hashlib.sha256(body.encode("utf-8")).hexdigest()}
+            digest = plan_digest(plan)
+            if args.approve is None:
+                print(f"section preview: target {plan['target']} file {SECTION_FILE}")
+                print(f"  shell_version: {plan['shell_version']}")
+                print(f"  section body sha256: {plan['body_sha256']}")
+                print(f"approval digest: {digest}")
+                print("nothing was written; re-run with --approve <digest> to apply")
+                return 2
+            if args.approve.strip().lower() != digest:
+                print("refused: --approve does not match the approval digest of this section plan; nothing was written",
+                      file=sys.stderr)
+                return 1
+            action = replace_or_append_marked_section(agents, body, SECTION_START, SECTION_END)
+            print(f"section {action}: {agents}")
+            print(f"approval digest: {digest}")
+            return 0
+        action = remove_marked_section(agents, SECTION_START, SECTION_END)
+        print(f"section {action}: {agents}")
+        return 0 if action in ("removed", "not-found") else 1
+
     if target.exists() and any(p.name != ".git" for p in target.iterdir()) and not args.force:
         print(f"refused: {target} is not empty (use --force to overwrite)", file=sys.stderr)
         return 1

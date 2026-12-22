@@ -203,3 +203,30 @@ a copy and not a merge of everything.
   one host and are described, not carried.
 - **Skills of a particular domain.** The library holds the universal skills
   only; a domain skill belongs to the project that needs it.
+
+## Section mode: installing into a project that already has its own files
+
+`scripts/adopt_shell.py --target <dir> --section` does **not** copy the shell
+tree. It writes one marker-fenced block into the target's `AGENTS.md`
+(creating the file when missing):
+
+```
+<!-- SHELL_SECTION_START -->
+## Universal agent shell
+...
+<!-- SHELL_SECTION_END -->
+```
+
+- The block is **conditional**: it does not claim the shell is installed. It
+  names the entry points (`using-universal` skill, the rulebook marker
+  `SHELL-RULEBOOK-LOADED-1`, the per-harness tool map) and is the subagent's
+  pointer when the controller's session bootstrap is not sent to a subagent.
+- Content outside the markers is preserved verbatim. A second run with the
+  same body reports `unchanged`; a stale body is replaced in place
+  (`updated`); a file without markers gets the block appended (`appended`).
+- `--section-remove` strips the block and keeps the file when other content
+  remains; an empty file is deleted (`not-found` when there is no block).
+- A non-empty target is allowed in section mode: the project already owns its
+  files. The two-phase approval digest applies here too (preview exits 2,
+  apply with `--approve <digest>`), computed over the target, the file and the
+  section body hash.

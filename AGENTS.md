@@ -555,6 +555,8 @@ reaches the material. Open the carrier before the work it governs.
   `docs/guides/skill-actions.md`.
 - **Mutation runs, the verification ledger, evidence tiers, the skill usage
   report, skill risk classes:** `docs/guides/verification-tools.md`.
+- **Installing the shell as a marker section into an existing project's
+  AGENTS.md (section mode):** `docs/guides/adoption.md`.
 - **Runtime data is not loaded into context.** Artifacts, digests, database
   exports, historical journal volumes, and any other file larger than
   ~100 KB, except the rulebook and the spec, are not read in full. The

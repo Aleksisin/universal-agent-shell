@@ -36,3 +36,19 @@ bootstrap loads nothing and is not an integration.
 
 Write actions, not tool names. Legacy skills that still name a concrete tool
 are not mass-rewritten; edit them only when touched.
+
+## Subagent pointer and the minimal skill surface
+
+A subagent does not receive the controller's bootstrap (the plugin skips it
+on `platform == "subagent"`), so the adapter injects a **short pointer** on a
+subagent's first turn: it names the rulebook marker, the `using-universal`
+skill and the tool-map directory, and says the full bootstrap is deliberately
+not sent. The same pointer lives in the `AGENTS.md` section written by
+`scripts/adopt_shell.py --section`.
+
+The Hermes plugin lists **only the entry skill** (`using-universal`) by
+default. Other skills stay registered in the plugin code but are not listed
+until `SHELL_HERMES_SKILLS` names them (comma separated; an empty or blank
+value counts as unset; unknown names fall back to the default). This keeps
+the visible skill surface minimal in a fresh session; widen it per machine
+when needed.

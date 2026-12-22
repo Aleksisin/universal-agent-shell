@@ -11,6 +11,8 @@ Rules (added lines only):
   TI02 tautological-assert - an assertion that cannot fail
   TI03 self-mock           - the module under test is mocked in its own tests
   TI04 test-env-branch     - a production branch on a test environment marker
+  TI05 early-return        - a test body that returns before any assertion
+                             (a vacuous pass: the test exists but checks nothing)
 
 An added line carrying `test-allow: <reason>` disables the rules for that file.
 An unknown option is an error: a typo must not select a weaker mode.
@@ -54,6 +56,9 @@ TEST_ENV_PATTERNS = (
     re.compile(r"os\.environ(?:\.get\()?\s*\[?\s*['\"]TESTING['\"]"),
 )
 PRODUCTION_EXTS = (".py", ".js", ".ts", ".tsx", ".go", ".rs")
+#: A return at the top level of a test body is a vacuous pass: the test exists
+#: but reaches no assertion (the omni-test `if (!up) return` class).
+EARLY_RETURN_RE = re.compile(r"^\s*(?:if\s+\(.*\)\s*)?return\s*;?\s*$")
 
 
 @dataclass(frozen=True)
@@ -121,6 +126,9 @@ def scan_diff(diff_text: str) -> list[Finding]:
         path = item.path.replace("\\", "/")
         is_test = _is_test(path)
         if is_test:
+            if EARLY_RETURN_RE.search(item.text):
+                findings.append(Finding("TI05", path, item.line, item.text.strip()))
+                continue
             if any(pattern.search(item.text) for pattern in SKIP_PATTERNS):
                 findings.append(Finding("TI01", path, item.line, item.text.strip()))
                 continue

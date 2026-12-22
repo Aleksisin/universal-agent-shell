@@ -11,6 +11,19 @@ import re
 from pathlib import Path
 
 BOOTSTRAP_MARKER = "universal-agent-shell bootstrap for hermes"
+SURFACE_ENV = "SHELL_HERMES_SKILLS"
+DEFAULT_SURFACE = ("using-universal",)
+SUBAGENT_POINTER = (
+    "<EXTREMELY_IMPORTANT>\n"
+    f"{BOOTSTRAP_MARKER} (subagent pointer)\n\n"
+    "This subagent runs under the universal agent shell. Read the rulebook "
+    "AGENTS.md at the project root (it ends with the SHELL-RULEBOOK-LOADED-1 "
+    "marker) and the using-universal skill (skill_view, or the file "
+    ".claude/skills/using-universal/SKILL.md) before acting; its references/ "
+    "directory maps actions to this harness's tools. The controller's full "
+    "bootstrap is not sent to a subagent by design.\n"
+    "</EXTREMELY_IMPORTANT>"
+)
 STOP_REPEAT_LIMIT = 3
 CIRCUIT_REMINDER = (
     "Circuit breaker reminder: the same tool call with the same arguments ran "
@@ -71,15 +84,30 @@ def _build_bootstrap(skills_dir: str) -> str:
     )
 
 
+def allowed_skills(available: list[str], env: dict | None = None) -> list[str]:
+    """Minimal surface by default: only the entry skill is listed unless
+    SHELL_HERMES_SKILLS names more (comma separated; empty/blank = unset).
+    An unknown name is ignored, never an error."""
+    raw = (env if env is not None else os.environ).get(SURFACE_ENV, "")
+    names = [part.strip() for part in raw.split(",") if part.strip()]
+    selected = [name for name in available if name in set(names)]
+    if not selected:
+        selected = [name for name in available if name in set(DEFAULT_SURFACE)]
+    return selected
+
+
 def register(ctx):
     skills_dir = _skills_dir()
     bootstrap = _build_bootstrap(skills_dir)
-    for name in sorted(os.listdir(skills_dir)):
+    available = sorted(
+        name for name in os.listdir(skills_dir)
+        if os.path.isfile(os.path.join(skills_dir, name, "SKILL.md"))
+    )
+    for name in allowed_skills(available):
         skill_md = os.path.join(skills_dir, name, "SKILL.md")
-        if os.path.isfile(skill_md):
-            with open(skill_md, encoding="utf-8") as handle:
-                description = _frontmatter_value(handle.read(), "description")
-            ctx.register_skill(name, Path(skill_md), description=description)
+        with open(skill_md, encoding="utf-8") as handle:
+            description = _frontmatter_value(handle.read(), "description")
+        ctx.register_skill(name, Path(skill_md), description=description)
 
     def post_tool_call(tool_name=None, args=None, session_id=None, **kwargs):
         key = session_id or "default"
@@ -100,6 +128,8 @@ def register(ctx):
         parts = []
         if is_first_turn and platform != "subagent":
             parts.append(bootstrap)
+        elif is_first_turn and platform == "subagent":
+            parts.append(SUBAGENT_POINTER)
         key = session_id or "default"
         entry = _tool_state.get(key)
         if entry and entry.get("pending"):

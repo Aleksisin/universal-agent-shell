@@ -247,6 +247,98 @@ class AdoptTwoPhaseTest(unittest.TestCase):
             self.assertTrue((target / "skills_index.json").is_file())
 
 
+class AdoptSectionTest(unittest.TestCase):
+    script = ROOT / "scripts" / "adopt_shell.py"
+
+    def _run(self, *args: str) -> subprocess.CompletedProcess:
+        return subprocess.run(
+            [sys.executable, str(self.script), *args],
+            capture_output=True, timeout=60, check=False,
+        )
+
+    def _digest(self, stdout: bytes) -> str:
+        for line in stdout.decode("utf-8", "replace").splitlines():
+            if line.startswith("approval digest:"):
+                return line.split(":", 1)[1].strip()
+        return ""
+
+    def test_section_preview_then_append_then_update_then_unchanged_then_remove(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "project"
+            target.mkdir()
+            agents = target / "AGENTS.md"
+            agents.write_bytes(b"# Host project\n\nOwn rules.\n")
+            preview = self._run("--target", str(target), "--section")
+            self.assertEqual(preview.returncode, 2)
+            digest = self._digest(preview.stdout)
+            self.assertEqual(len(digest), 64)
+            self.assertEqual(agents.read_bytes(), b"# Host project\n\nOwn rules.\n")
+            applied = self._run("--target", str(target), "--section", "--approve", digest)
+            self.assertEqual(applied.returncode, 0, applied.stderr.decode("utf-8", "replace"))
+            text = agents.read_text(encoding="utf-8")
+            self.assertTrue(text.startswith("# Host project\n\nOwn rules.\n\n<!-- SHELL_SECTION_START -->"))
+            self.assertIn("SHELL_SECTION_END", text)
+            self.assertIn("SHELL-RULEBOOK-LOADED-1", text)
+            self.assertIn("using-universal", text)
+            again = self._run("--target", str(target), "--section", "--approve", digest)
+            self.assertEqual(again.returncode, 0)
+            self.assertIn("unchanged", again.stdout.decode("utf-8", "replace"))
+            self.assertEqual(agents.read_text(encoding="utf-8"), text)
+            # update: a stale section body is replaced in place, host text kept
+            stale = text.replace("using-universal` skill", "old wording")
+            agents.write_text(stale, encoding="utf-8")
+            updated = self._run("--target", str(target), "--section", "--approve", digest)
+            self.assertEqual(updated.returncode, 0)
+            self.assertIn("updated", updated.stdout.decode("utf-8", "replace"))
+            self.assertTrue(agents.read_text(encoding="utf-8").startswith("# Host project"))
+            removed = self._run("--target", str(target), "--section-remove")
+            self.assertEqual(removed.returncode, 0)
+            self.assertEqual(agents.read_text(encoding="utf-8"), "# Host project\n\nOwn rules.\n")
+            self.assertFalse((target / "project.json").exists())
+            self.assertFalse((target / "skills_index.json").exists())
+
+    def test_section_creates_missing_agents_and_remove_deletes_empty_file(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "project"
+            target.mkdir()
+            preview = self._run("--target", str(target), "--section")
+            digest = self._digest(preview.stdout)
+            applied = self._run("--target", str(target), "--section", "--approve", digest)
+            self.assertEqual(applied.returncode, 0)
+            agents = target / "AGENTS.md"
+            self.assertIn("created", applied.stdout.decode("utf-8", "replace"))
+            self.assertTrue(agents.is_file())
+            removed = self._run("--target", str(target), "--section-remove")
+            self.assertEqual(removed.returncode, 0)
+            self.assertFalse(agents.exists())
+
+    def test_section_remove_on_clean_file_is_not_found(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "project"
+            target.mkdir()
+            (target / "AGENTS.md").write_text("# Host\n", encoding="utf-8")
+            removed = self._run("--target", str(target), "--section-remove")
+            self.assertEqual(removed.returncode, 0)
+            self.assertIn("not-found", removed.stdout.decode("utf-8", "replace"))
+            self.assertEqual((target / "AGENTS.md").read_text(encoding="utf-8"), "# Host\n")
+
+
+class ManifestSyncTest(unittest.TestCase):
+    def test_adapter_manifest_version_matches_version_file(self) -> None:
+        version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+        plugin_yaml = (ROOT / ".hermes-plugin" / "plugin.yaml").read_text(encoding="utf-8")
+        self.assertIn(f"version: {version}", plugin_yaml)
+        self.assertRegex(plugin_yaml, r"(?m)^name: universal-agent-shell$")
+
+    def test_bootstrap_text_stays_under_the_host_limit(self) -> None:
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("shell_plugin_limit", ROOT / ".hermes-plugin" / "__init__.py")
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[spec.name] = module
+        spec.loader.exec_module(module)
+        self.assertLess(len(module._build_bootstrap(module._skills_dir())), 8192)
+
+
 class SkillContractTest(unittest.TestCase):
     def test_manifest_is_fresh(self) -> None:
         result = subprocess.run(
@@ -359,12 +451,53 @@ class HermesPluginTest(unittest.TestCase):
 
     def test_registers_every_skill_with_description(self) -> None:
         plugin = self._load_plugin()
+        expected = sorted(p.parent.name for p in (ROOT / ".claude" / "skills").glob("*/SKILL.md"))
         ctx = self._Ctx()
         plugin.register(ctx)
-        expected = sorted(p.parent.name for p in (ROOT / ".claude" / "skills").glob("*/SKILL.md"))
-        self.assertEqual(sorted(ctx.skills), expected)
-        self.assertIn("using-universal", ctx.skills)
+        self.assertEqual(["using-universal"], sorted(ctx.skills))
         self.assertTrue(ctx.skills["using-universal"][1])
+        import os as _os
+        saved = _os.environ.get(plugin.SURFACE_ENV)
+        _os.environ[plugin.SURFACE_ENV] = ",".join(expected)
+        try:
+            ctx_all = self._Ctx()
+            plugin.register(ctx_all)
+            self.assertEqual(sorted(ctx_all.skills), expected)
+            self.assertTrue(all(description for _path, description in ctx_all.skills.values()))
+        finally:
+            if saved is None:
+                _os.environ.pop(plugin.SURFACE_ENV, None)
+            else:
+                _os.environ[plugin.SURFACE_ENV] = saved
+
+    def test_minimal_surface_by_default_and_env_allowlist(self) -> None:
+        plugin = self._load_plugin()
+        available = ["code-review", "using-universal", "worktree-control"]
+        self.assertEqual(["using-universal"], plugin.allowed_skills(available, env={}))
+        self.assertEqual(["using-universal"], plugin.allowed_skills(available, env={plugin.SURFACE_ENV: "  "}))
+        self.assertEqual(["code-review", "using-universal"],
+                         plugin.allowed_skills(available, env={plugin.SURFACE_ENV: "using-universal, code-review"}))
+        self.assertEqual(["using-universal"], plugin.allowed_skills(available, env={plugin.SURFACE_ENV: "no-such-skill"}))
+        ctx = self._Ctx()
+        import os as _os
+        saved = _os.environ.pop(plugin.SURFACE_ENV, None)
+        try:
+            plugin.register(ctx)
+            self.assertEqual(["using-universal"], sorted(ctx.skills))
+        finally:
+            if saved is not None:
+                _os.environ[plugin.SURFACE_ENV] = saved
+
+    def test_subagent_gets_a_short_pointer_not_the_bootstrap(self) -> None:
+        plugin = self._load_plugin()
+        ctx = self._Ctx()
+        plugin.register(ctx)
+        hook = ctx.hooks["pre_llm_call"]
+        reply = hook(is_first_turn=True, platform="subagent")
+        self.assertIsInstance(reply, dict)
+        self.assertIn("subagent pointer", reply["context"])
+        self.assertNotIn("using-universal skill below", reply["context"])
+        self.assertLess(len(reply["context"]), 1500)
 
     def test_bootstrap_injected_only_on_first_turn_of_a_non_subagent(self) -> None:
         plugin = self._load_plugin()
@@ -375,7 +508,9 @@ class HermesPluginTest(unittest.TestCase):
         self.assertIsInstance(first, dict)
         self.assertIn(plugin.BOOTSTRAP_MARKER, first["context"])
         self.assertIn("using-universal", first["context"])
-        self.assertIsNone(hook(is_first_turn=True, platform="subagent"))
+        sub = hook(is_first_turn=True, platform="subagent")
+        self.assertIsInstance(sub, dict)
+        self.assertNotIn("using-universal skill below", sub["context"])
         self.assertIsNone(hook(is_first_turn=False, platform=None))
 
     def test_circuit_breaker_reminder_after_three_identical_tool_calls(self) -> None:

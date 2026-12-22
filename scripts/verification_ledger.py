@@ -94,6 +94,41 @@ def red_ok(root: Path, red_file: str) -> bool:
     return False
 
 
+def covers_files(root: Path, covers: list[str]) -> list[Path]:
+    files: list[Path] = []
+    for cover in covers:
+        base = root / cover
+        if base.is_file():
+            files.append(base)
+        elif base.is_dir():
+            files = sorted(p for p in base.rglob("*") if p.is_file() and "__pycache__" not in p.parts)
+            files = [p for p in files]
+    return files
+
+
+def stale_files(row: dict, root: Path = ROOT, snapshot: dict[str, str] | None = None) -> list[str]:
+    """Files of a row whose bytes differ from the recorded covers_hash.
+
+    With a stored per-file snapshot (path -> sha256) the changed files are
+    named; without one the row can only be called stale as a whole and every
+    covered file is returned, so the caller knows what to re-read.
+    """
+    covers = [c.strip() for c in row.get("covers", "").split(",") if c.strip()]
+    if not covers:
+        return []
+    if snapshot is not None:
+        changed = []
+        for path in covers_files(root, covers):
+            relative = path.relative_to(root).as_posix()
+            digest = hashlib.sha256(path.read_bytes()).hexdigest()
+            if snapshot.get(relative) != digest:
+                changed.append(relative)
+        return changed
+    if hash_covers(root, covers) == row.get("covers_hash", ""):
+        return []
+    return [p.relative_to(root).as_posix() for p in covers_files(root, covers)]
+
+
 def state_of(row: dict, root: Path = ROOT) -> str:
     if not red_ok(root, row.get("red_file", "")):
         return "unproven"
