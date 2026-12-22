@@ -43,6 +43,13 @@ _Avoid_: keyword.
 the change, not after.
 _Avoid_: red line.
 
+**Working contract**: the sixteen working rules adopted by human decision
+2026-12-23 as the always-loaded core (rulebook, section of that name), with the
+full text and reasons in the coding-standards guide, same section name. The
+task contract is a task's own never-happen / must-achieve statement, fixed
+before non-trivial work (rule R4), not this section.
+_Avoid_: prompt, spec.
+
 ## Rules
 
 - **Be opinionated**: when several words name one concept, pick one and list

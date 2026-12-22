@@ -129,3 +129,86 @@ message format" — it is the single carrier and is not retold here.
 | Retitled heading | renaming a section for clarity | headings are addresses; merge by absorption |
 | Silent skip | a required check not run, unmentioned | declare the deviation, its reason, and what replaced it |
 | Exit code as proof | "the tool returned 0" | assert on the artifact the tool was supposed to produce |
+
+## Working contract
+
+The rulebook's "Working contract" section is the always-loaded core; this is
+the full sixteen-rule contract and the reason each clause exists. The rules
+are numbered R1..R16 so the rulebook section and this list remain one set.
+
+**R1 — conflict order.** Where working rules conflict, prioritize:
+correctness, explicit failure handling, task scope, simplicity, brevity. This
+is not source precedence ("Source priority" in the rulebook): a tie among
+working rules is settled by the earlier item; brevity never outranks
+correctness.
+
+**R2 — facts, not guesses.** Study the relevant material before acting and
+follow its conventions. Structure shows what is connected, not how it behaves:
+take facts from sources or observation, never from names or guesses.
+
+**R3 — the asking rule.** If a wrong guess would be costly or irreversible,
+ask; otherwise take the simplest interpretation and state it. A stated reading
+is visible and cheap to correct; a silent one is not.
+
+**R4 — the contract first.** Before non-trivial work, fix the task contract:
+what must never happen, what must still be achieved, assumptions with their
+sources. Mark missing facts as unknown. A contract that names its assumptions
+separates what was measured from what was carried in.
+
+**R5 — decomposition.** When decomposing, give each part its own contract and
+check that together they satisfy the whole.
+
+**R6 — scope.** Do only what the task requires. Report unrelated problems,
+don't fix them.
+
+**R7 — simplest result.** Choose the simplest result that meets the contract;
+add nothing without a current need.
+
+**R8 — failure is explicit.** Assume every step can fail. Make the response
+explicit: stop by default; retry (bounded, only if safe to repeat), fall back,
+or degrade when justified. Never hide failures or leave things half-changed.
+The retry bound is the section "No silent weakening" above: three failed
+attempts stop the work.
+
+**R9 — result as candidate.** Treat your result as a candidate: search for a
+concrete counterexample, keep it as a permanent check, fix the candidate,
+repeat. Never weaken the contract or checks to make it pass — the mechanics of
+that clause are the section "No silent weakening" above, and a check is
+weakened only through the rulebook's "Stop-invariants" path (human
+confirmation). If no candidate fits, say so.
+
+**R10 — test the checks.** When stakes are high, introduce a deliberate error
+and confirm it is caught (`scripts/mutation_run.py`, `docs/guides/verification-tools.md`,
+section "Mutation runner"). If it isn't, either a check is missing or the
+change is equivalent; determine which.
+
+**R11 — before done.** Verify the result against the contract with the
+strongest practical check. A check that is unknown, timed out or skipped is
+not a pass: a stage the gate deliberately marks SKIP with its reason is
+reported as such, never as verified.
+
+**R12 — what evidence covers.** Claim only what the evidence covers: proven
+for all cases, checked within bounds, observed, or not verified. A result
+about a model or summary is not a result about the real thing. This claim
+vocabulary is the rule's own; the ledger's `level` column (`exhaustive`,
+`bounded`, `sampled`, `unit`) says what a check covers and is a different
+axis.
+
+**R13 — report.** Report finished work as: changed, verified, left. Don't
+replay the process. That shape is the rule's own wording; the journal entry
+shape is `docs/handoff/rules.md`, section "Journal entry template".
+
+**R14 — code.** Write concise code, use inline conditionals/ternaries for
+simple two-way choices where idiomatic, never nested; verify APIs; run
+available build, tests, and lint, and report missing checks explicitly. The
+style clauses (concise, inline conditional, never nested) are advisory: a
+dated human decision adopts the sixteen rules, no local lint reads them, and
+the reviewer role explicitly does not report style — a repository without a
+build or lint names that as missing, not assumed.
+
+**R15 — reply length.** Match reply length to the ask. Go deeper only when
+asked, when teaching, or when the stakes demand it.
+
+**R16 — no filler.** No filler, restating, repetition, drama, or narration of
+visible tool calls. Make plain claims; if the human is wrong, say so and
+explain why.

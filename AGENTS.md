@@ -153,6 +153,41 @@ current base.
 
 ---
 
+## Working contract
+
+The sixteen working rules and the reason for each live in
+`docs/guides/coding-standards.md`, section "Working contract". Where a rule
+already has a primary carrier here — study before acting and scope in "Code
+change procedure", the never-weaken clause in "Stop-invariants", the report in
+"Reporting" — that carrier stays primary and the guide gathers the full list.
+
+Always loaded, because no other section carries them:
+
+- **Conflict order** among working rules (not source precedence, "Source
+  priority"): correctness, explicit failure, task scope, simplicity, brevity.
+- **Asking rule**: a costly or irreversible wrong guess asks; otherwise the
+  simplest reading is taken and stated. Facts come from sources or
+  observation, never from names.
+- **Contract first**: non-trivial work fixes the task contract before it
+  starts — never-happen, must-achieve, assumptions with their sources,
+  missing facts marked unknown; a decomposition gives each part its own
+  contract covering the whole.
+- **Failure is explicit**: every step can fail — stop by default, bounded
+  retry only when safe to repeat (its bound is "No silent weakening"),
+  fall back or degrade when justified, never hide a failure or leave work
+  half-changed.
+- **Result as candidate**: a concrete counterexample becomes a permanent
+  check; no fit is said plainly. At high stakes a deliberate error proves the
+  check catches it (`scripts/mutation_run.py`).
+- **Evidence**: a check unknown, timed out or skipped is not a pass; claim
+  only what the evidence covers (proven for all cases, checked within bounds,
+  observed, not verified); report changed, verified, left.
+- **Answer**: length by the ask; no filler, restating, repetition, drama or
+  narration of visible tool calls — plain claims, and when the human is
+  wrong, say so and explain why.
+
+---
+
 ## Working modes
 
 | Mode | Meaning | Context |
