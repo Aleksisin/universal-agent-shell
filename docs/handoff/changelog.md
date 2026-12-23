@@ -4,6 +4,47 @@ Append-only journal. New entries go on top, before the previous one. Closed
 volumes move to `docs/handoff/history/` by rotation; entries there are never
 edited. One entry per task, in the template of `rules.md`.
 
+## [2026-12-23] version 0.2.0, task 6 — the Working contract from the sixteen-rule prompt review
+
+**Done**
+- `AGENTS.md` — section "Working contract": the always-loaded condensed core
+  (conflict order, asking rule, task contract first, failure explicit, result as
+  candidate, evidence, the answer) pointing at the full list.
+- `docs/guides/coding-standards.md` — section "Working contract" with the full
+  text R1..R16 and the reason each clause exists; the intro names the
+  guide-only rules (R6, R7, R14); R14 style clauses and API verification are
+  advisory (no local lint reads them, the reviewer role does not report style).
+- `docs/guides/glossary.md` — the term "Working contract" (condensed core in
+  the rulebook, full text in the guide; distinguished from a task contract, R4).
+- `docs/decisions/ADR-0005-working-contract.md` — the dated decision recorded;
+  `README.md` ADR list now names ADR-0001..0005.
+- `verify/ledger.tsv` — three rows re-synced after the change (`status`: 3 of 3
+  hold); the ledger's commands re-run green.
+
+**Deviations**
+- The decision was adopted by human directive ("accept the recommended option
+  and execute all items") before the ADR was written; the ADR records it.
+
+**Not done from the task**
+- none
+
+**Affected invariants**
+- none (the change is docs-only; DOCS_GUIDES triggered MEDIUM, review artifact
+  the review artifact under .governance/reviews PASS, the gate allowed it).
+
+**Data schema**
+- not affected
+
+**Closed lists of the project**
+- none
+
+**Ownership and state**
+- changed by this task — `AGENTS.md`, `docs/guides/coding-standards.md`,
+  `docs/guides/glossary.md`, `docs/decisions/ADR-0005-working-contract.md`,
+  `README.md`, `verify/ledger.tsv`, `docs/handoff/state.md`,
+  `docs/handoff/changelog.md`.
+
+
 ## [2026-12-20] version 0.2.0, task 5 — agent surface from the best-practice review
 
 **Done**

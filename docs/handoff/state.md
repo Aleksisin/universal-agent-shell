@@ -35,7 +35,10 @@ _none_
 
 <!-- A candidate enters only with a fresh measurement; name the command and its output. -->
 
-- <item> — <what would close it>
+- Working contract adopted 2026-12-23 (ADR-0005): the rulebook's "Working
+  contract" section is the always-loaded condensed core; the full R1..R16 text
+  and reasons are in `docs/guides/coding-standards.md`; the term is in
+  `docs/guides/glossary.md`. Closed when the next window finds nothing to fix.
 
 ## Next steps
 
@@ -43,6 +46,10 @@ _none_
    its own governance route.
 2. Optional: enable workspace write confinement (`docs/guides/permissions.md`)
    when the session works inside one repository only.
+3. Verify the Working contract against the user-level prompt files outside the
+   repository (Hermes SOUL.md and the Claude Code, Codex, Gemini, OpenCode and
+   Pi user-level instruction files) — they carry the same sixteen rules by
+   human decision; the repository is the primary carrier.
 
 ## Notes
 
