@@ -24,7 +24,7 @@ independent of which model or environment runs today.
 | `.githooks/` | `pre-commit`, `pre-merge-commit`, `prepare-commit-msg` → `tests/precommit.py`; fail-closed |
 | `tests/` | the contour: `check_consistency.py` + `cc/` (eleven checks), `precommit.py`, `acceptance_gate.py`, the guard tests |
 | `risk_engine/`, `policy/` | governance: risk classification, review artifacts, `governance_check`, `artifact_draft`, the invariant registry and the artifact schema |
-| `docs/` | `handoff/` (state, changelog, rules, mirrors), `decisions/` (ADR template + ADR-0001..0004), `guides/` (index in `docs/guides/README.md`) |
+| `docs/` | `handoff/` (state, changelog, rules, mirrors), `decisions/` (ADR template + ADR-0001..0005), `guides/` (index in `docs/guides/README.md`) |
 | `scripts/` | `adopt_shell.py` (install into a project), `new_project.py` (a new project with the shell), `new_feature.py` (create a feature folder) |
 | `templates/` | `project-min/`: a minimal project skeleton; `feature/`: feature folder templates (REQUEST, research, plan, implement) |
 | `reports/` | shell-build history only (not copied on adoption): the report and the ratified task |
