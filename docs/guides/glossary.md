@@ -44,10 +44,11 @@ the change, not after.
 _Avoid_: red line.
 
 **Working contract**: the sixteen working rules adopted by human decision
-2026-12-23 as the always-loaded core (rulebook, section of that name), with the
-full text and reasons in the coding-standards guide, same section name. The
-task contract is a task's own never-happen / must-achieve statement, fixed
-before non-trivial work (rule R4), not this section.
+2026-12-23; the rulebook's section of that name carries the condensed
+always-loaded core, and the coding-standards guide, same section name, carries
+the full text and reasons. The task contract is a task's own never-happen /
+must-achieve statement, fixed before non-trivial work (rule R4), not this
+section.
 _Avoid_: prompt, spec.
 
 ## Rules

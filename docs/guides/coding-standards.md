@@ -132,9 +132,12 @@ message format" — it is the single carrier and is not retold here.
 
 ## Working contract
 
-The rulebook's "Working contract" section is the always-loaded core; this is
-the full sixteen-rule contract and the reason each clause exists. The rules
-are numbered R1..R16 so the rulebook section and this list remain one set.
+The rulebook's "Working contract" section is the always-loaded condensed core
+(the conflict order, the asking rule, the contract first, failure explicit,
+the result as candidate, evidence, the answer); R6 scope, R7 simplest result
+and R14 code are stated only here. This is the full sixteen-rule contract and
+the reason each clause exists. The rules are numbered R1..R16 so the rulebook
+section and this list remain one set.
 
 **R1 — conflict order.** Where working rules conflict, prioritize:
 correctness, explicit failure handling, task scope, simplicity, brevity. This
@@ -201,10 +204,10 @@ shape is `docs/handoff/rules.md`, section "Journal entry template".
 **R14 — code.** Write concise code, use inline conditionals/ternaries for
 simple two-way choices where idiomatic, never nested; verify APIs; run
 available build, tests, and lint, and report missing checks explicitly. The
-style clauses (concise, inline conditional, never nested) are advisory: a
-dated human decision adopts the sixteen rules, no local lint reads them, and
-the reviewer role explicitly does not report style — a repository without a
-build or lint names that as missing, not assumed.
+style clauses (concise, inline conditional, never nested) and API verification
+are advisory: a dated human decision adopts the sixteen rules, no local lint
+reads them, and the reviewer role explicitly does not report style — a
+repository without a build or lint names that as missing, not assumed.
 
 **R15 — reply length.** Match reply length to the ask. Go deeper only when
 asked, when teaching, or when the stakes demand it.
