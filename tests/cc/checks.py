@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""The eleven consistency checks of the shell, one function per check.
+"""The twelve consistency checks of the shell, one function per check.
 
 Numbering is the interface: it matches docs/guides/consistency-checks.md and
 the report codes printed by main. Every check must be able to go red; a check
@@ -8,10 +8,12 @@ that can only pass is not a check.
 
 from __future__ import annotations
 
+import ast
 import fnmatch
 import importlib.util
 import json
 import re
+import shlex
 from pathlib import Path
 
 from .base import (
@@ -734,6 +736,87 @@ def check_skills_manifest(report: Report) -> None:
                 report.fail("11", f"skill {entry.get('id')!r} evidence report does not exist: {report_path!r}")
 
 
+# --- 12. Documented commands and check count --------------------------------
+
+DOC_CMD_RE = re.compile(r"\bpython3?\s+(scripts/[\w./-]+\.py|tests/[\w./-]+\.py)(.*)$")
+DOC_CORPUS_EXCLUDE = (".claude/skills/", "reports/", "docs/handoff/history/")
+COUNT_WORDS = {
+    "two": 2, "three": 3, "four": 4, "five": 5, "six": 6,
+    "seven": 7, "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12,
+    "thirteen": 13, "fourteen": 14, "fifteen": 15, "sixteen": 16,
+    "seventeen": 17, "eighteen": 18, "nineteen": 19, "twenty": 20,
+}
+COUNT_CLAIM_RE = re.compile(
+    r"(?<!each )(?<!every )\b(?:the\s+)?(" + "|".join(COUNT_WORDS) + r"|\d+)\s+(?:consistency\s+|text\s+)?checks\b",
+    re.IGNORECASE,
+)
+COUNT_RANGE_RE = re.compile(r"\bnumbers?\s+1\s*[\u2013-]\s*(\d+)\b", re.IGNORECASE)
+
+
+def _script_options(path: Path) -> set[str] | None:
+    """Argparse options declared by a script, or None when it does not parse."""
+    try:
+        tree = ast.parse(read_text(path))
+    except (SyntaxError, ValueError):
+        return None
+    options: set[str] = set()
+    for node in ast.walk(tree):
+        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                and node.func.attr in ("add_argument", "add_parser")):
+            for argument in node.args:
+                if isinstance(argument, ast.Constant) and isinstance(argument.value, str):
+                    options.add(argument.value)
+    return options
+
+
+def check_documented_commands(report: Report, root: Path | None = None,
+                              files: list[str] | None = None) -> None:
+    """Commands in docs parse against their script's argparse; the count claim matches CHECKS."""
+    root = root or ROOT
+    if files is None:
+        tracked = tracked_files()
+        if tracked is None:
+            tracked = [rel(path) for path in iter_repo_files()]
+        files = [p for p in tracked
+                 if p.lower().endswith(".md") and not p.startswith(DOC_CORPUS_EXCLUDE)]
+    expected = len(CHECKS)
+    for name in files:
+        path = root / name
+        if not path.is_file():
+            continue
+        text = read_text(path)
+        for number, line in enumerate(text.splitlines(), 1):
+            match = DOC_CMD_RE.search(line)
+            if match:
+                script, rest = match.group(1), match.group(2)
+                script_path = root / script
+                if not script_path.is_file():
+                    report.fail("12", f"{name}:{number}: documented command names a missing script: {script}")
+                else:
+                    options = _script_options(script_path)
+                    if options is not None:
+                        cleaned = rest.replace("`", " ")
+                        for char in "[]<>":
+                            cleaned = cleaned.replace(char, " ")
+                        try:
+                            tokens = shlex.split(cleaned)
+                        except ValueError as error:
+                            report.fail("12", f"{name}:{number}: documented command does not parse: {error}")
+                            tokens = []
+                        for token in tokens:
+                            token = token.rstrip(".,;:")
+                            if token.startswith("-") and token not in options:
+                                report.fail("12", f"{name}:{number}: documented command passes an unknown flag {token!r} to {script}")
+            for claim in COUNT_CLAIM_RE.finditer(line):
+                raw = claim.group(1).lower()
+                claimed = COUNT_WORDS.get(raw) if raw in COUNT_WORDS else int(raw)
+                if claimed != expected:
+                    report.fail("12", f"{name}:{number}: count claim {claim.group(0)!r} does not match the {expected} checks of CHECKS")
+            for claim in COUNT_RANGE_RE.finditer(line):
+                if int(claim.group(1)) != expected:
+                    report.fail("12", f"{name}:{number}: range claim {claim.group(0)!r} does not end at the {expected} checks of CHECKS")
+
+
 #: Ordered registry: (number, title, function). Numbering is the interface.
 CHECKS = (
     ("1", "Rulebook load marker", check_rulebook_marker),
@@ -747,4 +830,5 @@ CHECKS = (
     ("9", "Snapshot hygiene", check_snapshot_hygiene),
     ("10", "Document reachability", check_document_reachability),
     ("11", "Skills manifest", check_skills_manifest),
+    ("12", "Documented commands and check count", check_documented_commands),
 )

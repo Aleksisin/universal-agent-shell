@@ -1,11 +1,11 @@
 # Consistency checks catalog
 
-The catalog of the eleven checks of `tests/check_consistency.py` (implementation:
+The catalog of the twelve checks of `tests/check_consistency.py` (implementation:
 the `tests/cc/` package). The rulebook carries only the run commands and the
 one-line index; the mechanics of each check and its failure modes live here.
 
 The catalog is a projection of the code: on divergence `tests/cc/*` is
-correct, not this file. The numbers 1–11 are external addresses: the snapshot,
+correct, not this file. The numbers 1–12 are external addresses: the snapshot,
 the journal and ADRs refer to a check by number, so the set of numbers is a
 closed list, and a check is never renumbered to tidy the list.
 
@@ -197,3 +197,23 @@ carries an unknown risk label.
 **How to fix.** Run `python3 scripts/build_skills_index.py` and commit both
 generated files together with the skill edit. Never hand-edit the generated
 files.
+
+## 12. Documented commands and check count
+
+**What it checks.** That the commands a document tells a reader to run still
+work against the script they name: every python command naming a script under
+scripts/ or tests/ in tracked markdown (the `.claude/skills/`, `reports/` and
+closed journal volumes are excluded) parses with `shlex`, the named script
+exists, and every `-flag` token is declared by the script's argparse. It also
+checks the prose count claim: a phrase of the form "the N checks" or "the
+numbers 1–N" must equal the number of entries in `CHECKS`.
+
+**How it fails.** A documented flag was renamed or removed; a script moved or
+was renamed; a check was added or removed and a document still states the old
+count.
+
+**How to fix.** Correct the command or the count in the document. Do not
+silence it by deleting the command: an undocumented tool is a tool nobody
+runs. Commands that are illustrations rather than instructions still parse —
+if a token is a placeholder, write it as `<name>` so the checker can see it
+is a placeholder.

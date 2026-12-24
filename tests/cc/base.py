@@ -43,6 +43,9 @@ EXCEPTIONS: set[str] = {
     ".git",
     # Optional stop file: exists only while an andon is raised (by design).
     "docs/handoff/andon.md",
+    # Left out of the adopted tree by design (adopt_shell.py EXCLUDED_NAMES);
+    # docs/guides/adoption.md names it as the directory adoption skips.
+    "templates/project-min",
 }
 
 #: Closed list of skill directory names. Coordinator syncs it with the actual

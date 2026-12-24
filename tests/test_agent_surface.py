@@ -246,6 +246,71 @@ class AdoptTwoPhaseTest(unittest.TestCase):
             self.assertTrue((target / "project.json").is_file())
             self.assertTrue((target / "skills_index.json").is_file())
 
+    def test_adopted_tree_passes_its_own_consistency_check(self) -> None:
+        """The install smoke: the shell it copied can verify itself."""
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "project"
+            preview = self._run("--target", str(target))
+            digest = ""
+            for line in preview.stdout.decode("utf-8", "replace").splitlines():
+                if line.startswith("approval digest:"):
+                    digest = line.split(":", 1)[1].strip()
+            applied = self._run("--target", str(target), "--approve", digest)
+            self.assertEqual(applied.returncode, 0, applied.stderr.decode("utf-8", "replace"))
+            result = subprocess.run(
+                [sys.executable, str(target / "tests" / "check_consistency.py")],
+                cwd=str(target), capture_output=True, timeout=120, check=False,
+            )
+            output = result.stdout.decode("utf-8", "replace")
+            self.assertEqual(result.returncode, 0, output[-2000:])
+            self.assertIn("failures: 0", output)
+
+
+class DocumentedCommandsTest(unittest.TestCase):
+    def _run(self, files: dict[str, str]):
+        sys.path.insert(0, str(ROOT))
+        from tests.cc import checks  # noqa: E402
+        from tests.cc.base import Report  # noqa: E402
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "scripts").mkdir()
+            (root / "docs").mkdir()
+            (root / "scripts" / "tool.py").write_text(
+                "import argparse\nparser = argparse.ArgumentParser()\n"
+                "parser.add_argument('--check')\nparser.add_argument('--json', action='store_true')\n",
+                encoding="utf-8",
+            )
+            for name, text in files.items():
+                (root / name).write_text(text, encoding="utf-8")
+            report = Report()
+            checks.check_documented_commands(report, root=root, files=list(files))
+            return report.failures.get("12", [])
+
+    def test_known_flag_and_matching_count_pass(self) -> None:
+        sys.path.insert(0, str(ROOT))
+        from tests.cc.checks import CHECKS  # noqa: E402
+        words = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven",
+                 8: "eight", 9: "nine", 10: "ten", 11: "eleven", 12: "twelve", 13: "thirteen",
+                 14: "fourteen", 15: "fifteen", 16: "sixteen", 17: "seventeen", 18: "eighteen",
+                 19: "nineteen", 20: "twenty"}
+        n = len(CHECKS)
+        doc = f"Run `python scripts/tool.py --check x` then `python3 scripts/tool.py --json`.\nThe {words[n]} checks run.\n"
+        self.assertEqual([], self._run({"docs/a.md": doc}))
+
+    def test_unknown_flag_fails(self) -> None:
+        failures = self._run({"docs/a.md": "Run `python scripts/tool.py --bogus-flag` now.\n"})
+        self.assertEqual(1, len(failures))
+        self.assertIn("--bogus-flag", failures[0])
+
+    def test_wrong_count_and_range_fail(self) -> None:
+        failures = self._run({"docs/a.md": "The eleven checks run. Numbers 1-11 are addresses.\n"})
+        self.assertTrue(any("count claim" in item for item in failures))
+        self.assertTrue(any("range claim" in item for item in failures))
+
+    def test_missing_script_fails(self) -> None:
+        failures = self._run({"docs/a.md": "Run `python scripts/ghost.py`.\n"})
+        self.assertTrue(any("missing script" in item for item in failures))
+
 
 class AdoptSectionTest(unittest.TestCase):
     script = ROOT / "scripts" / "adopt_shell.py"

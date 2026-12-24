@@ -16,7 +16,7 @@ _Avoid_: document, doc.
 check, pre-commit ritual, acceptance gate, governance gate).
 _Avoid_: pipeline, harness (for this meaning).
 
-**Consistency check**: `tests/check_consistency.py`, the eleven text checks over
+**Consistency check**: `tests/check_consistency.py`, the twelve text checks over
 the document layer.
 _Avoid_: linter.
 

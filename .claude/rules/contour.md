@@ -9,7 +9,7 @@ paths:
 
 Loaded when working with the contour, hooks, scripts, or templates.
 
-## The eleven consistency checks
+## The twelve consistency checks
 
 `tests/check_consistency.py` works only with the text of files: it opens no
 database and runs no product. Its git dependency is optional and degrades to
@@ -29,6 +29,7 @@ addresses; index, catalog, and failure codes are one set.
 9. Snapshot hygiene — only current state: no completed-task headings, no test-suite counts, a snapshot is not a log.
 10. Document reachability — guides in the documentation map, every ADR named outside itself.
 11. Skills manifest — `skills_index.json` and its `data/` mirror are fresh against the skill frontmatter, sorted by id, valid against the schema and byte-identical to each other.
+12. Documented commands and check count — a python command naming a script under scripts/ or tests/ in a tracked markdown document parses, its flags exist in the script's argparse, and a "the N checks" claim matches `CHECKS`.
 
 What the check does not cover: it does not execute the product, it does not
 prove a test green, it does not read databases.

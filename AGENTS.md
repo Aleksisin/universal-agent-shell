@@ -131,7 +131,7 @@ rulebook and in the snapshot.
 
 ## Machine consistency check
 
-`tests/check_consistency.py` works only with the text of files. The eleven
+`tests/check_consistency.py` works only with the text of files. The twelve
 checks and their index are `.claude/rules/contour.md`; the catalog with
 mechanics is `docs/guides/consistency-checks.md`. On divergence
 `tests/cc/` is correct. The numbers are external addresses; index, catalog,
