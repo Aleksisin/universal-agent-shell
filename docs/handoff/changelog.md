@@ -4,6 +4,41 @@ Append-only journal. New entries go on top, before the previous one. Closed
 volumes move to `docs/handoff/history/` by rotation; entries there are never
 edited. One entry per task, in the template of `rules.md`.
 
+## [2026-12-25] version 0.2.0, task 7b — check 12: review notes of the notes closed
+
+**Done**
+- `tests/cc/checks.py` — `unknown_flag` emulates argparse token reading: after
+  `-h` a tail starting with `=` or `-` is rejected, any other tail passes;
+  a no-value short flag followed by `=` or `-` in a cluster rejects; a
+  negative number token (`-1`, `-11`, `-1.5`) is a value or positional, not a
+  flag. `from unittest import main` next to a local `def main()` is treated as
+  the local function (the import is shadowed).
+- Cells: `test_negative_number_is_not_a_flag`,
+  `test_unittest_main_value_options_are_pinned` (`--durations` and `-k` in
+  `UNITTEST_MAIN_VALUE_OPTIONS`), `test_local_main_def_shadows_unittest_main`.
+- `docs/guides/consistency-checks.md`, `docs/handoff/state.md` — `-h` rule,
+  negative number, local main shadow in the limits.
+
+**Deviations**
+- One review round A3/B3 passed on b3357b5.
+
+**Not done from the task**
+- none
+
+**Affected invariants**
+- DOCS_GUIDES, CONSISTENCY_CLOSED_LISTS — described above; CRITICAL review
+  artifacts on b3357b5 PASS (A3, B3), the gate allowed it.
+
+**Data schema**
+- not affected
+
+**Closed lists of the project**
+- the consistency-check list (CHECKS) unchanged in count: twelve.
+
+**Ownership and state**
+- changed by this task — the files above and this entry.
+
+
 ## [2026-12-25] version 0.2.0, task 7a — check 12: the four library notes closed
 
 **Done**
