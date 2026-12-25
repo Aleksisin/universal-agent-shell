@@ -4,6 +4,61 @@ Append-only journal. New entries go on top, before the previous one. Closed
 volumes move to `docs/handoff/history/` by rotation; entries there are never
 edited. One entry per task, in the template of `rules.md`.
 
+## [2026-12-26] version 0.2.0, task 7c — checks 13-15, anchored references, three audit tools
+
+**Done**
+- `tests/cc/checks.py` — three new checks: 13 skill frontmatter spec conformance
+  (a closed key list: six spec keys plus the declared shell extensions, kebab
+  name within 64 characters, description within 1024 with a trigger phrase,
+  compatibility within 500), 14 personal absolute paths (`/Users/<name>/` and
+  `C:/Users/<name>/` in tracked text; placeholder names and `verify/red/` are
+  named exclusions), 15 skill bundle imports (a local import of a skill script
+  resolves inside that skill directory). Check 2 gains anchored references
+  (`path:NNN` resolves and the line exists) and `module.symbol` references
+  (the attribute is defined in the module AST, the product is never imported).
+- `scripts/validate_findings.py` — report and coverage ledger validator: three
+  verdict forms, required fields per form, `needs_validation` carries no
+  severity, trace lines exist in the tree, a repeated fingerprint makes the
+  earlier verdict stale, coverage statuses closed (`covered`, `candidate`,
+  `out_of_scope`).
+- `scripts/journal_claims.py` — every short SHA the journal cites is classified
+  `ancestor`, `not-ancestor` or `unknown` against a revision.
+- `scripts/route_eval.py` and `tests/fixtures/skill-routing/routing-prompts.json`
+  (plus the held-out paraphrases) — the skill-trigger prompt corpus and a
+  lexical baseline resolver; direct top-1 >= 0.80, direct top-3 >= 0.88, zero
+  wrong loads in every set.
+- Skills: `governance-routing`, `maintenance`, `shared-tree-discipline` gained
+  a trigger phrase in the description; `service-fit-evaluation` lost the
+  undeclared keys `version`, `author`, `platforms`, `metadata` (Hermes
+  leftovers). `skills_index.json` and `data/skills_index.json` regenerated;
+  `INVENTORY.md` hashes updated; the verification ledger synced.
+- Docs: `docs/guides/consistency-checks.md` sections 13-15 and the section 2
+  extension; `docs/guides/verification-tools.md` table rows and the audit-tool
+  paragraph; `.claude/rules/contour.md`, `.claude/skills/docs-consistency/SKILL.md`
+  and every count claim now say fifteen.
+- Cells: `tests/test_agent_surface.py` class `ContourSpecChecksTest` (11 cells);
+  `tests/test_tooling.py` classes `FindingsValidatorTest`, `JournalClaimsTest`,
+  `RouteEvalTest` (11 cells).
+
+**Deviations**
+- none
+
+**Not done from the task**
+- none
+
+**Affected invariants**
+- CONSISTENCY_CLOSED_LISTS, DOCS_GUIDES, AGENT_ROLES, SKILLS — described above.
+
+**Data schema**
+- not affected
+
+**Closed lists of the project**
+- the consistency-check list (CHECKS) grew from twelve to fifteen; the count
+  claims were updated in the same edit.
+
+**Ownership and state**
+- changed by this task — the files above and this entry.
+
 ## [2026-12-25] version 0.2.0, task 7b — check 12: review notes of the notes closed
 
 **Done**

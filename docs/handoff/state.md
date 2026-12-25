@@ -39,6 +39,15 @@ _none_
   contract" section is the always-loaded condensed core; the full R1..R16 text
   and reasons are in `docs/guides/coding-standards.md`; the term is in
   `docs/guides/glossary.md`. Closed when the next window finds nothing to fix.
+- Consistency checks 13-15 (skill frontmatter spec conformance, personal
+  absolute paths, skill bundle imports) and the anchored/symbol references of
+  check 2 are in place (2026-12-26); the catalog
+  `docs/guides/consistency-checks.md` sections 13-15 carry their mechanics and
+  limits. Three audit tools stand beside them: `scripts/validate_findings.py`,
+  `scripts/journal_claims.py`, `scripts/route_eval.py` with the routing prompt
+  corpus. The lexical baseline of `scripts/route_eval.py` fails its own gate on
+  the paraphrased and held-out sets (wrong loads) — the corpus and gate are the
+  deliverable, the baseline is a floor.
 - Consistency check 12 (documented commands and check count) and the ledger
   `aged` state are in place (2026-12-25); the check catalog
   `docs/guides/consistency-checks.md` section 12 is the authority for its

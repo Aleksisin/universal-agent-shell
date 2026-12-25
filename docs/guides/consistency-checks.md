@@ -1,11 +1,11 @@
 # Consistency checks catalog
 
-The catalog of the twelve checks of `tests/check_consistency.py` (implementation:
+The catalog of the fifteen checks of `tests/check_consistency.py` (implementation:
 the `tests/cc/` package). The rulebook carries only the run commands and the
 one-line index; the mechanics of each check and its failure modes live here.
 
 The catalog is a projection of the code: on divergence `tests/cc/*` is
-correct, not this file. The numbers 1–12 are external addresses: the snapshot,
+correct, not this file. The numbers 1–15 are external addresses: the snapshot,
 the journal and ADRs refer to a check by number, so the set of numbers is a
 closed list, and a check is never renumbered to tidy the list.
 
@@ -44,9 +44,19 @@ excluded. Tokens that are not paths (URLs, globs, bare extensions,
 `docs/handoff/andon.md`, which exists only while an andon is raised). Fenced
 code blocks are not excluded: a backticked path inside a fence is scanned too.
 
+An anchored token (`path:NNN` or `path:NNN-MMM`) is a reference too: the path
+must resolve as above and the line must exist in that file (`1 <= NNN <= line
+count`). A dotted token whose first segment names a tracked module of this tree
+(`risk_engine.governance_check`) is read as a `module.symbol` reference: the
+attribute must be defined in the module (function, class, assignment or an
+imported name), looked up in its AST — the check never imports the product.
+A token that is itself a module path (`risk_engine.governance_check` where the
+file exists) is not read as a symbol reference.
+
 **How it fails.** You renamed or deleted a file and a document still names it,
-or wrote a plausible path from memory. The message names the file, the line
-and the unresolved token.
+wrote a plausible path from memory, moved a line so an anchor points past the
+end of the file, or renamed a function the guide still cites. The message
+names the file, the line and the unresolved token.
 
 **How to fix.** Correct the reference, or create the file. Do not silence it by
 removing the backticks: an unbackticked path is not checked and the stale claim
@@ -253,3 +263,47 @@ silence it by deleting the command: an undocumented tool is a tool nobody
 runs. Commands that are illustrations rather than instructions still parse —
 if a token is a placeholder, write it as `<name>` so the checker can see it
 is a placeholder.
+
+## 13. Skill frontmatter spec conformance
+
+**What it checks.** That every top-level key of a skill's frontmatter is
+either a key of the Agent Skills specification (`name`, `description`,
+`license`, `compatibility`, `metadata`, `allowed-tools`) or a declared shell
+extension (`license_source`, `risk`, `tier`, `source`, `upstream_commit`,
+`date_added`, `disallowed-tools`, `paths`, `when_to_use`, `argument-hint`,
+`user-invocable`, `disable-model-invocation`, `context`, `agent`, `model`,
+`effort`, `hooks` — the list is `SHELL_FRONTMATTER_KEYS` in
+`tests/cc/checks.py`). A folded (`>`) or literal (`|`) description block is
+joined before measuring. Limits from the specification: the skill name is
+kebab-case within 64 characters, the description is within 1024 characters and
+carries a trigger phrase (`use when`, `load when`, `use before`, …; a negated
+phrase does not count), compatibility is within 500 characters.
+
+**How it fails.** You added a key nobody declared, or a description lost its
+trigger phrase or grew past the limit. The message names the skill and the key.
+
+## 14. Personal absolute paths
+
+**What it checks.** That no tracked text file names the home directory of a
+concrete user: `/Users/<name>/` or `C:/Users/<name>/` (either slash). Names
+that are placeholders (`example`, `user`, `username`, `you`, `yourname`, `me`,
+`name`) pass. `verify/red/` is a named exclusion: a recorded failing run quotes
+a real traceback verbatim, and editing that evidence to hide a home path would
+falsify the proof.
+
+**How it fails.** A document, a fixture or a test quotes a path from the
+machine it was written on. The message names the file, the line and the path.
+
+## 15. Skill bundle imports
+
+**What it checks.** That a skill directory is self-contained for its Python
+scripts: every import whose top-level name is a directory or file inside that
+skill directory (a local import, `from scripts.utils import parse_skill_md` in
+a skill that carries a `scripts/` directory) resolves inside the same skill
+directory, and a relative import stays inside it. Imports of the standard
+library or of a third party are not read. This is the closure a skill needs to
+survive being copied out of this tree on its own.
+
+**How it fails.** A script imports a module that lives outside the skill
+directory, or names a sibling that is not there. The message names the script
+and the import.

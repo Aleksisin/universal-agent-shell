@@ -3,7 +3,7 @@ name: maintenance
 license: AGPL-3.0-only
 license_source: LICENSE
 compatibility: Repository with AGENTS.md; Python 3.10+ for helper scripts
-description: Sanitation inventory of a codebase - dead code, unused imports and dependencies, obsolete APIs, duplicates, configuration without a reader, orphaned tables and abstractions. Proves every candidate, classifies it, and writes a Maintenance Report. Detects only; deletes nothing.
+description: Sanitation inventory of a codebase - dead code, unused imports and dependencies, obsolete APIs, duplicates, configuration without a reader, orphaned tables and abstractions. Proves every candidate, classifies it, and writes a Maintenance Report. Detects only; deletes nothing. Use when asked for a cleanup inventory of a tree, or before a large refactor.
 ---
 # Skill: maintenance
 

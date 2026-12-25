@@ -1,0 +1,17 @@
+{
+  "paraphrased": [
+    {"query": "The protected file list changed - verify denies and the PreToolUse hook are registered", "expected": ["security-audit"]},
+    {"query": "Find orphaned tables and configuration without a reader", "expected": ["maintenance"]},
+    {"query": "Minimize a crashing input down to a small reproducer", "expected": ["diagnosing-bugs"]},
+    {"query": "Red team this change: interface shape and severity scale", "expected": ["code-review"]},
+    {"query": "We are about to fixate a normative-core commit - run the mandatory set", "expected": ["release-check"]},
+    {"query": "The mirrors manifest and the snapshot are out of date after an edit", "expected": ["docs-consistency"]},
+    {"query": "My branch is in a worktree; check the merge order before closing it", "expected": ["worktree-control"]},
+    {"query": "Write to the neighbour window that owns the file and get a delivery confirmation", "expected": ["window-mail"]},
+    {"query": "Before planning a work window, collect candidate improvement ideas with novelty checks", "expected": ["idea-injection"]},
+    {"query": "Choose the answer form: text, diagram, HTML page or video", "expected": ["ste-technical-clarity"]},
+    {"query": "Where did the session lose time - failed tool calls and course corrections?", "expected": ["session-friction-review"]},
+    {"query": "We are considering a SaaS quota or proxy vendor; is it a fit?", "expected": ["service-fit-evaluation"]},
+    {"query": "Promote a proven lesson into a skill or ADR", "expected": ["team-learnings"]}
+  ]
+}

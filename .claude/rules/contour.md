@@ -9,7 +9,7 @@ paths:
 
 Loaded when working with the contour, hooks, scripts, or templates.
 
-## The twelve consistency checks
+## The fifteen consistency checks
 
 `tests/check_consistency.py` works only with the text of files: it opens no
 database and runs no product. Its git dependency is optional and degrades to
@@ -30,6 +30,9 @@ addresses; index, catalog, and failure codes are one set.
 10. Document reachability — guides in the documentation map, every ADR named outside itself.
 11. Skills manifest — `skills_index.json` and its `data/` mirror are fresh against the skill frontmatter, sorted by id, valid against the schema and byte-identical to each other.
 12. Documented commands and check count — a python command naming a script under scripts/ or tests/ in a tracked markdown document (skill files quote foreign paths and are outside the command corpus) parses, its flags exist in the script's argparse or in the local module a wrapper imports (argparse's own flag forms), and a "the N checks" claim matches `CHECKS`; the claim is read in the skill files too (parenthesised form included).
+13. Skill frontmatter spec conformance — every key of a skill's frontmatter is either a key of the Agent Skills specification or a declared shell extension; the skill name is kebab-case within 64 characters; the description is within 1024 characters and carries a trigger phrase; compatibility is within 500 characters.
+14. Personal absolute paths — no tracked text file names a home directory of a concrete user (`/Users/<name>/`, `C:/Users/<name>/`); placeholder names and recorded failing runs are named exclusions.
+15. Skill bundle imports — every local import of a skill's Python scripts resolves inside that skill's directory, so a skill directory copied alone still runs.
 
 What the check does not cover: it does not execute the product, it does not
 prove a test green, it does not read databases.

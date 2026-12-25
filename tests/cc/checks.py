@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""The twelve consistency checks of the shell, one function per check.
+"""The fifteen consistency checks of the shell, one function per check.
 
 Numbering is the interface: it matches docs/guides/consistency-checks.md and
 the report codes printed by main. Every check must be able to go red; a check
@@ -114,6 +114,86 @@ def _resolves(token: str, index: set[str]) -> bool:
     return False
 
 
+ANCHOR_RE = re.compile(r"^(?P<path>[^\s:`]+):(?P<start>\d+)(?:-(?P<end>\d+))?$")
+
+
+def _resolve_path(token: str, index: set[str]) -> Path | None:
+    """The tree path a reference token resolves to, or None."""
+    candidate = ROOT / token
+    if candidate.is_file():
+        return candidate
+    if token in index and (ROOT / token).is_file():
+        return ROOT / token
+    for path in sorted(index):
+        if path.endswith("/" + token) and (ROOT / path).is_file():
+            return ROOT / path
+    if "/" not in token:
+        for path in sorted(index):
+            if path.rsplit("/", 1)[-1] == token and (ROOT / path).is_file():
+                return ROOT / path
+    return None
+
+
+def _anchor_problem(token: str, index: set[str]) -> str | None:
+    """Problem text for an anchored reference (`path:NNN` / `path:NNN-MMM`), or None."""
+    match = ANCHOR_RE.match(token)
+    if not match:
+        return None
+    target = match.group("path").replace("\\", "/")
+    if not is_path_token(target):
+        return None
+    resolved = _resolve_path(target, index)
+    if resolved is None:
+        return f"anchored reference does not resolve: `{token}`"
+    total = len(read_text(resolved).splitlines())
+    start = int(match.group("start"))
+    end = int(match.group("end") or start)
+    if start < 1 or end < start or end > total:
+        return f"anchored line out of range ({total} lines in {rel(resolved)}): `{token}`"
+    return None
+
+
+def _symbol_problem(token: str, index: set[str]) -> str | None:
+    """Problem text for a `module.symbol` reference into this tree, or None.
+
+    Only tokens whose first segment names a tracked module of this tree are
+    read: `unittest.main` or `os.symlink` are foreign and left alone. The
+    attribute is looked up in the module's AST (def, class, assignment) so the
+    check stays textual and never imports the product.
+    """
+    parts = token.split(".")
+    if len(parts) < 2 or not all(part.isidentifier() for part in parts):
+        return None
+    if "/".join(parts) + ".py" in index or "/".join(parts) + "/__init__.py" in index:
+        return None  # the whole token is a module path, not a module.symbol reference
+    module_path = "/".join(parts[:-1]) + ".py"
+    if module_path not in index:
+        package = "/".join(parts[:-1]) + "/__init__.py"
+        if package not in index:
+            return None
+        module_path = package
+    try:
+        tree = ast.parse(read_text(ROOT / module_path))
+    except SyntaxError:
+        return None
+    names: set[str] = set()
+    for node in tree.body:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            names.add(node.name)
+        elif isinstance(node, ast.Assign):
+            for target in node.targets:
+                if isinstance(target, ast.Name):
+                    names.add(target.id)
+        elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
+            names.add(node.target.id)
+        elif isinstance(node, (ast.Import, ast.ImportFrom)):
+            for alias in node.names:
+                names.add(alias.asname or alias.name.split(".")[0])
+    if parts[-1] not in names:
+        return f"symbol reference does not resolve: `{token}` (no {parts[-1]!r} in {module_path})"
+    return None
+
+
 def check_file_references(report: Report) -> None:
     paths, from_git = index_paths()
     if not from_git:
@@ -129,6 +209,14 @@ def check_file_references(report: Report) -> None:
         for number, line in enumerate(text.splitlines(), 1):
             for match in TOKEN_RE.finditer(line):
                 token = match.group(1).strip()
+                anchor = _anchor_problem(token, index)
+                if anchor is None:
+                    anchor = _symbol_problem(token, index)
+                if anchor is not None:
+                    if (path, token) not in seen:
+                        seen.add((path, token))
+                        report.fail("2", f"{path}:{number}: {anchor}")
+                    continue
                 if not is_path_token(token):
                     continue
                 normalized = token.replace("\\", "/")
@@ -1066,6 +1154,154 @@ def check_documented_commands(report: Report, root: Path | None = None,
                 report.fail("12", f"{name}:{line_no}: range claim {claim.group(0)!r} does not end at the {expected} checks of CHECKS")
 
 
+# --- 13. Skill frontmatter spec conformance ---------------------------------
+
+#: Top-level keys the Agent Skills specification allows in SKILL.md.
+SPEC_FRONTMATTER_KEYS = frozenset({
+    "name", "description", "license", "compatibility", "metadata", "allowed-tools",
+})
+#: Shell extension keys, declared in .claude/rules/skills.md and the manifest:
+#: fields the environment acts on, provenance fields, and the manifest's own.
+SHELL_FRONTMATTER_KEYS = frozenset({
+    "license_source", "risk", "tier", "source", "upstream_commit", "date_added",
+    "disallowed-tools", "paths", "when_to_use", "argument-hint", "user-invocable",
+    "disable-model-invocation", "context", "agent", "model", "effort", "hooks",
+})
+SKILL_NAME_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
+SKILL_NAME_MAX = 64
+SKILL_DESCRIPTION_MAX = 1024
+SKILL_COMPATIBILITY_MAX = 500
+TRIGGER_RE = re.compile(
+    r"\b(use|load|apply|run)\s+(this\s+)?(when|before|after|during|for|on|at|in)\b", re.IGNORECASE
+)
+TRIGGER_NEGATE_RE = re.compile(
+    r"\b(do not|don't|never)\s+(use|load)\s+(this\s+)?(when|before|after|during)\b", re.IGNORECASE
+)
+
+
+def _frontmatter_scalars(text: str) -> dict[str, str] | None:
+    """Top-level frontmatter scalars; a folded (>) or literal (|) block is joined."""
+    match = re.match(r"^---\s*\n(.*?)\n---\s*(?:\n|$)", text, re.DOTALL)
+    if not match:
+        return None
+    lines = match.group(1).splitlines()
+    fields: dict[str, str] = {}
+    index = 0
+    while index < len(lines):
+        line = lines[index]
+        index += 1
+        if not line.strip() or line[:1].isspace() or line.lstrip().startswith("#") or ":" not in line:
+            continue
+        key, _, value = line.partition(":")
+        key = key.strip()
+        value = value.strip()
+        if value in (">", "|", ">-", "|-", ">+", "|+"):
+            parts = []
+            while index < len(lines) and (lines[index][:1].isspace() or not lines[index].strip()):
+                parts.append(lines[index].strip())
+                index += 1
+            value = " ".join(part for part in parts if part)
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+            value = value[1:-1]
+        fields[key] = value
+    return fields
+
+
+def check_skill_frontmatter_spec(report: Report, root: Path | None = None) -> None:
+    root = (root or ROOT) / ".claude" / "skills"
+    if not root.is_dir():
+        return
+    allowed = SPEC_FRONTMATTER_KEYS | SHELL_FRONTMATTER_KEYS
+    for directory in sorted(p for p in root.iterdir() if p.is_dir() and not p.name.startswith(".")):
+        skill_md = directory / "SKILL.md"
+        if not skill_md.exists():
+            continue  # check 5 reports the missing file
+        fields = _frontmatter_scalars(read_text(skill_md))
+        if fields is None:
+            continue  # check 5 reports the missing frontmatter
+        for key in fields:
+            if key not in allowed:
+                report.fail("13", f"skill {directory.name!r}: frontmatter key {key!r} is neither a spec key nor a declared shell extension")
+        if not SKILL_NAME_RE.match(directory.name) or len(directory.name) > SKILL_NAME_MAX:
+            report.fail("13", f"skill {directory.name!r}: name is not kebab-case within {SKILL_NAME_MAX} characters")
+        description = fields.get("description", "")
+        if len(description) > SKILL_DESCRIPTION_MAX:
+            report.fail("13", f"skill {directory.name!r}: description is {len(description)} characters (limit {SKILL_DESCRIPTION_MAX})")
+        positive = TRIGGER_NEGATE_RE.sub("", description)
+        if not TRIGGER_RE.search(positive):
+            report.fail("13", f"skill {directory.name!r}: description carries no trigger phrase (use when / load when ...)")
+        compatibility = fields.get("compatibility", "")
+        if len(compatibility) > SKILL_COMPATIBILITY_MAX:
+            report.fail("13", f"skill {directory.name!r}: compatibility is {len(compatibility)} characters (limit {SKILL_COMPATIBILITY_MAX})")
+
+
+# --- 14. Personal absolute paths ---------------------------------------------
+
+PERSONAL_PATH_RE = re.compile(r"(?:/Users/|C:[/\\]Users[/\\])([A-Za-z][A-Za-z0-9._-]*)")
+PLACEHOLDER_USERNAMES = frozenset({"example", "user", "username", "you", "yourname", "me", "name"})
+#: Recorded failing runs quote a real traceback verbatim; editing that evidence
+#: to hide a home path would falsify the proof. Named exclusion, not a silence.
+PERSONAL_PATH_EXCLUDE = ("verify/red/",)
+
+
+def check_personal_paths(report: Report, root: Path | None = None,
+                         paths: list[str] | None = None) -> None:
+    base = root or ROOT
+    if paths is None:
+        paths, from_git = index_paths()
+        if not from_git:
+            report.note("14", "git did not answer: index built by walking the tree")
+    for path in paths:
+        if Path(path).suffix.lower() not in TEXT_EXTS or path.startswith(PERSONAL_PATH_EXCLUDE):
+            continue
+        text = read_text(base / path)
+        for number, line in enumerate(text.splitlines(), 1):
+            for match in PERSONAL_PATH_RE.finditer(line):
+                if match.group(1).lower() in PLACEHOLDER_USERNAMES:
+                    continue
+                report.fail("14", f"{path}:{number}: personal absolute path: {match.group(0)}")
+
+
+# --- 15. Skill bundle imports -------------------------------------------------
+
+def check_skill_bundle_imports(report: Report, root: Path | None = None) -> None:
+    root = (root or ROOT) / ".claude" / "skills"
+    if not root.is_dir():
+        return
+    for directory in sorted(p for p in root.iterdir() if p.is_dir() and not p.name.startswith(".")):
+        local = {entry.name for entry in directory.iterdir()}
+        for path in sorted(directory.rglob("*.py")):
+            try:
+                tree = ast.parse(read_text(path))
+            except SyntaxError as error:
+                report.fail("15", f"{path.relative_to(ROOT).as_posix() if path.is_relative_to(ROOT) else path.name}: does not parse: {error}")
+                continue
+            for node in ast.walk(tree):
+                if isinstance(node, ast.ImportFrom):
+                    if node.level:
+                        base = path.parent
+                        for _ in range(node.level - 1):
+                            base = base.parent
+                        target = base.joinpath(*node.module.split(".")) if node.module else base
+                        if not (target.with_suffix(".py").is_file() or (target / "__init__.py").is_file()):
+                            report.fail("15", f"{path.relative_to(ROOT).as_posix() if path.is_relative_to(ROOT) else path.name}: relative import {node.module or '.'!r} does not resolve inside the skill bundle")
+                        continue
+                    top = (node.module or "").split(".")[0]
+                    if top not in local:
+                        continue  # stdlib or third party
+                    target = directory.joinpath(*node.module.split("."))
+                    if not (target.with_suffix(".py").is_file() or (target / "__init__.py").is_file()):
+                        report.fail("15", f"{path.relative_to(ROOT).as_posix() if path.is_relative_to(ROOT) else path.name}: local import {node.module!r} does not resolve inside the skill bundle")
+                elif isinstance(node, ast.Import):
+                    for alias in node.names:
+                        top = alias.name.split(".")[0]
+                        if top not in local:
+                            continue
+                        target = directory.joinpath(*alias.name.split("."))
+                        if not (target.with_suffix(".py").is_file() or (target / "__init__.py").is_file()):
+                            report.fail("15", f"{path.relative_to(ROOT).as_posix() if path.is_relative_to(ROOT) else path.name}: local import {alias.name!r} does not resolve inside the skill bundle")
+
+
 #: Ordered registry: (number, title, function). Numbering is the interface.
 CHECKS = (
     ("1", "Rulebook load marker", check_rulebook_marker),
@@ -1080,4 +1316,7 @@ CHECKS = (
     ("10", "Document reachability", check_document_reachability),
     ("11", "Skills manifest", check_skills_manifest),
     ("12", "Documented commands and check count", check_documented_commands),
+    ("13", "Skill frontmatter spec conformance", check_skill_frontmatter_spec),
+    ("14", "Personal absolute paths", check_personal_paths),
+    ("15", "Skill bundle imports", check_skill_bundle_imports),
 )

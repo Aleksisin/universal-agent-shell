@@ -1,0 +1,38 @@
+{
+  "direct": [
+    {"query": "Run a security audit of the agent environment and check the secrets guard in settings", "expected": ["security-audit"]},
+    {"query": "Sanitation inventory of a codebase: find dead code, unused imports and duplicates", "expected": ["maintenance"]},
+    {"query": "Diagnose a reproducible bug: a crash, a flake or a performance regression", "expected": ["diagnosing-bugs"]},
+    {"query": "Code review before merge of a diff: checklist, severity scale, review cycle", "expected": ["code-review"]},
+    {"query": "Release acceptance: the mandatory run set, the clean-clone procedure, reproducibility", "expected": ["release-check"]},
+    {"query": "The document layer discipline: reference integrity, EOL canon, mirrors, snapshot hygiene", "expected": ["docs-consistency"]},
+    {"query": "Task isolation in a shared tree: a worktree per writing task", "expected": ["worktree-control"]},
+    {"query": "Addressed mail between neighbouring windows on one machine", "expected": ["window-mail"]},
+    {"query": "Find and rank improvement ideas for a project via structural lenses", "expected": ["idea-injection"]},
+    {"query": "Simplify technical text in the spirit of ASD-STE100 and choose the answer form", "expected": ["ste-technical-clarity"]},
+    {"query": "Review finished AI sessions for friction and recurring pain", "expected": ["session-friction-review"]},
+    {"query": "Evaluate a service, plan or tool for fit with a concrete project", "expected": ["service-fit-evaluation"]},
+    {"query": "Record a lesson in the shared team learnings base across projects", "expected": ["team-learnings"]},
+    {"query": "Create a new skill or improve an existing skill and measure skill performance", "expected": ["skill-creator"]},
+    {"query": "Design a red test before the fix and catch a false-green run", "expected": ["test-design"]},
+    {"query": "Architecture review: subsystem boundaries, ADR discipline, sources of truth", "expected": ["architecture"]}
+  ],
+  "paraphrased": [
+    {"query": "Verify the secrets guard still closes the protected paths and roles repeat the bans", "expected": ["security-audit"]},
+    {"query": "Inventory dead code and unused dependencies in this repository", "expected": ["maintenance"]},
+    {"query": "A test fails intermittently - find the cause with a single-variable probe", "expected": ["diagnosing-bugs"]},
+    {"query": "Look at this diff before we merge it", "expected": ["code-review"]},
+    {"query": "Prepare the release: the mandatory run set and the clean-clone drill", "expected": ["release-check"]},
+    {"query": "Markdown references broke after a rename - check EOL canon and mirrors", "expected": ["docs-consistency"]},
+    {"query": "Set up a separate working tree so my edits do not collide with other sessions", "expected": ["worktree-control"]},
+    {"query": "Pass a fact to the neighbouring session and confirm it arrived", "expected": ["window-mail"]},
+    {"query": "What could be improved in this project? Give me a ranked shortlist", "expected": ["idea-injection"]},
+    {"query": "This paragraph is heavy with nominalisations - rewrite it plainly", "expected": ["ste-technical-clarity"]},
+    {"query": "Retrospective over the finished session: retries, interruptions, failed calls", "expected": ["session-friction-review"]},
+    {"query": "Does this vendor quota and API plan fit our project?", "expected": ["service-fit-evaluation"]},
+    {"query": "What do we already know about this? Search the shared lessons before solving again", "expected": ["team-learnings"]},
+    {"query": "Author a new skill from scratch and benchmark its description", "expected": ["skill-creator"]},
+    {"query": "Write a test that is red before the fix and would catch a false green", "expected": ["test-design"]},
+    {"query": "Is an ADR needed here? A dispute about subsystem boundaries", "expected": ["architecture"]}
+  ]
+}

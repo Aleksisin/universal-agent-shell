@@ -402,7 +402,7 @@ class DocumentedCommandsTest(unittest.TestCase):
     def test_wrapped_count_claim_is_read_across_the_line_break(self) -> None:
         failures = self._run({"docs/a.md": "The eleven\nchecks are listed here.\n"})
         self.assertTrue(any("count claim" in item for item in failures), failures)
-        quiet = self._run({"docs/a.md": "The twelve\nchecks are listed here.\n"})
+        quiet = self._run({"docs/a.md": "The fifteen\nchecks are listed here.\n"})
         self.assertEqual([], quiet)
 
     def test_partitive_with_any_quantifier_is_not_a_claim(self) -> None:
@@ -413,7 +413,7 @@ class DocumentedCommandsTest(unittest.TestCase):
         failures = self._run({"docs/a.md": "Some of the eleven checks pass.\n"})
         self.assertEqual([], failures)
         # and the same number as a total claim still fires
-        failures = self._run({"docs/a.md": "The twelve checks of the contour.\nThe eleven checks of the contour.\n"})
+        failures = self._run({"docs/a.md": "The fifteen checks of the contour.\nThe fourteen checks of the contour.\n"})
         self.assertTrue(any("count claim" in item for item in failures), failures)
 
     def test_bare_double_dash_ends_flag_checking(self) -> None:
@@ -822,6 +822,147 @@ class HermesPluginTest(unittest.TestCase):
         post(tool_name="terminal", args={"command": "git status"}, session_id="s1")
         post(tool_name="terminal", args={"command": "pytest"}, session_id="s1")
         self.assertIsNone(pre(session_id="s1", is_first_turn=False))
+
+
+class ContourSpecChecksTest(unittest.TestCase):
+    """Cells for checks 13-15 and for the anchored/symbol references of check 2."""
+
+    @staticmethod
+    def _skills(files: dict[str, str]):
+        """Build a temporary root carrying .claude/skills/<name>/SKILL.md files."""
+        root = Path(tempfile.mkdtemp())
+        for name, text in files.items():
+            path = root / ".claude" / "skills" / name / "SKILL.md"
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8", newline="\n")
+        return root
+
+    def _spec_failures(self, files: dict[str, str]):
+        sys.path.insert(0, str(ROOT))
+        from tests.cc import checks  # noqa: E402
+        from tests.cc.base import Report  # noqa: E402
+        root = self._skills(files)
+        try:
+            report = Report()
+            checks.check_skill_frontmatter_spec(report, root=root)
+            return report.failures.get("13", [])
+        finally:
+            shutil.rmtree(root, ignore_errors=True)
+
+    def _skill(self, name: str, extra: str = "", description: str | None = None) -> str:
+        desc = description if description is not None else "Use when testing the frontmatter cell."
+        return f"---\nname: {name}\ndescription: {desc}\nlicense: AGPL-3.0-only\n{extra}---\n\n# {name}\n"
+
+    def test_declared_key_passes_and_unknown_key_fails(self) -> None:
+        self.assertEqual([], self._spec_failures({"demo": self._skill("demo", "license_source: LICENSE\n")}))
+        failures = self._spec_failures({"demo": self._skill("demo", "licence: MIT\n")})
+        self.assertEqual(1, len(failures), failures)
+        self.assertIn("licence", failures[0])
+
+    def test_shell_extension_key_is_declared_and_passes(self) -> None:
+        for extra in ("risk: safe\n", "paths: docs\n", "disallowed-tools: Bash\n", "tier: verified\n"):
+            self.assertEqual([], self._spec_failures({"demo": self._skill("demo", extra)}), extra)
+
+    def test_missing_trigger_phrase_fails_and_negated_phrase_does_not_count(self) -> None:
+        failures = self._spec_failures({"demo": self._skill("demo", description="Sanitation inventory of a tree.")})
+        self.assertTrue(any("trigger phrase" in item for item in failures), failures)
+        failures = self._spec_failures({"demo": self._skill("demo", description="Do not use when the tree is clean.")})
+        self.assertTrue(any("trigger phrase" in item for item in failures), failures)
+        self.assertEqual([], self._spec_failures({"demo": self._skill("demo", description="Load when the tree is dirty.")}))
+
+    def test_folded_description_is_joined_before_measuring(self) -> None:
+        folded = "---\nname: demo\ndescription: >\n  Use when the tree\n  is dirty.\nlicense: AGPL-3.0-only\n---\n"
+        self.assertEqual([], self._spec_failures({"demo": folded}))
+        long_folded = "---\nname: demo\ndescription: >\n  " + ("word " * 300) + "\nlicense: AGPL-3.0-only\n---\n"
+        failures = self._spec_failures({"demo": long_folded})
+        self.assertTrue(any("description is" in item for item in failures), failures)
+
+    def test_name_shape_and_length_are_checked(self) -> None:
+        failures = self._spec_failures({"Demo_Skill": self._skill("Demo_Skill")})
+        self.assertTrue(any("kebab-case" in item for item in failures), failures)
+        long_name = "a" * 65
+        failures = self._spec_failures({long_name: self._skill(long_name)})
+        self.assertTrue(any("kebab-case" in item for item in failures), failures)
+
+    def test_compatibility_over_limit_fails(self) -> None:
+        extra = "compatibility: " + ("x" * 501) + "\n"
+        failures = self._spec_failures({"demo": self._skill("demo", extra)})
+        self.assertTrue(any("compatibility is" in item for item in failures), failures)
+        extra = "compatibility: " + ("x" * 500) + "\n"
+        self.assertEqual([], self._spec_failures({"demo": self._skill("demo", extra)}))
+
+    def test_personal_path_fails_and_placeholder_passes(self) -> None:
+        sys.path.insert(0, str(ROOT))
+        from tests.cc import checks  # noqa: E402
+        from tests.cc.base import Report  # noqa: E402
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "docs").mkdir()
+            (root / "docs" / "a.md").write_text("see /Users/" + "alice" + "/private/report.md\n", encoding="utf-8")
+            report = Report()
+            checks.check_personal_paths(report, root=root, paths=["docs/a.md"])
+            self.assertEqual(1, len(report.failures.get("14", [])), report.failures)
+            self.assertIn("alice", report.failures["14"][0])
+            (root / "docs" / "a.md").write_text("see /Users/example/private/report.md\n", encoding="utf-8")
+            report = Report()
+            checks.check_personal_paths(report, root=root, paths=["docs/a.md"])
+            self.assertEqual([], report.failures.get("14", []))
+            (root / "docs" / "a.md").write_text("C:\\Users\\bob\\tool.py\n", encoding="utf-8")
+            report = Report()
+            checks.check_personal_paths(report, root=root, paths=["docs/a.md"])
+            self.assertEqual(1, len(report.failures.get("14", [])), report.failures)
+
+    def test_recorded_red_run_is_a_named_exclusion(self) -> None:
+        sys.path.insert(0, str(ROOT))
+        from tests.cc import checks  # noqa: E402
+        from tests.cc.base import Report  # noqa: E402
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "verify" / "red").mkdir(parents=True)
+            (root / "verify" / "red" / "x.txt").write_text("C:\\Users\\shogu\\tmp\\x.py\n", encoding="utf-8")
+            report = Report()
+            checks.check_personal_paths(report, root=root, paths=["verify/red/x.txt"])
+            self.assertEqual([], report.failures.get("14", []))
+
+    def test_bundle_import_resolution(self) -> None:
+        sys.path.insert(0, str(ROOT))
+        from tests.cc import checks  # noqa: E402
+        from tests.cc.base import Report  # noqa: E402
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            scripts = root / ".claude" / "skills" / "demo" / "scripts"
+            scripts.mkdir(parents=True)
+            (scripts / "__init__.py").write_text("", encoding="utf-8")
+            (scripts / "utils.py").write_text("def helper():\n    return 1\n", encoding="utf-8")
+            (scripts / "run.py").write_text("from scripts.utils import helper\nimport json\n", encoding="utf-8")
+            report = Report()
+            checks.check_skill_bundle_imports(report, root=root)
+            self.assertEqual([], report.failures.get("15", []))
+            (scripts / "run.py").write_text("from scripts.missing import helper\n", encoding="utf-8")
+            report = Report()
+            checks.check_skill_bundle_imports(report, root=root)
+            self.assertEqual(1, len(report.failures.get("15", [])), report.failures)
+            self.assertIn("scripts.missing", report.failures["15"][0])
+
+    def test_anchor_line_range(self) -> None:
+        sys.path.insert(0, str(ROOT))
+        from tests.cc import checks  # noqa: E402
+        from tests.cc.base import tracked_files  # noqa: E402
+        index = set(tracked_files() or [])
+        self.assertIn("tests/cc/checks.py", index)
+        self.assertIsNone(checks._anchor_problem("tests/cc/checks.py:1", index))
+        self.assertIsNotNone(checks._anchor_problem("tests/cc/checks.py:999999", index))
+        self.assertIsNotNone(checks._anchor_problem("tests/cc/nosuch.py:12", index))
+
+    def test_symbol_reference_resolves_in_module_ast(self) -> None:
+        sys.path.insert(0, str(ROOT))
+        from tests.cc import checks  # noqa: E402
+        from tests.cc.base import tracked_files  # noqa: E402
+        index = set(tracked_files() or [])
+        self.assertIsNone(checks._symbol_problem("risk_engine.governance_check", index))
+        self.assertIsNone(checks._symbol_problem("tests.cc.checks.check_file_references", index))
+        self.assertIsNotNone(checks._symbol_problem("tests.cc.checks.no_such_symbol", index))
+        self.assertIsNone(checks._symbol_problem("unittest.main", index))
 
 
 if __name__ == "__main__":

@@ -3,7 +3,7 @@ name: shared-tree-discipline
 license: AGPL-3.0-only
 license_source: LICENSE
 compatibility: Repository with AGENTS.md; Python 3.10+ for helper scripts
-description: Working in a shared repository tree - commit and amend discipline, foreign edits, the pre-commit ritual, derivatives, the review artifact, EOL canon, and ownership boundaries.
+description: Working in a shared repository tree - commit and amend discipline, foreign edits, the pre-commit ritual, derivatives, the review artifact, EOL canon, and ownership boundaries. Use when committing, amending, or merging in a tree other sessions also write to.
 ---
 # shared-tree-discipline
 

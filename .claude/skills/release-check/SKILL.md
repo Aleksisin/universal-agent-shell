@@ -17,7 +17,7 @@ rulebook (`AGENTS.md`, "Reporting", "Parallel work") and
 
 Run from the tree that will be committed, with a named interpreter:
 
-1. `python3 tests/check_consistency.py` — the twelve checks.
+1. `python3 tests/check_consistency.py` — the fifteen checks.
 2. `python3 tests/test_secrets_guard.py` and the other guard tests.
 3. `python3 tests/acceptance_gate.py` — the staged gate, one verdict.
 4. The project's own tests (the gate runs them when pytest is present).

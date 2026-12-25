@@ -23,14 +23,30 @@ tree state it was produced on.
 | Artifact draft | `python -m risk_engine.artifact_draft <head> <base>` | when the governance check says a review artifact is required: prints a skeleton to fill |
 | Adopt shell | `python scripts/adopt_shell.py --target <dir> [--hooks] [--junction-skills] [--force]` | installing the shell into a project |
 | New project | `python scripts/new_project.py <dir> [--name N]` | starting a project that has the shell from its first commit |
+| Findings validator | `python scripts/validate_findings.py <report.json> [--root <dir>] [--json]` | before delivering an audit report or a coverage ledger: three verdict forms, closed coverage statuses, trace lines that exist |
+| Journal claims | `python scripts/journal_claims.py [--journal <path>] [--rev <rev>] [--json]` | after a journal entry cites a commit: the cited SHA must be an ancestor of the revision |
+| Routing eval | `python scripts/route_eval.py [--corpus <path>] [--holdout] [--json]` | when a skill description or a trigger phrase changes: direct top-1 and top-3 thresholds and zero wrong loads |
 
 Run everything from the repository root. `<head>` and `<base>` are full commit
 SHAs or revisions git resolves; the default is the working tree against
 `HEAD`.
 
+The three audit tools are standalone and read only: `scripts/validate_findings.py`
+takes a report JSON (`findings` and `coverage` arrays) and refuses an unknown
+verdict, a missing required field, a trace line outside its file, a repeated
+fingerprint (the refined candidate makes the earlier verdict stale), a
+`needs_validation` record with a severity, and a coverage unit whose status is
+outside `covered`/`candidate`/`out_of_scope`; `scripts/journal_claims.py` classifies
+every short SHA the journal cites as `ancestor`, `not-ancestor` or `unknown`
+(an unreadable history is not a refutation); `scripts/route_eval.py` scores the
+skill-trigger prompt corpus (`tests/fixtures/skill-routing/routing-prompts.json`,
+plus the held-out paraphrases with `--holdout`) with a lexical baseline
+resolver and gates direct top-1 >= 0.80, direct top-3 >= 0.88 and zero wrong
+loads in every set.
+
 ## The consistency check
 
-`python tests/check_consistency.py` runs the twelve checks (catalog:
+`python tests/check_consistency.py` runs the fifteen checks (catalog:
 `docs/guides/consistency-checks.md`). Exit 0 = all passed, 1 = at least one
 check failed (each named with its number and class), 2 = the run could not be
 completed and produced no verdict.

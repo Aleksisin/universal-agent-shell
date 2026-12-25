@@ -225,5 +225,135 @@ class TierSchemaTest(unittest.TestCase):
         self.assertTrue(all(entry["tier"] in builder.TIERS for entry in builder.build_entries(ROOT)))
 
 
+class FindingsValidatorTest(unittest.TestCase):
+    def _validate(self, report, root=None):
+        module = _load("validate_findings")
+        return module.validate(report, root or ROOT)
+
+    def _finding(self, **overrides):
+        base = {
+            "verdict": "confirmed",
+            "fingerprint": "sha256:abc123",
+            "title": "a finding",
+            "trace": ["README.md:1"],
+            "check": "replica check, ran by the auditor",
+        }
+        base.update(overrides)
+        return base
+
+    def test_valid_report_has_no_problems(self) -> None:
+        report = {
+            "findings": [self._finding()],
+            "coverage": [{"unit": "settings x secret x read", "status": "covered",
+                          "paths": ["README.md"], "check": {"method": "replica", "result": "denied"}}],
+        }
+        self.assertEqual([], self._validate(report))
+
+    def test_unknown_verdict_and_missing_field_fail(self) -> None:
+        problems = self._validate({"findings": [self._finding(verdict="probably")]})
+        self.assertTrue(any("not one of" in item for item in problems), problems)
+        problems = self._validate({"findings": [self._finding(check="")]})
+        self.assertTrue(any("missing check" in item for item in problems), problems)
+
+    def test_needs_validation_requires_plan_and_refuses_severity(self) -> None:
+        finding = {"verdict": "needs_validation", "fingerprint": "f-1", "title": "t",
+                   "trace": ["README.md:1"], "blocker": "live env", "validation_plan": "probe",
+                   "severity": "high"}
+        problems = self._validate({"findings": [finding]})
+        self.assertTrue(any("severity is not assigned" in item for item in problems), problems)
+        finding.pop("validation_plan")
+        problems = self._validate({"findings": [finding]})
+        self.assertTrue(any("missing validation_plan" in item for item in problems), problems)
+
+    def test_trace_line_must_exist_in_the_tree(self) -> None:
+        problems = self._validate({"findings": [self._finding(trace=["README.md:999999"])]})
+        self.assertTrue(any("out of range" in item for item in problems), problems)
+        problems = self._validate({"findings": [self._finding(trace=["no/such/file.md:1"])]})
+        self.assertTrue(any("does not resolve" in item for item in problems), problems)
+
+    def test_repeated_fingerprint_makes_the_earlier_verdict_stale(self) -> None:
+        problems = self._validate({"findings": [self._finding(), self._finding(verdict="rejected", reason="x")]})
+        self.assertTrue(any("stale" in item for item in problems), problems)
+
+    def test_coverage_status_is_closed_and_covered_needs_check(self) -> None:
+        problems = self._validate({"coverage": [{"unit": "u", "status": "maybe"}]})
+        self.assertTrue(any("not one of" in item for item in problems), problems)
+        problems = self._validate({"coverage": [{"unit": "u", "status": "covered", "paths": ["README.md"]}]})
+        self.assertTrue(any("check needs method and result" in item for item in problems), problems)
+
+
+class JournalClaimsTest(unittest.TestCase):
+    def test_cited_shas_are_extracted_once_in_order(self) -> None:
+        module = _load("journal_claims")
+        text = "passed on abc1234 and fixed in def5678; abc1234 again"
+        self.assertEqual(["abc1234", "def5678"], module.cited_shas(text))
+
+    def test_three_states_in_a_temporary_repository(self) -> None:
+        import subprocess
+        module = _load("journal_claims")
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            def git(*args: str) -> str:
+                proc = subprocess.run(["git", *args], cwd=str(repo), capture_output=True, timeout=30, check=True)
+                return proc.stdout.decode("utf-8", "replace").strip()
+            git("init", "-q")
+            git("config", "user.email", "test@example.test")
+            git("config", "user.name", "test")
+            (repo / "a.txt").write_text("a\n", encoding="utf-8")
+            git("add", "a.txt")
+            git("commit", "-q", "-m", "one")
+            first = git("rev-parse", "HEAD")
+            base_branch = git("branch", "--show-current")
+            git("checkout", "-q", "-b", "side")
+            (repo / "b.txt").write_text("b\n", encoding="utf-8")
+            git("add", "b.txt")
+            git("commit", "-q", "-m", "two")
+            side = git("rev-parse", "HEAD")
+            git("checkout", "-q", base_branch)
+            result = module.audit(f"on {first[:7]} and {side[:7]} and 0123456789abcdef", "HEAD", root=repo)
+            self.assertEqual([first[:7]], result["ancestor"])
+            self.assertEqual([side[:7]], result["not-ancestor"])
+            self.assertEqual(["0123456789abcdef"], result["unknown"])
+
+
+class RouteEvalTest(unittest.TestCase):
+    def _module(self):
+        return _load("route_eval")
+
+    def test_corpus_is_valid_and_every_expected_id_exists(self) -> None:
+        module = self._module()
+        skills = module.load_skills()
+        data = module.read_corpus(module.CORPUS, module.SETS, skills)
+        self.assertGreaterEqual(len(data["direct"]), 8)
+        self.assertGreaterEqual(len(data["paraphrased"]), 8)
+        holdout = module.read_corpus(module.HOLDOUT, ("paraphrased",), skills)
+        self.assertGreaterEqual(len(holdout["paraphrased"]), 5)
+
+    def test_score_gates_on_direct_and_on_wrong_loads(self) -> None:
+        module = self._module()
+        rows = [
+            {"set": "direct", "query": "q1", "expected": ["a"], "candidateIds": ["a"], "selectedIds": ["a"]},
+            {"set": "direct", "query": "q2", "expected": ["b"], "candidateIds": ["c"], "selectedIds": ["c"]},
+            {"set": "paraphrased", "query": "q3", "expected": ["a"], "candidateIds": ["a"], "selectedIds": []},
+        ]
+        result = module.score(rows)
+        self.assertEqual("fail", result["status"])
+        metrics = {breach["metric"] for breach in result["breaches"]}
+        self.assertIn("direct.wrongLoads", metrics)
+        self.assertIn("direct.top1Rate", metrics)
+        good = [
+            {"set": "direct", "query": "q1", "expected": ["a"], "candidateIds": ["a"], "selectedIds": ["a"]},
+            {"set": "paraphrased", "query": "q2", "expected": ["b"], "candidateIds": ["b"], "selectedIds": []},
+        ]
+        self.assertEqual("pass", module.score(good)["status"])
+
+    def test_direct_set_of_the_shipped_baseline_passes(self) -> None:
+        module = self._module()
+        result = module.evaluate(module.CORPUS, None, module.load_skills())
+        self.assertEqual(16, result["sets"]["direct"]["prompts"])
+        self.assertEqual(16, result["sets"]["direct"]["top1"])
+        self.assertNotIn("direct.top1Rate", {breach["metric"] for breach in result["breaches"]})
+
+
 if __name__ == "__main__":
     unittest.main()
