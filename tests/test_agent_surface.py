@@ -461,6 +461,40 @@ class DocumentedCommandsTest(unittest.TestCase):
                 "-f", "--failfast", "-c", "--catch", "-b", "--buffer", "-k",
             }, options, "the unittest main parser flags, and nothing else")
 
+    def test_unittest_main_alias_imports_are_recognized(self) -> None:
+        sys.path.insert(0, str(ROOT))
+        from tests.cc import checks  # noqa: E402
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "tests").mkdir()
+            for name, body in {
+                "alias.py": "import unittest as ut\nif __name__ == '__main__':\n    ut.main()\n",
+                "fromimp.py": "from unittest import main\nif __name__ == '__main__':\n    main()\n",
+                "renamed.py": "from unittest import main as run\nif __name__ == '__main__':\n    run()\n",
+            }.items():
+                script = root / "tests" / name
+                script.write_text(body, encoding="utf-8")
+                options = checks._script_options(script, root) or set()
+                self.assertIn("-v", options, name)
+                self.assertIn("-k", options, name)
+                self.assertNotIn("-s", options, name)
+
+    def test_extended_partitive_words_are_not_claims(self) -> None:
+        for word in ("half", "third", "quarter", "rest", "majority", "subset", "share"):
+            doc = f"A {word} of the eleven checks pass.\n"
+            self.assertEqual([], self._run({"docs/a.md": doc}), word)
+        failures = self._run({"docs/a.md": "The list of the eleven checks.\n"})
+        self.assertTrue(any("count claim" in item for item in failures), failures)
+
+    def test_help_with_explicit_argument_is_rejected(self) -> None:
+        sys.path.insert(0, str(ROOT))
+        from tests.cc import checks  # noqa: E402
+        spec = {"-f": False, "-b": False, "-k": True}
+        for token in ("-h=1", "-h=", "-h-", "-fh=1", "-hf=1", "-bh=1", "-hh=1", "--help=1"):
+            self.assertTrue(checks.unknown_flag(token, spec), token)
+        for token in ("-h", "-hx", "-h1", "-hf", "-fh", "--help"):
+            self.assertFalse(checks.unknown_flag(token, spec), token)
+
 
 class AdoptSectionTest(unittest.TestCase):
     script = ROOT / "scripts" / "adopt_shell.py"

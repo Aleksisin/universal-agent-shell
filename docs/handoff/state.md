@@ -42,11 +42,12 @@ _none_
 - Consistency check 12 (documented commands and check count) and the ledger
   `aged` state are in place (2026-12-25); the check catalog
   `docs/guides/consistency-checks.md` section 12 is the authority for its
-  mechanics and limits. Open library items from the round-7 reviews, all
-  non-blocking: short `-kFoo` is a false positive (write `-k Foo`); a long
-  store_true flag with `=1` is accepted by the check while argparse exits 2;
-  the partitive quantifier list is closed (a partitive with an unlisted word such as "half of" still fires);
-  unittest.main detection is name-based.
+  mechanics and limits. The four library notes from the round-7 reviews are
+  closed: flag forms follow argparse (`-kFoo`, `-k=Foo`, clusters, `=value`
+  on a no-value flag rejected, `-h=value` rejected), the partitive list is
+  extended, `unittest.main` is detected through import aliases. Declared
+  limits: abbreviated long flags, a lone `-`, a value-taking flag last with
+  no value, name-based `unittest.main` detection.
 
 ## Next steps
 

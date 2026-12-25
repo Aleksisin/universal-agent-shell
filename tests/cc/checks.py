@@ -934,14 +934,19 @@ def unknown_flag(token: str, spec: dict[str, bool]) -> bool:
         if name in spec:
             return not spec[name]
     rest = token[1:]
-    for char in rest:
+    for index, char in enumerate(rest):
         name = f"-{char}"
+        after = rest[index + 1:]
         if name == "-h":
-            return False
+            # argparse: -h prints help and exits; an explicit argument after
+            # it (`-h=1`, `-h-`, `-hh=1`) is "ignored explicit argument" rc=2.
+            return bool(after) and ("=" in after or "-" in after)
         if name not in spec:
             return True
         if spec[name]:
             return False
+        if after.startswith("="):
+            return True
     return False
 
 
