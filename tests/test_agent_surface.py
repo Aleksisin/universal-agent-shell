@@ -399,6 +399,18 @@ class DocumentedCommandsTest(unittest.TestCase):
             self.assertIn("--bogus", failures[0])
             self.assertIn("--json", checks._script_options(root / "tests" / "wrapper.py", root) or set())
 
+    def test_unittest_main_runner_flags_are_known(self) -> None:
+        sys.path.insert(0, str(ROOT))
+        from tests.cc import checks  # noqa: E402
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "tests").mkdir()
+            script = root / "tests" / "suite.py"
+            script.write_text("import unittest\nif __name__ == '__main__':\n    unittest.main()\n",
+                              encoding="utf-8")
+            options = checks._script_options(script, root) or set()
+            self.assertTrue({"-v", "-q", "-k"} <= options, options)
+
 
 class AdoptSectionTest(unittest.TestCase):
     script = ROOT / "scripts" / "adopt_shell.py"

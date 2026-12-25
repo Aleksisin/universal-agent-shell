@@ -205,8 +205,9 @@ work against the script they name: every python command naming a script under
 scripts/ or tests/ in tracked markdown parses with `shlex`, the named script
 exists, and every `-flag` token is declared by the script's argparse
 (`--flag=value` is read by its flag name; `-h`/`--help` are implicit and a bare
-`--` is the separator). The flags of a thin wrapper come from the local module
-it imports (`tests/check_consistency.py` → `tests/cc/main.py`); a script with no
+`--` ends flag checking). The flags of a thin wrapper come from the local module
+it imports (`tests/check_consistency.py` → `tests/cc/main.py`); a script that
+calls `unittest.main()` accepts the unittest runner flags; a script with no
 argparse anywhere has no known flags, so any flag it is documented with fails.
 A command inside backticks ends at the closing backtick, and a trailing `\`
 continuation is dropped before parsing. The command corpus excludes the

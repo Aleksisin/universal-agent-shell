@@ -761,6 +761,9 @@ COUNT_RANGE_RE = re.compile(r"\bnumbers?\s+1\s*[\u2013-]\s*(\d+)\b", re.IGNORECA
 
 
 IMPORT_DEPTH = 3
+#: Flags a script that calls `unittest.main()` accepts (its own argparse).
+UNITTEST_MAIN_OPTIONS = frozenset({"-v", "-q", "--locals", "--durations", "-f", "-c", "-b", "-k",
+                                   "--catch", "--buffer", "--failfast"})
 
 
 def _module_candidates(base: Path, module: str) -> Path | None:
@@ -825,12 +828,19 @@ def _script_options(path: Path, root: Path | None = None, _depth: int = 0,
     except (SyntaxError, ValueError):
         return None
     options: set[str] = set()
+    runs_unittest_main = False
     for node in ast.walk(tree):
         if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
                 and node.func.attr in ("add_argument", "add_parser")):
             for argument in node.args:
                 if isinstance(argument, ast.Constant) and isinstance(argument.value, str):
                     options.add(argument.value)
+        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                and node.func.attr == "main" and isinstance(node.func.value, ast.Name)
+                and node.func.value.id == "unittest"):
+            runs_unittest_main = True
+    if runs_unittest_main:
+        options |= UNITTEST_MAIN_OPTIONS
     if options:
         return options
     for module_path in _imported_local_modules(path, root):
