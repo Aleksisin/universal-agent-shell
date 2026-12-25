@@ -4,6 +4,54 @@ Append-only journal. New entries go on top, before the previous one. Closed
 volumes move to `docs/handoff/history/` by rotation; entries there are never
 edited. One entry per task, in the template of `rules.md`.
 
+## [2026-12-25] version 0.2.0, task 7a — check 12: the four library notes closed
+
+**Done**
+- `tests/cc/checks.py` — `unknown_flag(token, spec)` reads flag forms the way
+  argparse does: long `--name`, `--name=value` (rejected when the flag takes
+  no value, `--help=value` too), short `-k`, `-k Foo`, `-kFoo`, `-k=Foo`, a
+  cluster walked character by character (the first value-taking character
+  consumes the rest: `-bk X`, `-bk=X`; a no-value short flag followed by `=`
+  rejects: `-bf=1`), `-h` with an explicit argument rejects (`-h=1`, `-h-`,
+  `-hh=1`) while a bare suffix stays accepted (`-hx`, `-h1`), bare `--` ends
+  checking. `_script_option_spec` records per option whether it takes a value
+  (`NO_VALUE_ACTIONS`, `nargs=0`; unittest: `--durations`, `-k`).
+- Partitive quantifier list extended (half, third, quarter, rest, majority,
+  minority, subset, share, pair, dozen, handful, ...) so a partitive phrase is
+  not a count claim.
+- `unittest.main()` detected through import aliases: `import unittest as ut;
+  ut.main()`, `from unittest import main`, `main as run`.
+- Cells: `test_flag_forms_follow_argparse`, `test_unittest_runner_short_flag_with_value`,
+  `test_unittest_main_alias_imports_are_recognized`,
+  `test_extended_partitive_words_are_not_claims`,
+  `test_help_with_explicit_argument_is_rejected`.
+- `docs/guides/consistency-checks.md`, `.claude/rules/contour.md` — flag forms,
+  `-h` rule, limits (abbreviated long flags, lone `-`, a value-taking flag
+  last with no value, name-based unittest.main detection, balanced JSON
+  argument).
+- `docs/handoff/state.md` — the four library notes marked closed.
+
+**Deviations**
+- Three review rounds: A blocked 345c2a2 on `-h=1`-class tokens (cluster walk
+  stopped at the first `-h`), fixed in 0cc56ee; A2/B2 passed on 0cc56ee.
+
+**Not done from the task**
+- none
+
+**Affected invariants**
+- DOCS_GUIDES, CONSISTENCY_CLOSED_LISTS — described above; CRITICAL review
+  artifacts on 0cc56ee PASS (A2, B2), the gate allowed it.
+
+**Data schema**
+- not affected
+
+**Closed lists of the project**
+- the consistency-check list (CHECKS) unchanged in count: twelve.
+
+**Ownership and state**
+- changed by this task — the files above and this entry.
+
+
 ## [2026-12-25] version 0.2.0, task 7 — check 12 (documented commands and check count), install smoke, ledger aged state
 
 **Done**
