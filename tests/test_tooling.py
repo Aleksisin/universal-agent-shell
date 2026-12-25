@@ -67,11 +67,30 @@ class LedgerTest(unittest.TestCase):
             row = {"id": "c1", "property": "x", "covers": "code.py", "covers_hash": digest,
                    "command": "true", "level": "unit", "red_file": "verify/red.txt",
                    "synced_at": "2026-01-01", "note": ""}
-            self.assertEqual("holds", module.state_of(row, root))
+            self.assertEqual("holds", module.state_of(row, root, today=module._dt.date(2026, 2, 1)))
             (root / "code.py").write_text("x = 2\n", encoding="utf-8")
-            self.assertEqual("stale", module.state_of(row, root))
+            self.assertEqual("stale", module.state_of(row, root, today=module._dt.date(2026, 2, 1)))
             row["red_file"] = "verify/missing.txt"
-            self.assertEqual("unproven", module.state_of(row, root))
+            self.assertEqual("unproven", module.state_of(row, root, today=module._dt.date(2026, 2, 1)))
+
+    def test_aged_row_is_not_holds_and_missing_date_keeps_holds(self) -> None:
+        module = _load("verification_ledger")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "verify").mkdir()
+            (root / "code.py").write_text("x = 1\n", encoding="utf-8")
+            (root / "verify" / "red.txt").write_text("FAIL: planted defect caught\n", encoding="utf-8")
+            row = {"id": "c1", "property": "x", "covers": "code.py",
+                   "covers_hash": module.hash_covers(root, ["code.py"]),
+                   "command": "true", "level": "unit", "red_file": "verify/red.txt",
+                   "synced_at": "2020-01-01", "note": ""}
+            self.assertEqual("aged", module.state_of(row, root))
+            self.assertEqual(module.MAX_AGE_DAYS + 1,
+                             module.age_days(row, today=module._dt.date(2020, 1, 1) + module._dt.timedelta(days=module.MAX_AGE_DAYS + 1)))
+            row["synced_at"] = ""
+            self.assertEqual("holds", module.state_of(row, root))
+            row["synced_at"] = "not-a-date"
+            self.assertEqual("holds", module.state_of(row, root))
 
     def test_hand_written_red_without_marker_is_unproven(self) -> None:
         module = _load("verification_ledger")

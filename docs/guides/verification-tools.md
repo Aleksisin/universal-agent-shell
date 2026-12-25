@@ -195,10 +195,12 @@ command, level, red_file, synced_at, note.
   or `RED` - the recorded failing run on a planted defect. Prefer the output
   of the mutation runner; a hand-written file is accepted but is not proof of
   who wrote it.
-- States: `holds` (hash current and red recorded), `stale` (covered code
-  changed after the last sync), `unproven` (no usable red file), `unchecked`
-  (no ledger row at all). `status` runs no command. Only `sync <id> --note`
-  moves the hash forward, and it refuses an empty note or a missing red file.
+- States: `holds` (hash current, red recorded, synced within
+  `MAX_AGE_DAYS` = 90), `stale` (covered code changed after the last sync),
+  `aged` (synced longer ago than `MAX_AGE_DAYS`: the proof was taken on an old
+  tree), `unproven` (no usable red file), `unchecked` (no ledger row at all).
+  `status [--max-age-days N]` runs no command. Only `sync <id> --note` moves
+  the hash forward, and it refuses an empty note or a missing red file.
 - `level`: `exhaustive`, `bounded`, `sampled` or `unit`, saying what the check
   really covers. `waive <path> --reason` records code with nothing to state;
   `gaps` lists code files with no row and no waiver.

@@ -17,7 +17,8 @@ id, property, covers, covers_hash, command, level, red_file, synced_at, note.
   RED. A hand-written file is accepted and named as such; prefer the output of
   scripts/mutation_run.py --keep.
 - level: exhaustive | bounded | sampled | unit.
-States: holds (hash current and red recorded), stale (covered code changed),
+States: holds (hash current, red recorded, synced within MAX_AGE_DAYS),
+stale (covered code changed), aged (synced longer ago than MAX_AGE_DAYS),
 unproven (no usable red file). `status` runs no command. Only `sync` moves the
 hash forward and it requires a note; waivers live in verify/waivers.tsv.
 """
@@ -37,6 +38,8 @@ WAIVERS = ROOT / "verify" / "waivers.tsv"
 COLUMNS = ("id", "property", "covers", "covers_hash", "command", "level", "red_file", "synced_at", "note")
 LEVELS = ("exhaustive", "bounded", "sampled", "unit")
 RED_MARKERS = ("FAIL", "STALE", "ERROR", "RED")
+#: A synced row older than this is "aged": the proof was taken on an old tree.
+MAX_AGE_DAYS = 90
 
 
 def hash_covers(root: Path, covers: list[str]) -> str:
@@ -129,7 +132,8 @@ def stale_files(row: dict, root: Path = ROOT, snapshot: dict[str, str] | None = 
     return [p.relative_to(root).as_posix() for p in covers_files(root, covers)]
 
 
-def state_of(row: dict, root: Path = ROOT) -> str:
+def state_of(row: dict, root: Path = ROOT, today: _dt.date | None = None,
+              max_age_days: int = MAX_AGE_DAYS) -> str:
     if not red_ok(root, row.get("red_file", "")):
         return "unproven"
     covers = [c.strip() for c in row.get("covers", "").split(",") if c.strip()]
@@ -137,7 +141,21 @@ def state_of(row: dict, root: Path = ROOT) -> str:
         return "unproven"
     if hash_covers(root, covers) != row.get("covers_hash", ""):
         return "stale"
+    if age_days(row, today) is not None and age_days(row, today) > max_age_days:
+        return "aged"
     return "holds"
+
+
+def age_days(row: dict, today: _dt.date | None = None) -> int | None:
+    """Days since synced_at, or None when the date is missing or unreadable."""
+    raw = (row.get("synced_at") or "").strip()
+    if not raw:
+        return None
+    try:
+        synced = _dt.date.fromisoformat(raw)
+    except ValueError:
+        return None
+    return ((today or _dt.datetime.now(_dt.timezone.utc).date()) - synced).days
 
 
 def sync(root: Path, ledger: Path, target_id: str, note: str) -> int:
@@ -216,7 +234,8 @@ def gaps(root: Path, ledger: Path, waivers: Path) -> list[str]:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Verification ledger status and maintenance")
     sub = parser.add_subparsers(dest="command", required=True)
-    sub.add_parser("status")
+    p_status = sub.add_parser("status")
+    p_status.add_argument("--max-age-days", type=int, default=MAX_AGE_DAYS)
     p_sync = sub.add_parser("sync")
     p_sync.add_argument("id")
     p_sync.add_argument("--note", required=True)
@@ -232,7 +251,7 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         bad = 0
         for row in rows:
-            state = state_of(row, ROOT)
+            state = state_of(row, ROOT, max_age_days=args.max_age_days)
             if state != "holds":
                 bad += 1
             print(f"{row.get('id')}: {state} ({row.get('level')})")
