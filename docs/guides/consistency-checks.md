@@ -209,8 +209,10 @@ that takes no value, as argparse does; `--help=value` too), a short flag
 `-k` / `-k Foo` / `-kFoo` / `-k=Foo` when it takes a value, a short-flag
 cluster walked character by character (`-fb`; the first character that takes
 a value consumes the rest, so `-bk X` and `-bk=X` pass), `-h` and `--help`
-implicit (an explicit argument after `-h` — `-h=1`, `-h-`, `-hh=1` — is
-rejected, as argparse rejects it), and a bare `--` ends flag checking. The flags of a thin wrapper come from the local module
+implicit (`-h` prints help and exits, so text after it is not read: `-h=1`,
+`-h-`, `-hh=1` are rejected and `-hx`, `-h1-` pass, as in argparse), and a
+bare `--` ends flag checking. A negative number (`-1`, `-1.5`) is a value or
+positional, not a flag. The flags of a thin wrapper come from the local module
 it imports (`tests/check_consistency.py` → `tests/cc/main.py`, up to three
 levels); a script that calls `unittest.main()` accepts the flags of the unittest
 main parser (`-v`, `--verbose`, `-q`, `--quiet`, `-k`, `-f`, `--failfast`, `-c`,
@@ -232,11 +234,12 @@ the first python command of a line, a script whose argparse is unparseable
 (its flags are not checked), flags of a parameter not written as a full
 command, a lone `-` (a positional for argparse, not read), a value-taking flag
 written last with no value, an abbreviated long flag (`--jso` for `--json` is
-reported although argparse accepts an unambiguous prefix), `unittest.main`
-detection by import name (`from unittest import main` next to a local `def
-main()` unions the runner flags in), and a JSON argument (a balanced quoted
-string passes; an unbalanced quote makes `shlex` fail and is reported as a
-parse failure).
+reported although argparse accepts an unambiguous prefix), a negative number
+token (`-11`, `-1.5`: argparse reads it as a positional and then reports it
+unrecognized when the parser takes no positional; the check does not flag it),
+`unittest.main` detection by import name (`from unittest import main` next to
+a local `def main()` is treated as the local function), and a JSON argument (a balanced quoted string passes; an unbalanced
+quote makes `shlex` fail and is reported as a parse failure).
 Count claims are `the N checks`, `(N checks)` and `the numbers 1–N`; prose such
 as "three checks: (a) …" is not a claim, and neither is a partitive ("each of
 the two checks", "most of the twelve checks"): a word of quantity before "of".

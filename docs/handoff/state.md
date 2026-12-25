@@ -46,8 +46,9 @@ _none_
   closed: flag forms follow argparse (`-kFoo`, `-k=Foo`, clusters, `=value`
   on a no-value flag rejected, `-h=value` rejected), the partitive list is
   extended, `unittest.main` is detected through import aliases. Declared
-  limits: abbreviated long flags, a lone `-`, a value-taking flag last with
-  no value, name-based `unittest.main` detection.
+  limits: abbreviated long flags, a lone `-`, a negative number token, a
+  value-taking flag last with no value, name-based `unittest.main` detection
+  (a local `def main()` shadows the import).
 
 ## Next steps
 

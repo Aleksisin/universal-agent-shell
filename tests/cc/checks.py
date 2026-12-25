@@ -885,6 +885,16 @@ def _script_option_spec(path: Path, root: Path | None = None, _depth: int = 0,
                 runs_unittest_main = True
             elif isinstance(func, ast.Name) and func.id in unittest_main_names:
                 runs_unittest_main = True
+    local_defs = {node.name for node in tree.body
+                  if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))}
+    if runs_unittest_main and unittest_main_names & local_defs and not any(
+            isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+            and node.func.attr == "main" and isinstance(node.func.value, ast.Name)
+            and node.func.value.id in unittest_module_names
+            for node in ast.walk(tree)):
+        # `from unittest import main` next to a local `def main()`: the local
+        # definition shadows the import, so the call is not unittest.main().
+        runs_unittest_main = False
     if runs_unittest_main:
         for name in UNITTEST_MAIN_OPTIONS:
             spec.setdefault(name, name in UNITTEST_MAIN_VALUE_OPTIONS)
@@ -904,19 +914,26 @@ def _script_options(path: Path, root: Path | None = None) -> set[str] | None:
     return None if spec is None else set(spec)
 
 
+NEGATIVE_NUMBER_RE = re.compile(r"^-\d+$|^-\d*\.\d+$")
+
+
 def unknown_flag(token: str, spec: dict[str, bool]) -> bool:
     """True when argparse would reject this token as an unknown or misused flag.
 
-    Long flag: `--name` or `--name=value`; `=value` on a flag that takes no
-    value is rejected (argparse: "ignored explicit argument"); `--help=value`
-    is rejected. Short flag: one option, or a cluster walked character by
-    character; the first character that takes a value consumes the rest of the
-    token (`-kFoo`, `-k=Foo`) or the next token (`-k Foo`); a cluster of
-    no-value flags (`-fb`, `-bk X`) passes; `-h` prints help. A lone `-` is
-    not read (it is a positional for argparse). Limits: a value-taking flag
-    written last with no value is not caught.
+    Reads a token the way argparse does. A negative number (`-1`, `-1.5`) is a
+    value or positional, not a flag. A long flag is `--name` or `--name=value`;
+    `=value` on a flag that takes no value (and `--help=value`) is rejected.
+    A short token is one option or a cluster walked character by character:
+    a single-dash option that takes no value splits the tail into more
+    single-dash options, the first character that takes a value consumes the
+    rest (`-kFoo`, `-k=Foo`), `=` or `-` right after a no-value flag is
+    "ignored explicit argument", and `-h` prints help and exits (so text after
+    it is not read, unless it starts with `=` or `-`). Limits: a value-taking
+    flag written last with no value, and an abbreviated long flag (`--jso`).
     """
     if not token.startswith("-") or token == "-":
+        return False
+    if NEGATIVE_NUMBER_RE.match(token):
         return False
     if token.startswith("--"):
         name, eq, _ = token.partition("=")
@@ -925,29 +942,36 @@ def unknown_flag(token: str, spec: dict[str, bool]) -> bool:
         if name not in spec:
             return True
         return bool(eq) and not spec[name]
-    if token in ("-h", "-"):
+    if token == "-h":
         return False
     if token in spec:
         return False
-    if "=" in token:
-        name = token.split("=", 1)[0]
-        if name in spec:
-            return not spec[name]
-    rest = token[1:]
-    for index, char in enumerate(rest):
-        name = f"-{char}"
-        after = rest[index + 1:]
-        if name == "-h":
-            # argparse: -h prints help and exits; an explicit argument after
-            # it (`-h=1`, `-h-`, `-hh=1`) is "ignored explicit argument" rc=2.
-            return bool(after) and ("=" in after or "-" in after)
-        if name not in spec:
-            return True
-        if spec[name]:
+    prefix, eq, _ = token.partition("=")
+    if eq and prefix in spec:
+        return not spec[prefix]
+    option = token[:2]
+    rest = token[2:]
+    help_queued = False
+    while True:
+        if option == "-h":
+            if not rest:
+                return False
+            if rest[0] in "-=":
+                return True
+            help_queued = True
+            option = "-" + rest[0]
+            rest = rest[1:]
+            continue
+        if option not in spec:
+            return not help_queued
+        if spec[option]:
             return False
-        if after.startswith("="):
+        if not rest:
+            return False
+        if rest[0] in "-=":
             return True
-    return False
+        option = "-" + rest[0]
+        rest = rest[1:]
 
 
 def split_corpus(tracked: list[str]) -> tuple[list[str], list[str]]:

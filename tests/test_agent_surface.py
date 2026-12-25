@@ -492,8 +492,49 @@ class DocumentedCommandsTest(unittest.TestCase):
         spec = {"-f": False, "-b": False, "-k": True}
         for token in ("-h=1", "-h=", "-h-", "-fh=1", "-hf=1", "-bh=1", "-hh=1", "--help=1"):
             self.assertTrue(checks.unknown_flag(token, spec), token)
-        for token in ("-h", "-hx", "-h1", "-hf", "-fh", "--help"):
+        for token in ("-h", "-hx", "-h1", "-hf", "-fh", "-h1-", "-hx=", "-hx=y", "--help"):
             self.assertFalse(checks.unknown_flag(token, spec), token)
+
+    def test_negative_number_is_not_a_flag(self) -> None:
+        sys.path.insert(0, str(ROOT))
+        from tests.cc import checks  # noqa: E402
+        spec = {"--check": True, "-k": True, "-f": False}
+        for token in ("-1", "-11", "-1.5", "-.5"):
+            self.assertFalse(checks.unknown_flag(token, spec), token)
+        self.assertTrue(checks.unknown_flag("-1x", spec))
+        self.assertTrue(checks.unknown_flag("-1e3", spec))
+
+    def test_unittest_main_value_options_are_pinned(self) -> None:
+        sys.path.insert(0, str(ROOT))
+        from tests.cc import checks  # noqa: E402
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "tests").mkdir()
+            script = root / "tests" / "suite.py"
+            script.write_text("import unittest\nif __name__ == '__main__':\n    unittest.main()\n",
+                              encoding="utf-8")
+            spec = checks._script_option_spec(script, root) or {}
+            self.assertIs(True, spec.get("--durations"), spec)
+            self.assertIs(True, spec.get("-k"), spec)
+            self.assertIs(False, spec.get("-v"), spec)
+            self.assertIs(False, spec.get("--verbose"), spec)
+            self.assertFalse(checks.unknown_flag("--durations=2", spec))
+            self.assertTrue(checks.unknown_flag("-v=1", spec))
+            self.assertTrue(checks.unknown_flag("--verbose=1", spec))
+
+    def test_local_main_def_shadows_unittest_main(self) -> None:
+        sys.path.insert(0, str(ROOT))
+        from tests.cc import checks  # noqa: E402
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "tests").mkdir()
+            script = root / "tests" / "own.py"
+            script.write_text(
+                "from unittest import main\n\ndef main():\n    pass\n\n"
+                "if __name__ == '__main__':\n    main()\n", encoding="utf-8")
+            options = checks._script_options(script, root) or set()
+            self.assertNotIn("-v", options)
+            self.assertNotIn("-k", options)
 
 
 class AdoptSectionTest(unittest.TestCase):
