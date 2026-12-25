@@ -934,7 +934,7 @@ def check_documented_commands(report: Report, root: Path | None = None,
                             token = token.rstrip(".,;:")
                             if token == "--":
                                 break
-                            option = token.split("=", 1)[0] if token.startswith("-") else token
+                            option = token.split("=", 1)[0] if token.startswith("--") else token
                             if option.startswith("-") and option not in options and option not in ("-h", "--help"):
                                 report.fail("12", f"{name}:{number}: documented command passes an unknown flag {token!r} to {script}")
         # Count claims are read over the whole text: a claim may wrap between

@@ -204,13 +204,15 @@ files.
 work against the script they name: every python command naming a script under
 scripts/ or tests/ in tracked markdown parses with `shlex`, the named script
 exists, and every `-flag` token is declared by the script's argparse
-(`--flag=value` is read by its flag name; `-h`/`--help` are implicit and a bare
-`--` ends flag checking). The flags of a thin wrapper come from the local module
+(`--flag=value` is read by its flag name; a short flag with `=` (`-k=Foo`) is not
+split — write `-k Foo`; `-h`/`--help` are implicit and a bare `--` ends flag
+checking). The flags of a thin wrapper come from the local module
 it imports (`tests/check_consistency.py` → `tests/cc/main.py`, up to three
 levels); a script that calls `unittest.main()` accepts the flags of the unittest
-main parser (`-v`, `--verbose`, `-q`, `--quiet`, `-k`, `--catch`, `--buffer`,
-`--failfast`, `--locals`, `--durations`; the discover-only `-s`, `-p`, `-t` are
-NOT accepted by plain `unittest.main()`); a script with neither argparse nor
+main parser (`-v`, `--verbose`, `-q`, `--quiet`, `-k`, `-f`, `--failfast`, `-c`,
+`--catch`, `-b`, `--buffer`, `--locals`, `--durations`; the discover-only `-s`,
+`--start-directory`, `-p`, `--pattern`, `-t`, `--top-level-directory` are NOT
+accepted by plain `unittest.main()`); a script with neither argparse nor
 `unittest.main()` has no known flags, so any flag it is documented with fails. A command inside backticks ends at the closing backtick,
 and a trailing `\` continuation is dropped before parsing. The command corpus
 excludes the `.claude/skills/`, `reports/` and closed journal volumes: the skill

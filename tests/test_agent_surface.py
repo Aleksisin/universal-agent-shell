@@ -277,7 +277,8 @@ class DocumentedCommandsTest(unittest.TestCase):
             (root / "docs").mkdir()
             (root / "scripts" / "tool.py").write_text(
                 "import argparse\nparser = argparse.ArgumentParser()\n"
-                "parser.add_argument('--check')\nparser.add_argument('--json', action='store_true')\n",
+                "parser.add_argument('--check')\nparser.add_argument('--json', action='store_true')\n"
+                "parser.add_argument('-c')\n",
                 encoding="utf-8",
             )
             for name, text in files.items():
@@ -328,6 +329,12 @@ class DocumentedCommandsTest(unittest.TestCase):
         doc = ("Run `python scripts/tool.py --check=/tmp/x` then `python3 scripts/tool.py --json` "
                "and don't pass --bogus here.\n`python scripts/tool.py --help`\n")
         self.assertEqual([], self._run({"docs/a.md": doc}))
+
+    def test_short_flag_with_equals_is_not_split(self) -> None:
+        """`-k=Foo` is reported as an unknown token (declared limit); `-k Foo` passes."""
+        failures = self._run({"docs/a.md": "Run `python scripts/tool.py -c=Foo`.\n"})
+        self.assertEqual(1, len(failures), failures)
+        self.assertEqual([], self._run({"docs/a.md": "Run `python scripts/tool.py -c Foo`.\n"}))
 
     def _run_tracked(self, files: dict[str, str]):
         """The production path: corpus selection from `tracked`, not a caller-supplied file list."""
@@ -431,9 +438,10 @@ class DocumentedCommandsTest(unittest.TestCase):
             script.write_text("import unittest\nif __name__ == '__main__':\n    unittest.main()\n",
                               encoding="utf-8")
             options = checks._script_options(script, root) or set()
-            self.assertTrue({"-v", "--verbose", "-q", "--quiet", "-k", "--catch", "--buffer"} <= options, options)
-            self.assertFalse({"-s", "-p", "-t", "--start-directory", "--pattern"} & options,
-                             "discover-only flags are rejected by plain unittest.main()")
+            self.assertEqual({
+                "-v", "--verbose", "-q", "--quiet", "--locals", "--durations",
+                "-f", "--failfast", "-c", "--catch", "-b", "--buffer", "-k",
+            }, options, "the unittest main parser flags, and nothing else")
 
 
 class AdoptSectionTest(unittest.TestCase):
