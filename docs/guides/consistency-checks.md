@@ -207,10 +207,11 @@ exists, and every `-flag` token is declared by the script's argparse
 (`--flag=value` is read by its flag name; `-h`/`--help` are implicit and a bare
 `--` ends flag checking). The flags of a thin wrapper come from the local module
 it imports (`tests/check_consistency.py` → `tests/cc/main.py`, up to three
-levels); a script that calls `unittest.main()` accepts the unittest runner flags
-(the list `unittest.main --help` prints, long aliases included); a script with
-neither argparse nor `unittest.main()` has no known flags, so any flag it is
-documented with fails. A command inside backticks ends at the closing backtick,
+levels); a script that calls `unittest.main()` accepts the flags of the unittest
+main parser (`-v`, `--verbose`, `-q`, `--quiet`, `-k`, `--catch`, `--buffer`,
+`--failfast`, `--locals`, `--durations`; the discover-only `-s`, `-p`, `-t` are
+NOT accepted by plain `unittest.main()`); a script with neither argparse nor
+`unittest.main()` has no known flags, so any flag it is documented with fails. A command inside backticks ends at the closing backtick,
 and a trailing `\` continuation is dropped before parsing. The command corpus
 excludes the `.claude/skills/`, `reports/` and closed journal volumes: the skill
 files quote foreign paths as instruction material. It also checks the prose

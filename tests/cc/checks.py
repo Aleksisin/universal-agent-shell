@@ -768,12 +768,12 @@ COUNT_RANGE_RE = re.compile(r"\bnumbers?\s+1\s*[\u2013-]\s*(\d+)\b", re.IGNORECA
 
 
 IMPORT_DEPTH = 3
-#: Flags a script that calls `unittest.main()` accepts (its own argparse; read
-#: from `unittest.main(module=None, argv=["x", "--help"])`, discover included).
+#: Flags a script that calls plain `unittest.main()` accepts: the main parser
+#: of `unittest.main(module=None, argv=["x", "--help"])`. The discover-only
+#: options (-s/-p/-t) are NOT here: plain unittest.main() rejects them.
 UNITTEST_MAIN_OPTIONS = frozenset({
     "-v", "--verbose", "-q", "--quiet", "--locals", "--durations", "-f", "--failfast",
-    "-c", "--catch", "-b", "--buffer", "-k", "-s", "--start-directory", "-p", "--pattern",
-    "-t", "--top-level-directory",
+    "-c", "--catch", "-b", "--buffer", "-k",
 })
 
 
@@ -934,7 +934,7 @@ def check_documented_commands(report: Report, root: Path | None = None,
                             token = token.rstrip(".,;:")
                             if token == "--":
                                 break
-                            option = token.split("=", 1)[0] if token.startswith("--") else token
+                            option = token.split("=", 1)[0] if token.startswith("-") else token
                             if option.startswith("-") and option not in options and option not in ("-h", "--help"):
                                 report.fail("12", f"{name}:{number}: documented command passes an unknown flag {token!r} to {script}")
         # Count claims are read over the whole text: a claim may wrap between

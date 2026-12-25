@@ -381,9 +381,15 @@ class DocumentedCommandsTest(unittest.TestCase):
         self.assertEqual([], quiet)
 
     def test_partitive_with_any_quantifier_is_not_a_claim(self) -> None:
-        doc = ("Most of the twelve checks pass; either of the twelve checks; "
-               "neither of the twelve checks; several of the twelve checks.\n")
+        """Non-vacuous: the stale number inside the partitive would fire without the exclusion."""
+        doc = ("Most of the eleven checks pass; either of the eleven checks; "
+               "neither of the eleven checks; several of the eleven checks.\n")
         self.assertEqual([], self._run({"docs/a.md": doc}))
+        failures = self._run({"docs/a.md": "Some of the eleven checks pass.\n"})
+        self.assertEqual([], failures)
+        # and the same number as a total claim still fires
+        failures = self._run({"docs/a.md": "The twelve checks of the contour.\nThe eleven checks of the contour.\n"})
+        self.assertTrue(any("count claim" in item for item in failures), failures)
 
     def test_bare_double_dash_ends_flag_checking(self) -> None:
         self.assertEqual([], self._run({"docs/a.md": "Run `python scripts/tool.py -- --bogus-value`.\n"}))
@@ -425,7 +431,9 @@ class DocumentedCommandsTest(unittest.TestCase):
             script.write_text("import unittest\nif __name__ == '__main__':\n    unittest.main()\n",
                               encoding="utf-8")
             options = checks._script_options(script, root) or set()
-            self.assertTrue({"-v", "--verbose", "-q", "--quiet", "-k", "--catch"} <= options, options)
+            self.assertTrue({"-v", "--verbose", "-q", "--quiet", "-k", "--catch", "--buffer"} <= options, options)
+            self.assertFalse({"-s", "-p", "-t", "--start-directory", "--pattern"} & options,
+                             "discover-only flags are rejected by plain unittest.main()")
 
 
 class AdoptSectionTest(unittest.TestCase):
