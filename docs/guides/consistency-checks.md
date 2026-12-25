@@ -203,10 +203,11 @@ files.
 **What it checks.** That the commands a document tells a reader to run still
 work against the script they name: every python command naming a script under
 scripts/ or tests/ in tracked markdown parses with `shlex`, the named script
-exists, and every `-flag` token is declared by the script's argparse
-(`--flag=value` is read by its flag name; a short flag with `=` (`-k=Foo`) is not
-split — write `-k Foo`; `-h`/`--help` are implicit and a bare `--` ends flag
-checking). The flags of a thin wrapper come from the local module
+exists, and every `-flag` token is declared by the script's argparse in the
+form argparse accepts: `--name`, `--name=value` (rejected with `=` on a flag
+that takes no value, as argparse does), a short flag `-k` / `-k Foo` / `-kFoo`
+/ `-k=Foo` when it takes a value, a cluster of no-value short flags (`-fb`),
+`-h`/`--help` implicit, and a bare `--` ends flag checking. The flags of a thin wrapper come from the local module
 it imports (`tests/check_consistency.py` → `tests/cc/main.py`, up to three
 levels); a script that calls `unittest.main()` accepts the flags of the unittest
 main parser (`-v`, `--verbose`, `-q`, `--quiet`, `-k`, `-f`, `--failfast`, `-c`,
@@ -224,9 +225,10 @@ this contour, so the skill surface is kept in that corpus (only `reports/` and
 closed journal volumes are excluded). Limits: a `python -m <module>` invocation,
 an interpreter flag before the script, a bare script path without an interpreter
 word, a `./` prefix or another interpreter word than `python`/`python3`, only
-the first python command of a line, a script whose argparse is unparseable,
-flags of a parameter not written as a full command, and a JSON string (a quote
-inside a command makes `shlex` fail, which is reported as a parse failure).
+the first python command of a line, a script whose argparse is unparseable
+(its flags are not checked), flags of a parameter not written as a full
+command, and a JSON string (a quote inside a command makes `shlex` fail, which
+is reported as a parse failure).
 Count claims are `the N checks`, `(N checks)` and `the numbers 1–N`; prose such
 as "three checks: (a) …" is not a claim, and neither is a partitive ("each of
 the two checks", "most of the twelve checks"): a word of quantity before "of".

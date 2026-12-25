@@ -762,6 +762,8 @@ COUNT_QUANTIFIERS = frozenset({
     "each", "every", "one", "both", "some", "any", "all", "none", "most", "either",
     "neither", "other", "others", "several", "few", "many", "two", "three", "four",
     "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve",
+    "half", "part", "rest", "remainder", "majority", "minority", "share", "proportion",
+    "percentage", "third", "quarter", "pair", "couple", "dozen", "handful", "subset",
 })
 
 COUNT_RANGE_RE = re.compile(r"\bnumbers?\s+1\s*[\u2013-]\s*(\d+)\b", re.IGNORECASE)
@@ -774,6 +776,12 @@ IMPORT_DEPTH = 3
 UNITTEST_MAIN_OPTIONS = frozenset({
     "-v", "--verbose", "-q", "--quiet", "--locals", "--durations", "-f", "--failfast",
     "-c", "--catch", "-b", "--buffer", "-k",
+})
+#: The two runner flags that take a value (the rest are store_true).
+UNITTEST_MAIN_VALUE_OPTIONS = frozenset({"--durations", "-k"})
+#: argparse actions that accept no value: `--flag=1` on them exits 2.
+NO_VALUE_ACTIONS = frozenset({
+    "store_true", "store_false", "store_const", "append_const", "count", "version", "help",
 })
 
 
@@ -819,46 +827,114 @@ def _imported_local_modules(path: Path, root: Path) -> list[Path]:
     return found
 
 
-def _script_options(path: Path, root: Path | None = None, _depth: int = 0,
-                    _seen: set[Path] | None = None) -> set[str] | None:
-    """Argparse options a script accepts, or None when the file cannot be parsed.
+def _takes_value(node: ast.Call) -> bool:
+    """True when the argparse action accepts a value (store by default)."""
+    for keyword in node.keywords:
+        if keyword.arg == "action" and isinstance(keyword.value, ast.Constant):
+            if keyword.value.value in NO_VALUE_ACTIONS:
+                return False
+        if keyword.arg == "nargs" and isinstance(keyword.value, ast.Constant):
+            if keyword.value.value == 0:
+                return False
+    return True
+
+
+def _script_option_spec(path: Path, root: Path | None = None, _depth: int = 0,
+                        _seen: set[Path] | None = None) -> dict[str, bool] | None:
+    """Options a script accepts as {name: takes_value}, or None when unparseable.
 
     A thin wrapper carries no argparse call of its own: the parser lives in a
     module it imports (tests/check_consistency.py -> tests/cc/main.py), so
     imported local modules are read too. A script with no argparse anywhere
-    yields the empty set: every documented flag is then an unknown flag.
+    yields an empty dict: every documented flag is then an unknown flag.
     """
     root = root or ROOT
     seen = set() if _seen is None else _seen
     resolved = path.resolve()
     if resolved in seen or _depth > IMPORT_DEPTH:
-        return set()
+        return {}
     seen.add(resolved)
     try:
         tree = ast.parse(read_text(path))
     except (SyntaxError, ValueError):
         return None
-    options: set[str] = set()
+    spec: dict[str, bool] = {}
     runs_unittest_main = False
+    unittest_module_names = {"unittest"}
+    unittest_main_names: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                if alias.name == "unittest":
+                    unittest_module_names.add(alias.asname or "unittest")
+        elif isinstance(node, ast.ImportFrom) and node.module == "unittest":
+            for alias in node.names:
+                if alias.name == "main":
+                    unittest_main_names.add(alias.asname or "main")
     for node in ast.walk(tree):
         if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
                 and node.func.attr in ("add_argument", "add_parser")):
+            takes_value = _takes_value(node)
             for argument in node.args:
                 if isinstance(argument, ast.Constant) and isinstance(argument.value, str):
-                    options.add(argument.value)
-        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
-                and node.func.attr == "main" and isinstance(node.func.value, ast.Name)
-                and node.func.value.id == "unittest"):
-            runs_unittest_main = True
+                    spec[argument.value] = takes_value
+        if isinstance(node, ast.Call):
+            func = node.func
+            if (isinstance(func, ast.Attribute) and func.attr == "main"
+                    and isinstance(func.value, ast.Name) and func.value.id in unittest_module_names):
+                runs_unittest_main = True
+            elif isinstance(func, ast.Name) and func.id in unittest_main_names:
+                runs_unittest_main = True
     if runs_unittest_main:
-        options |= UNITTEST_MAIN_OPTIONS
-    if options:
-        return options
+        for name in UNITTEST_MAIN_OPTIONS:
+            spec.setdefault(name, name in UNITTEST_MAIN_VALUE_OPTIONS)
+    if spec:
+        return spec
     for module_path in _imported_local_modules(path, root):
-        nested = _script_options(module_path, root, _depth + 1, seen)
+        nested = _script_option_spec(module_path, root, _depth + 1, seen)
         if nested:
-            options |= nested
-    return options
+            for name, takes_value in nested.items():
+                spec.setdefault(name, takes_value)
+    return spec
+
+
+def _script_options(path: Path, root: Path | None = None) -> set[str] | None:
+    """Option names of a script (the set view of `_script_option_spec`)."""
+    spec = _script_option_spec(path, root)
+    return None if spec is None else set(spec)
+
+
+def unknown_flag(token: str, spec: dict[str, bool]) -> bool:
+    """True when argparse would reject this token as an unknown or misused flag.
+
+    Long flag: `--name` or `--name=value`; `=value` on a flag that takes no
+    value is rejected (argparse: "ignored explicit argument"). Short flag:
+    `-k`, `-k Foo`, `-kFoo`, `-k=Foo` for one that takes a value; a cluster of
+    no-value short flags (`-fb`); `-h` and `--help` are implicit.
+    """
+    if not token.startswith("-") or token == "-":
+        return False
+    if token.startswith("--"):
+        name, eq, _ = token.partition("=")
+        if name == "--help":
+            return False
+        if name not in spec:
+            return True
+        return bool(eq) and not spec[name]
+    if token in ("-h", "-"):
+        return False
+    if token in spec:
+        return False
+    if "=" in token:
+        name = token.split("=", 1)[0]
+        return not (name in spec and spec[name])
+    head = token[:2]
+    if head in spec and spec[head]:
+        return False
+    rest = token[1:]
+    if rest and all(f"-{char}" in spec and not spec[f"-{char}"] for char in rest):
+        return False
+    return True
 
 
 def split_corpus(tracked: list[str]) -> tuple[list[str], list[str]]:
@@ -920,8 +996,8 @@ def check_documented_commands(report: Report, root: Path | None = None,
                 if not script_path.is_file():
                     report.fail("12", f"{name}:{number}: documented command names a missing script: {script}")
                 else:
-                    options = _script_options(script_path, root)
-                    if options is not None:
+                    spec = _script_option_spec(script_path, root)
+                    if spec is not None:
                         cleaned = rest.replace("`", " ")
                         for char in "[]<>":
                             cleaned = cleaned.replace(char, " ")
@@ -934,8 +1010,7 @@ def check_documented_commands(report: Report, root: Path | None = None,
                             token = token.rstrip(".,;:")
                             if token == "--":
                                 break
-                            option = token.split("=", 1)[0] if token.startswith("--") else token
-                            if option.startswith("-") and option not in options and option not in ("-h", "--help"):
+                            if unknown_flag(token, spec):
                                 report.fail("12", f"{name}:{number}: documented command passes an unknown flag {token!r} to {script}")
         # Count claims are read over the whole text: a claim may wrap between
         # lines ("The twelve\nchecks" in the rulebook is one phrase).

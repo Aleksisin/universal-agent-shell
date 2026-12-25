@@ -278,7 +278,8 @@ class DocumentedCommandsTest(unittest.TestCase):
             (root / "scripts" / "tool.py").write_text(
                 "import argparse\nparser = argparse.ArgumentParser()\n"
                 "parser.add_argument('--check')\nparser.add_argument('--json', action='store_true')\n"
-                "parser.add_argument('-c')\n",
+                "parser.add_argument('-c')\nparser.add_argument('-f', action='store_true')\n"
+                "parser.add_argument('-b', action='store_true')\n",
                 encoding="utf-8",
             )
             for name, text in files.items():
@@ -330,11 +331,28 @@ class DocumentedCommandsTest(unittest.TestCase):
                "and don't pass --bogus here.\n`python scripts/tool.py --help`\n")
         self.assertEqual([], self._run({"docs/a.md": doc}))
 
-    def test_short_flag_with_equals_is_not_split(self) -> None:
-        """`-k=Foo` is reported as an unknown token (declared limit); `-k Foo` passes."""
-        failures = self._run({"docs/a.md": "Run `python scripts/tool.py -c=Foo`.\n"})
-        self.assertEqual(1, len(failures), failures)
-        self.assertEqual([], self._run({"docs/a.md": "Run `python scripts/tool.py -c Foo`.\n"}))
+    def test_flag_forms_follow_argparse(self) -> None:
+        """Short flags accept -c Foo, -cFoo and -c=Foo; a no-value flag rejects =value."""
+        for doc in ("Run `python scripts/tool.py -c Foo`.\n",
+                    "Run `python scripts/tool.py -cFoo`.\n",
+                    "Run `python scripts/tool.py -c=Foo`.\n",
+                    "Run `python scripts/tool.py --check=1`.\n",
+                    "Run `python scripts/tool.py -fb`.\n"):
+            self.assertEqual([], self._run({"docs/a.md": doc}), doc)
+        for doc in ("Run `python scripts/tool.py -f=X`.\n",
+                    "Run `python scripts/tool.py --json=1`.\n",
+                    "Run `python scripts/tool.py -fX`.\n"):
+            failures = self._run({"docs/a.md": doc})
+            self.assertEqual(1, len(failures), (doc, failures))
+
+    def test_unittest_runner_short_flag_with_value(self) -> None:
+        sys.path.insert(0, str(ROOT))
+        from tests.cc import checks  # noqa: E402
+        spec = {"-k": True, "-v": False, "-f": False}
+        self.assertFalse(checks.unknown_flag("-k=Foo", spec))
+        self.assertFalse(checks.unknown_flag("-kFoo", spec))
+        self.assertTrue(checks.unknown_flag("-f=X", spec))
+        self.assertFalse(checks.unknown_flag("-vf", spec))
 
     def _run_tracked(self, files: dict[str, str]):
         """The production path: corpus selection from `tracked`, not a caller-supplied file list."""
