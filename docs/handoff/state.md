@@ -45,9 +45,10 @@ _none_
   `docs/guides/consistency-checks.md` sections 13-15 carry their mechanics and
   limits. Three audit tools stand beside them: `scripts/validate_findings.py`,
   `scripts/journal_claims.py`, `scripts/route_eval.py` with the routing prompt
-  corpus. The lexical baseline of `scripts/route_eval.py` fails its own gate on
-  the paraphrased and held-out sets (wrong loads) — the corpus and gate are the
-  deliverable, the baseline is a floor.
+  corpus. The lexical baseline of `scripts/route_eval.py` admits a load only on
+  a clear winner (at least 3 shared tokens and 3 times the runner-up, a margin
+  set from the direct set): the gate passes (direct top-1 16/16, paraphrased
+  14/16, holdout 10/13 top-1 and 12/13 top-3, zero wrong loads).
 - Consistency check 12 (documented commands and check count) and the ledger
   `aged` state are in place (2026-12-25); the check catalog
   `docs/guides/consistency-checks.md` section 12 is the authority for its

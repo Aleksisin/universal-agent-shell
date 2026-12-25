@@ -290,8 +290,9 @@ trigger phrase or grew past the limit. The message names the skill and the key.
 `TEXT_EXTS` list in `tests/cc/base.py`: `.py`, `.md`, `.json`, `.yaml`, `.yml`,
 `.toml`, `.sh`, `.txt`, `.cfg`, `.ini`, `.js`, `.ts`, `.html`, `.css`, `.xml`,
 `.jsonl`, `.sql`, `.ps1`) names the home directory of a concrete user:
-`/Users/<name>/` or `C:/Users/<name>/` (either slash, either case, a doubled
-backslash counts). Names that are placeholders (`example`, `user`, `username`,
+`/Users/<name>/` or `C:/Users/<name>/` (for the `C:` form either slash, either
+case and a doubled backslash count). Names that are placeholders (`example`,
+`user`, `username`,
 `you`, `yourname`, `me`, `name`) pass. A file whose extension is not in that
 list (a ledger file, for example) is not read. `verify/red/` is a named
 exclusion: a recorded failing run quotes a real traceback verbatim, and editing

@@ -13,9 +13,11 @@ where `expected` is the list of skill ids that legitimately answer the query.
 gated on ranking, but a wrong load there breaches the run like anywhere else.
 
 A resolver ranks skills for a query; this pilot ships a lexical baseline over
-the skill ids and descriptions (word overlap, unique best = admitted load).
-Thresholds (borrowed from the routing-quality practice): direct top-1 >= 0.80,
-direct top-3 >= 0.88, and zero wrong loads in every set.
+the skill ids and descriptions (word overlap). A load is admitted only on a
+clear winner: the best score is at least 3 shared tokens and at least 3 times
+the runner-up (the margin is set from the direct set). Thresholds (borrowed
+from the routing-quality practice): direct top-1 >= 0.80, direct top-3 >= 0.88,
+and zero wrong loads in every set.
 
 Exit: 0 when the gate passes, 1 when it breaches, 2 when the corpus cannot
 be read.
@@ -60,15 +62,22 @@ def lexical_rank(query: str, skills: dict[str, set[str]]) -> list[tuple[str, int
     return [(skill, score) for score, skill in scored]
 
 
+#: A load is admitted only on a clear winner: at least this many shared tokens
+#: and at least this many times the runner-up score. Set from the direct set.
+ADMIT_MIN_SCORE = 3
+ADMIT_MIN_RATIO = 3
+
+
 def resolve(query: str, skills: dict[str, set[str]]) -> tuple[list[str], list[str]]:
-    """(candidateIds top-3, selectedIds): a load is admitted only on a unique best."""
+    """(candidateIds top-3, selectedIds): a load is admitted only on a clear winner."""
     ranked = lexical_rank(query, skills)
     candidates = [skill for skill, score in ranked[:3] if score > 0]
     selected: list[str] = []
-    if len(ranked) >= 2 and ranked[0][1] > 0 and ranked[0][1] > ranked[1][1]:
-        selected = [ranked[0][0]]
-    elif ranked and ranked[0][1] > 0 and len(ranked) == 1:
-        selected = [ranked[0][0]]
+    if ranked:
+        best = ranked[0][1]
+        runner_up = ranked[1][1] if len(ranked) > 1 else 0
+        if best >= ADMIT_MIN_SCORE and best >= ADMIT_MIN_RATIO * max(runner_up, 1):
+            selected = [ranked[0][0]]
     return candidates, selected
 
 

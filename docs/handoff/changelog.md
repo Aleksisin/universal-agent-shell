@@ -4,6 +4,39 @@ Append-only journal. New entries go on top, before the previous one. Closed
 volumes move to `docs/handoff/history/` by rotation; entries there are never
 edited. One entry per task, in the template of `rules.md`.
 
+## [2026-12-26] version 0.2.0, task 7c follow-up — routing gate margin, section 14 wording
+
+**Done**
+- `scripts/route_eval.py` — the lexical baseline admits a load only on a clear
+  winner: at least 3 shared tokens and at least 3 times the runner-up score
+  (the margin is set from the direct set). The gate now passes: direct 16/16
+  top-1 and top-3, paraphrased 14/16 top-1 and 16/16 top-3, holdout 10/13
+  top-1 and 12/13 top-3, zero wrong loads; `--holdout` exits 0.
+- `docs/handoff/state.md`, `docs/guides/verification-tools.md` — the baseline
+  paragraph updated to the measured result.
+- `docs/guides/consistency-checks.md` section 14 and `.claude/rules/contour.md`
+  item 14 — "either slash" now applies to the `C:` form only.
+- Cells: `test_admission_requires_a_clear_winner`,
+  `test_shipped_baseline_passes_the_gate_with_holdout`.
+
+**Deviations**
+- none
+
+**Not done from the task**
+- none
+
+**Affected invariants**
+- DOCS_GUIDES — described above.
+
+**Data schema**
+- not affected
+
+**Closed lists of the project**
+- unchanged in count: fifteen.
+
+**Ownership and state**
+- changed by this task — the files above and this entry.
+
 ## [2026-12-26] version 0.2.0, task 7c review round A3 — fixes
 
 **Done**

@@ -42,7 +42,9 @@ every short SHA the journal cites as `ancestor`, `not-ancestor` or `unknown`
 skill-trigger prompt corpus (`tests/fixtures/skill-routing/routing-prompts.json`,
 plus the held-out paraphrases with `--holdout`) with a lexical baseline
 resolver and gates direct top-1 >= 0.80, direct top-3 >= 0.88 and zero wrong
-loads in every set.
+loads in every set. The baseline admits a load only on a clear winner: at
+least 3 shared tokens and at least 3 times the runner-up score (the margin is
+set from the direct set).
 
 ## The consistency check
 

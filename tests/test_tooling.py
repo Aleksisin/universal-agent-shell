@@ -354,6 +354,29 @@ class RouteEvalTest(unittest.TestCase):
         self.assertEqual(16, result["sets"]["direct"]["top1"])
         self.assertNotIn("direct.top1Rate", {breach["metric"] for breach in result["breaches"]})
 
+    def test_admission_requires_a_clear_winner(self) -> None:
+        module = self._module()
+        skills = {
+            "alpha": {"tree", "working", "edits", "sessions", "other"},
+            "beta": {"tree"},
+            "gamma": {"other"},
+        }
+        candidates, selected = module.resolve("working tree edits sessions other", skills)
+        self.assertEqual("alpha", candidates[0])
+        self.assertEqual(["alpha"], selected)
+        skills["delta"] = {"tree", "working"}
+        _, selected = module.resolve("working tree edits sessions other", skills)
+        self.assertEqual([], selected, "5 against 2 is not a clear winner (needs 3 times the runner-up)")
+        _, selected = module.resolve("tree", skills)
+        self.assertEqual([], selected, "a tie is not a clear winner")
+
+    def test_shipped_baseline_passes_the_gate_with_holdout(self) -> None:
+        module = self._module()
+        result = module.evaluate(module.CORPUS, module.HOLDOUT, module.load_skills())
+        self.assertEqual("pass", result["status"])
+        self.assertEqual(0, sum(block["wrongLoads"] for block in result["sets"].values()))
+        self.assertIn("holdout", result["sets"])
+
 
 if __name__ == "__main__":
     unittest.main()
