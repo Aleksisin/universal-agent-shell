@@ -4,6 +4,36 @@ Append-only journal. New entries go on top, before the previous one. Closed
 volumes move to `docs/handoff/history/` by rotation; entries there are never
 edited. One entry per task, in the template of `rules.md`.
 
+## [2026-12-26] version 0.2.0, task 7c review round A3 — fixes
+
+**Done**
+- `.claude/rules/contour.md` item 14 carries the `TEXT_EXTS` qualifier (a file
+  outside the extension list is not read); item 15 already matched.
+- `docs/guides/consistency-checks.md` section 15: the broken sentence about
+  what the check covers is repaired and "How it fails" names only the failures
+  the check can report (a local module that is not there, a relative import
+  that does not resolve or leaves the directory).
+
+**Deviations**
+- Round A3 on bdc3c10 returned BLOCK on one point: contour item 14 still said
+  "no tracked text file" without the extension qualifier; B3 returned PASS.
+  Closed here.
+
+**Not done from the task**
+- none
+
+**Affected invariants**
+- DOCS_GUIDES — described above.
+
+**Data schema**
+- not affected
+
+**Closed lists of the project**
+- unchanged in count: fifteen.
+
+**Ownership and state**
+- changed by this task — the files above and this entry.
+
 ## [2026-12-26] version 0.2.0, task 7c review round A2/B2 — fixes
 
 **Done**

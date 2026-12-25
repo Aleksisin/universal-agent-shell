@@ -310,11 +310,11 @@ directory: the module file, the package directory, or — for `from X import nam
 on a package without `__init__.py` — the named submodule. A relative import
 must resolve inside the skill directory. Imports of the standard library or of
 a third party are not read; names imported from a package with `__init__.py`
-or from a module file are not checked beyond the module itself. This is the
-check covers the skill's own files, not the whole dependency graph: an import
-that names a module outside the skill directory (`risk_engine`, `tests`) is
-read as third party and left alone.
+or from a module file are not checked beyond the module itself. The check
+covers the skill's own files, not the whole dependency graph: an import that
+names a module outside the skill directory (`risk_engine`, `tests`) is read as
+third party and left alone.
 
-**How it fails.** A script imports a module that lives outside the skill
-directory, or names a sibling that is not there. The message names the script
-and the import.
+**How it fails.** A script names a local module that is not there, or a
+relative import that does not resolve inside the skill directory or leaves it.
+The message names the script and the import.
