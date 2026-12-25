@@ -46,12 +46,13 @@ code blocks are not excluded: a backticked path inside a fence is scanned too.
 
 An anchored token (`path:NNN` or `path:NNN-MMM`) is a reference too: the path
 must resolve as above and the line must exist in that file (`1 <= NNN <= line
-count`). A dotted token whose first segment names a tracked module of this tree
-(`risk_engine.governance_check`) is read as a `module.symbol` reference: the
-attribute must be defined in the module (function, class, assignment or an
-imported name), looked up in its AST — the check never imports the product.
-A token that is itself a module path (`risk_engine.governance_check` where the
-file exists) is not read as a symbol reference.
+count`). A dotted token whose segments but the last form a path in this tree
+(`tests.cc.checks.check_file_references`) is read as a `module.symbol`
+reference: the attribute must be defined in that module (function, class,
+assignment or an imported name), looked up in its AST — the check never
+imports the product. A token that is itself a module path
+(`risk_engine.governance_check`, where the file exists) is not read as a
+symbol reference.
 
 **How it fails.** You renamed or deleted a file and a document still names it,
 wrote a plausible path from memory, moved a line so an anchor points past the
@@ -277,19 +278,21 @@ extension (`license_source`, `risk`, `tier`, `source`, `upstream_commit`,
 joined before measuring. Limits from the specification: the skill name is
 kebab-case within 64 characters, the description is within 1024 characters and
 carries a trigger phrase (`use when`, `load when`, `use before`, …; a negated
-phrase does not count), compatibility is within 500 characters.
+phrase — `do not use when`, `never load for` — does not count), compatibility
+is within 500 characters.
 
 **How it fails.** You added a key nobody declared, or a description lost its
 trigger phrase or grew past the limit. The message names the skill and the key.
 
 ## 14. Personal absolute paths
 
-**What it checks.** That no tracked text file names the home directory of a
-concrete user: `/Users/<name>/` or `C:/Users/<name>/` (either slash). Names
-that are placeholders (`example`, `user`, `username`, `you`, `yourname`, `me`,
-`name`) pass. `verify/red/` is a named exclusion: a recorded failing run quotes
-a real traceback verbatim, and editing that evidence to hide a home path would
-falsify the proof.
+**What it checks.** That no tracked text file (a file with a text extension)
+names the home directory of a concrete user: `/Users/<name>/` or
+`C:/Users/<name>/` (either slash, either case, a doubled backslash counts).
+Names that are placeholders (`example`, `user`, `username`, `you`, `yourname`,
+`me`, `name`) pass. `verify/red/` is a named exclusion: a recorded failing run
+quotes a real traceback verbatim, and editing that evidence to hide a home path
+would falsify the proof.
 
 **How it fails.** A document, a fixture or a test quotes a path from the
 machine it was written on. The message names the file, the line and the path.
@@ -297,12 +300,15 @@ machine it was written on. The message names the file, the line and the path.
 ## 15. Skill bundle imports
 
 **What it checks.** That a skill directory is self-contained for its Python
-scripts: every import whose top-level name is a directory or file inside that
-skill directory (a local import, `from scripts.utils import parse_skill_md` in
-a skill that carries a `scripts/` directory) resolves inside the same skill
-directory, and a relative import stays inside it. Imports of the standard
-library or of a third party are not read. This is the closure a skill needs to
-survive being copied out of this tree on its own.
+scripts: every import whose top-level name is a directory or a `.py` file of
+that skill directory (a local import, `from scripts.utils import parse_skill_md`
+in a skill that carries a `scripts/` directory) resolves inside the same skill
+directory: the module file, the package directory, or — for `from X import name`
+on a package without `__init__.py` — the named submodule. A relative import
+must resolve inside the skill directory. Imports of the standard library or of
+a third party are not read; names imported from a package with `__init__.py`
+or from a module file are not checked beyond the module itself. This is the
+closure a skill needs to survive being copied out of this tree on its own.
 
 **How it fails.** A script imports a module that lives outside the skill
 directory, or names a sibling that is not there. The message names the script

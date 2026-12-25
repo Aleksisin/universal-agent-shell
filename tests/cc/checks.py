@@ -1175,7 +1175,8 @@ TRIGGER_RE = re.compile(
     r"\b(use|load|apply|run)\s+(this\s+)?(when|before|after|during|for|on|at|in)\b", re.IGNORECASE
 )
 TRIGGER_NEGATE_RE = re.compile(
-    r"\b(do not|don't|never)\s+(use|load)\s+(this\s+)?(when|before|after|during)\b", re.IGNORECASE
+    r"\b(do not|don't|never|avoid)\s+(use|load|apply|run)\s+(this\s+)?(when|before|after|during|for|on|at|in)\b",
+    re.IGNORECASE,
 )
 
 
@@ -1237,7 +1238,9 @@ def check_skill_frontmatter_spec(report: Report, root: Path | None = None) -> No
 
 # --- 14. Personal absolute paths ---------------------------------------------
 
-PERSONAL_PATH_RE = re.compile(r"(?:/Users/|C:[/\\]Users[/\\])([A-Za-z][A-Za-z0-9._-]*)")
+PERSONAL_PATH_RE = re.compile(
+    r"(?:/Users/|C:[/\\]{1,2}Users[/\\]{1,2})([A-Za-z][A-Za-z0-9._-]*)", re.IGNORECASE
+)
 PLACEHOLDER_USERNAMES = frozenset({"example", "user", "username", "you", "yourname", "me", "name"})
 #: Recorded failing runs quote a real traceback verbatim; editing that evidence
 #: to hide a home path would falsify the proof. Named exclusion, not a silence.
@@ -1269,12 +1272,17 @@ def check_skill_bundle_imports(report: Report, root: Path | None = None) -> None
     if not root.is_dir():
         return
     for directory in sorted(p for p in root.iterdir() if p.is_dir() and not p.name.startswith(".")):
-        local = {entry.name for entry in directory.iterdir()}
+        local = {
+            entry.stem if entry.suffix == ".py" else entry.name
+            for entry in directory.iterdir()
+        }
+        skill_root = directory.resolve()
         for path in sorted(directory.rglob("*.py")):
+            label = path.relative_to(ROOT).as_posix() if path.is_relative_to(ROOT) else path.name
             try:
                 tree = ast.parse(read_text(path))
             except SyntaxError as error:
-                report.fail("15", f"{path.relative_to(ROOT).as_posix() if path.is_relative_to(ROOT) else path.name}: does not parse: {error}")
+                report.fail("15", f"{label}: does not parse: {error}")
                 continue
             for node in ast.walk(tree):
                 if isinstance(node, ast.ImportFrom):
@@ -1283,23 +1291,45 @@ def check_skill_bundle_imports(report: Report, root: Path | None = None) -> None
                         for _ in range(node.level - 1):
                             base = base.parent
                         target = base.joinpath(*node.module.split(".")) if node.module else base
-                        if not (target.with_suffix(".py").is_file() or (target / "__init__.py").is_file()):
-                            report.fail("15", f"{path.relative_to(ROOT).as_posix() if path.is_relative_to(ROOT) else path.name}: relative import {node.module or '.'!r} does not resolve inside the skill bundle")
+                        inside = target.resolve().is_relative_to(skill_root)
+                        if not inside or not (
+                            target.with_suffix(".py").is_file()
+                            or target.is_dir()
+                            or (target / "__init__.py").is_file()
+                        ):
+                            report.fail("15", f"{label}: relative import {node.module or '.'!r} does not resolve inside the skill bundle")
                         continue
-                    top = (node.module or "").split(".")[0]
-                    if top not in local:
+                    if not node.module:
+                        continue
+                    parts = node.module.split(".")
+                    if parts[0] not in local:
                         continue  # stdlib or third party
-                    target = directory.joinpath(*node.module.split("."))
-                    if not (target.with_suffix(".py").is_file() or (target / "__init__.py").is_file()):
-                        report.fail("15", f"{path.relative_to(ROOT).as_posix() if path.is_relative_to(ROOT) else path.name}: local import {node.module!r} does not resolve inside the skill bundle")
+                    target = directory.joinpath(*parts)
+                    if target.with_suffix(".py").is_file():
+                        continue  # module file: the imported names are its attributes
+                    if not target.is_dir():
+                        report.fail("15", f"{label}: local import {node.module!r} does not resolve inside the skill bundle")
+                        continue
+                    if (target / "__init__.py").is_file():
+                        continue  # regular package: the names may be attributes of __init__
+                    missing = [
+                        alias.name for alias in node.names
+                        if not ((target / f"{alias.name}.py").is_file() or (target / alias.name).is_dir())
+                    ]
+                    if missing:
+                        report.fail("15", f"{label}: local import {node.module!r} does not resolve inside the skill bundle ({', '.join(missing)})")
                 elif isinstance(node, ast.Import):
                     for alias in node.names:
-                        top = alias.name.split(".")[0]
-                        if top not in local:
+                        parts = alias.name.split(".")
+                        if parts[0] not in local:
                             continue
-                        target = directory.joinpath(*alias.name.split("."))
-                        if not (target.with_suffix(".py").is_file() or (target / "__init__.py").is_file()):
-                            report.fail("15", f"{path.relative_to(ROOT).as_posix() if path.is_relative_to(ROOT) else path.name}: local import {alias.name!r} does not resolve inside the skill bundle")
+                        target = directory.joinpath(*parts)
+                        if not (
+                            target.with_suffix(".py").is_file()
+                            or target.is_dir()
+                            or (target / "__init__.py").is_file()
+                        ):
+                            report.fail("15", f"{label}: local import {alias.name!r} does not resolve inside the skill bundle")
 
 
 #: Ordered registry: (number, title, function). Numbering is the interface.

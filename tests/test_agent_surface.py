@@ -907,7 +907,7 @@ class ContourSpecChecksTest(unittest.TestCase):
             report = Report()
             checks.check_personal_paths(report, root=root, paths=["docs/a.md"])
             self.assertEqual([], report.failures.get("14", []))
-            (root / "docs" / "a.md").write_text("C:\\Users\\bob\\tool.py\n", encoding="utf-8")
+            (root / "docs" / "a.md").write_text("C:" + chr(92) + "Users" + chr(92) + "bob" + chr(92) + "tool.py\n", encoding="utf-8")
             report = Report()
             checks.check_personal_paths(report, root=root, paths=["docs/a.md"])
             self.assertEqual(1, len(report.failures.get("14", [])), report.failures)
@@ -919,7 +919,7 @@ class ContourSpecChecksTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "verify" / "red").mkdir(parents=True)
-            (root / "verify" / "red" / "x.txt").write_text("C:\\Users\\shogu\\tmp\\x.py\n", encoding="utf-8")
+            (root / "verify" / "red" / "x.txt").write_text("C:" + chr(92) + "Users" + chr(92) + "shogu" + chr(92) + "tmp" + chr(92) + "x.py\n", encoding="utf-8")
             report = Report()
             checks.check_personal_paths(report, root=root, paths=["verify/red/x.txt"])
             self.assertEqual([], report.failures.get("14", []))
@@ -943,6 +943,47 @@ class ContourSpecChecksTest(unittest.TestCase):
             checks.check_skill_bundle_imports(report, root=root)
             self.assertEqual(1, len(report.failures.get("15", [])), report.failures)
             self.assertIn("scripts.missing", report.failures["15"][0])
+
+    def test_negated_trigger_with_any_connector_does_not_count(self) -> None:
+        for phrase in ("Do not use on production.", "Never load for this tree.", "Avoid use when the tree is clean."):
+            failures = self._spec_failures({"demo": self._skill("demo", description=phrase)})
+            self.assertTrue(any("trigger phrase" in item for item in failures), (phrase, failures))
+
+    def test_lowercase_and_doubled_backslash_personal_paths_are_caught(self) -> None:
+        sys.path.insert(0, str(ROOT))
+        from tests.cc import checks  # noqa: E402
+        from tests.cc.base import Report  # noqa: E402
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "docs").mkdir()
+            for text in ("c:/" + "users/" + "alice" + "/x.md\n", "C:" + chr(92) + chr(92) + "Users" + chr(92) + chr(92) + "alice\n"):
+                (root / "docs" / "a.md").write_text(text, encoding="utf-8")
+                report = Report()
+                checks.check_personal_paths(report, root=root, paths=["docs/a.md"])
+                self.assertEqual(1, len(report.failures.get("14", [])), (text, report.failures))
+
+    def test_bundle_sibling_file_and_namespace_import(self) -> None:
+        sys.path.insert(0, str(ROOT))
+        from tests.cc import checks  # noqa: E402
+        from tests.cc.base import Report  # noqa: E402
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            skill = root / ".claude" / "skills" / "demo"
+            (skill / "scripts").mkdir(parents=True)
+            (skill / "scripts" / "utils.py").write_text("def helper():\n    return 1\n", encoding="utf-8")
+            (skill / "helper.py").write_text("x = 1\n", encoding="utf-8")
+            (skill / "run.py").write_text("from helper import x\nfrom scripts import utils\n", encoding="utf-8")
+            report = Report()
+            checks.check_skill_bundle_imports(report, root=root)
+            self.assertEqual([], report.failures.get("15", []), report.failures)
+            (skill / "run.py").write_text("from helper.missing import nothing\n", encoding="utf-8")
+            report = Report()
+            checks.check_skill_bundle_imports(report, root=root)
+            self.assertEqual(1, len(report.failures.get("15", [])), report.failures)
+            (skill / "scripts" / "inner.py").write_text("from ..outside import thing\n", encoding="utf-8")
+            report = Report()
+            checks.check_skill_bundle_imports(report, root=root)
+            self.assertTrue(any("relative import" in item for item in report.failures.get("15", [])), report.failures)
 
     def test_anchor_line_range(self) -> None:
         sys.path.insert(0, str(ROOT))

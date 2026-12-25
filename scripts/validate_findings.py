@@ -61,7 +61,11 @@ def _trace_problems(entry: object, root: Path) -> list[str]:
         if not match:
             return [f"trace entry is not file:line: {entry!r}"]
         file_part, line = match.group("file"), int(match.group("line"))
-    elif isinstance(entry, dict) and isinstance(entry.get("file"), str) and isinstance(entry.get("line"), int):
+    elif (
+        isinstance(entry, dict)
+        and isinstance(entry.get("file"), str)
+        and type(entry.get("line")) is int
+    ):
         file_part, line = entry["file"], entry["line"]
     else:
         return [f"trace entry is neither file:line nor {{file, line}}: {entry!r}"]
@@ -97,7 +101,9 @@ def validate(report: object, root: Path) -> list[str]:
             if value in (None, "", [], {}):
                 problems.append(f"{where} ({verdict}): missing {field}")
         fingerprint = finding.get("fingerprint")
-        if isinstance(fingerprint, str):
+        if fingerprint is not None and not isinstance(fingerprint, str):
+            problems.append(f"{where}: fingerprint must be a string")
+        elif isinstance(fingerprint, str):
             if not FINGERPRINT_RE.match(fingerprint):
                 problems.append(f"{where}: fingerprint {fingerprint!r} does not match the id pattern")
             elif fingerprint in seen:

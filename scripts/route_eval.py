@@ -128,10 +128,9 @@ def score(rows: list[dict]) -> dict:
 
 
 def evaluate(corpus: Path, holdout: Path | None, skills: dict[str, set[str]]) -> dict:
-    sets = SETS if holdout is None else SETS
-    data = read_corpus(corpus, sets, skills)
+    data = read_corpus(corpus, SETS, skills)
     rows: list[dict] = []
-    for name in sets:
+    for name in SETS:
         for prompt in data[name]:
             candidates, selected = resolve(prompt["query"], skills)
             rows.append({"set": name, "query": prompt["query"], "expected": prompt["expected"],

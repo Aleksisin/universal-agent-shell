@@ -4,6 +4,53 @@ Append-only journal. New entries go on top, before the previous one. Closed
 volumes move to `docs/handoff/history/` by rotation; entries there are never
 edited. One entry per task, in the template of `rules.md`.
 
+## [2026-12-26] version 0.2.0, task 7c review round — A/B findings closed
+
+**Done**
+- `tests/cc/checks.py` — check 15 rewritten: a `.py` file at the skill root now
+  counts as local (its stem joins the local names), a namespace package
+  (`from scripts import utils` without `__init__.py`) resolves, and a relative
+  import must stay inside the skill directory; check 13 negation covers the
+  same connectors as the trigger (`for`, `on`, `at`, `in`, `avoid use when`);
+  check 14 is case-insensitive and accepts a doubled backslash.
+- `docs/guides/consistency-checks.md` — the section 2 wording corrected (the
+  module path is every segment but the last; the example is a real symbol
+  reference), section 13 negation example, section 14 case/backslash and
+  text-extension note, section 15 rewritten to the measured rule.
+- `scripts/journal_claims.py` — a non-UTF8 journal exits 2 instead of raising;
+  `scripts/validate_findings.py` — a boolean `line` is refused, a non-string
+  fingerprint reported; `scripts/route_eval.py` — dead conditional removed.
+- `verify/ledger.tsv` — the `skill-manifest` row re-synced after the
+  INVENTORY.md hash update (hash 89b38848…, 3 of 3 rows hold).
+- Cells added: `test_negated_trigger_with_any_connector_does_not_count`,
+  `test_lowercase_and_doubled_backslash_personal_paths_are_caught`,
+  `test_bundle_sibling_file_and_namespace_import`.
+
+**Deviations**
+- Review round A/B on a5bc725 returned BLOCK: stale ledger row (synced before
+  the INVENTORY.md edit), check 15 false negative (sibling .py not local),
+  check 13 negation overclaim, check 14 case/backslash miss, section 2 wording
+  contradiction. All closed here. The earlier entry's phrase "undeclared keys
+  version, author, platforms, metadata" is corrected: `metadata` is a spec key;
+  the removed keys are `version`, `author`, `platforms` and the metadata block.
+  The triggered invariants were RULEBOOK_MARKER, SECRETS_GUARD,
+  CONSISTENCY_CLOSED_LISTS, DOCS_GUIDES (no AGENT_ROLES).
+
+**Not done from the task**
+- none
+
+**Affected invariants**
+- CONSISTENCY_CLOSED_LISTS, DOCS_GUIDES — described above.
+
+**Data schema**
+- not affected
+
+**Closed lists of the project**
+- unchanged in count: fifteen.
+
+**Ownership and state**
+- changed by this task — the files above and this entry.
+
 ## [2026-12-26] version 0.2.0, task 7c — checks 13-15, anchored references, three audit tools
 
 **Done**
