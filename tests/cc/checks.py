@@ -908,16 +908,20 @@ def unknown_flag(token: str, spec: dict[str, bool]) -> bool:
     """True when argparse would reject this token as an unknown or misused flag.
 
     Long flag: `--name` or `--name=value`; `=value` on a flag that takes no
-    value is rejected (argparse: "ignored explicit argument"). Short flag:
-    `-k`, `-k Foo`, `-kFoo`, `-k=Foo` for one that takes a value; a cluster of
-    no-value short flags (`-fb`); `-h` and `--help` are implicit.
+    value is rejected (argparse: "ignored explicit argument"); `--help=value`
+    is rejected. Short flag: one option, or a cluster walked character by
+    character; the first character that takes a value consumes the rest of the
+    token (`-kFoo`, `-k=Foo`) or the next token (`-k Foo`); a cluster of
+    no-value flags (`-fb`, `-bk X`) passes; `-h` prints help. A lone `-` is
+    not read (it is a positional for argparse). Limits: a value-taking flag
+    written last with no value is not caught.
     """
     if not token.startswith("-") or token == "-":
         return False
     if token.startswith("--"):
         name, eq, _ = token.partition("=")
         if name == "--help":
-            return False
+            return bool(eq)
         if name not in spec:
             return True
         return bool(eq) and not spec[name]
@@ -927,14 +931,18 @@ def unknown_flag(token: str, spec: dict[str, bool]) -> bool:
         return False
     if "=" in token:
         name = token.split("=", 1)[0]
-        return not (name in spec and spec[name])
-    head = token[:2]
-    if head in spec and spec[head]:
-        return False
+        if name in spec:
+            return not spec[name]
     rest = token[1:]
-    if rest and all(f"-{char}" in spec and not spec[f"-{char}"] for char in rest):
-        return False
-    return True
+    for char in rest:
+        name = f"-{char}"
+        if name == "-h":
+            return False
+        if name not in spec:
+            return True
+        if spec[name]:
+            return False
+    return False
 
 
 def split_corpus(tracked: list[str]) -> tuple[list[str], list[str]]:

@@ -348,11 +348,11 @@ class DocumentedCommandsTest(unittest.TestCase):
     def test_unittest_runner_short_flag_with_value(self) -> None:
         sys.path.insert(0, str(ROOT))
         from tests.cc import checks  # noqa: E402
-        spec = {"-k": True, "-v": False, "-f": False}
-        self.assertFalse(checks.unknown_flag("-k=Foo", spec))
-        self.assertFalse(checks.unknown_flag("-kFoo", spec))
-        self.assertTrue(checks.unknown_flag("-f=X", spec))
-        self.assertFalse(checks.unknown_flag("-vf", spec))
+        spec = {"-k": True, "-v": False, "-f": False, "-b": False}
+        for token in ("-k=Foo", "-kFoo", "-vf", "-bk", "-bk=X", "-kb=1", "-hx", "--help"):
+            self.assertFalse(checks.unknown_flag(token, spec), token)
+        for token in ("-f=X", "--verbose=1", "--help=1", "-fX", "-x", "--nope"):
+            self.assertTrue(checks.unknown_flag(token, spec), token)
 
     def _run_tracked(self, files: dict[str, str]):
         """The production path: corpus selection from `tracked`, not a caller-supplied file list."""
