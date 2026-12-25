@@ -39,6 +39,14 @@ _none_
   contract" section is the always-loaded condensed core; the full R1..R16 text
   and reasons are in `docs/guides/coding-standards.md`; the term is in
   `docs/guides/glossary.md`. Closed when the next window finds nothing to fix.
+- Consistency check 12 (documented commands and check count) and the ledger
+  `aged` state are in place (2026-12-25); the check catalog
+  `docs/guides/consistency-checks.md` section 12 is the authority for its
+  mechanics and limits. Open library items from the round-7 reviews, all
+  non-blocking: short `-kFoo` is a false positive (write `-k Foo`); a long
+  store_true flag with `=1` is accepted by the check while argparse exits 2;
+  the partitive quantifier list is closed (a partitive with an unlisted word such as "half of" still fires);
+  unittest.main detection is name-based.
 
 ## Next steps
 

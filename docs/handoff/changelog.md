@@ -4,6 +4,57 @@ Append-only journal. New entries go on top, before the previous one. Closed
 volumes move to `docs/handoff/history/` by rotation; entries there are never
 edited. One entry per task, in the template of `rules.md`.
 
+## [2026-12-25] version 0.2.0, task 7 — check 12 (documented commands and check count), install smoke, ledger aged state
+
+**Done**
+- `tests/cc/checks.py` — check 12: a python command naming a script under
+  scripts/ or tests/ in tracked markdown parses with shlex, the script exists,
+  every -flag is declared (argparse of the script, or of the local modules a
+  thin wrapper imports; unittest.main runner flags for test modules; -h/--help
+  implicit; `--` ends flag checking; `--flag=value` read by name), and the
+  count claim ("the N checks", "(N checks)", "the numbers 1-N", read over the
+  whole text so a wrapped claim counts; partitives by the quantifier word
+  before "of" are not claims) equals CHECKS. Corpus: count claims in every
+  tracked markdown except reports/ and closed journal volumes; commands outside
+  .claude/skills/ (skill files quote foreign paths).
+- `tests/test_agent_surface.py` — install smoke (a tree adopted by adopt_shell
+  passes its own consistency check), corpus-split, wrapper, count-claim,
+  unittest runner set and short-flag cells.
+- `scripts/verification_ledger.py` — aged state: a row synced longer ago than
+  MAX_AGE_DAYS (90) is "aged", not "holds"; missing or unreadable synced_at
+  keeps the other states.
+- `tests/cc/base.py` — templates/project-min left out of the adopted-tree
+  reference corpus (adoption skips the directory by design).
+- `.claude/skills/docs-consistency/SKILL.md`, `.claude/skills/release-check/SKILL.md`
+  — working list and run set say twelve checks, item 12 present.
+- `docs/guides/consistency-checks.md`, `docs/guides/verification-tools.md`,
+  `.claude/rules/contour.md` — section 12 mechanics and limits; ledger states.
+- `verify/ledger.tsv` — skill-manifest and agent-marker rows re-synced
+  (status: 3 of 3 hold).
+
+**Deviations**
+- The check went through seven review rounds (A..A7, B..B7) before both
+  reviewers passed; every block was a truthfulness defect of the catalog or a
+  flag-handling edge case, and each is closed and pinned by a cell.
+
+**Not done from the task**
+- none
+
+**Affected invariants**
+- DOCS_GUIDES, CONSISTENCY_CLOSED_LISTS, RULEBOOK_MARKER — described above;
+  CRITICAL review artifacts on 27e0d78 PASS (A7, B7), the gate allowed it.
+
+**Data schema**
+- not affected
+
+**Closed lists of the project**
+- the consistency-check list (CHECKS) unchanged in count: twelve.
+
+**Ownership and state**
+- changed by this task — the files above, `docs/handoff/state.md`,
+  `docs/handoff/changelog.md`.
+
+
 ## [2026-12-23] version 0.2.0, task 6 — the Working contract from the sixteen-rule prompt review
 
 **Done**
