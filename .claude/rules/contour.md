@@ -29,7 +29,7 @@ addresses; index, catalog, and failure codes are one set.
 9. Snapshot hygiene — only current state: no completed-task headings, no test-suite counts, a snapshot is not a log.
 10. Document reachability — guides in the documentation map, every ADR named outside itself.
 11. Skills manifest — `skills_index.json` and its `data/` mirror are fresh against the skill frontmatter, sorted by id, valid against the schema and byte-identical to each other.
-12. Documented commands and check count — a python command naming a script under scripts/ or tests/ in a tracked markdown document (skill files quote foreign paths and are outside the command corpus) parses, its flags exist in the script's argparse, and a "the N checks" claim matches `CHECKS`; the claim is read in the skill files too.
+12. Documented commands and check count — a python command naming a script under scripts/ or tests/ in a tracked markdown document (skill files quote foreign paths and are outside the command corpus) parses, its flags exist in the script's argparse or in the local module a wrapper imports, and a "the N checks" claim matches `CHECKS`; the claim is read in the skill files too (parenthesised form included).
 
 What the check does not cover: it does not execute the product, it does not
 prove a test green, it does not read databases.

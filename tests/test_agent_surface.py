@@ -329,6 +329,69 @@ class DocumentedCommandsTest(unittest.TestCase):
                "and don't pass --bogus here.\n`python scripts/tool.py --help`\n")
         self.assertEqual([], self._run({"docs/a.md": doc}))
 
+    def _run_tracked(self, files: dict[str, str]):
+        """The production path: corpus selection from `tracked`, not a caller-supplied file list."""
+        sys.path.insert(0, str(ROOT))
+        from tests.cc import checks  # noqa: E402
+        from tests.cc.base import Report  # noqa: E402
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "scripts").mkdir()
+            (root / "scripts" / "tool.py").write_text(
+                "import argparse\nparser = argparse.ArgumentParser()\n"
+                "parser.add_argument('--check')\n",
+                encoding="utf-8",
+            )
+            for name, text in files.items():
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
+                (root / name).write_text(text, encoding="utf-8")
+            report = Report()
+            checks.check_documented_commands(report, root=root, tracked=list(files))
+            return report.failures.get("12", [])
+
+    def test_tracked_path_selects_the_count_corpus_including_skills(self) -> None:
+        """Corpus split on the production path: a skill count claim is read, its commands are not.
+
+        Reverting COUNT_CLAIM_EXCLUDE to DOC_CORPUS_EXCLUDE makes this cell fail.
+        """
+        failures = self._run_tracked({
+            ".claude/skills/demo/SKILL.md": "## The eleven checks\nRun `python scripts/ghost.py`.\n",
+            "reports/old.md": "The ten checks ran then.\n",
+            "docs/handoff/history/v1.md": "The nine checks ran.\n",
+        })
+        self.assertEqual(1, len(failures), failures)
+        self.assertIn(".claude/skills/demo/SKILL.md", failures[0])
+        self.assertIn("count claim", failures[0])
+
+    def test_parenthesised_count_claim_fails(self) -> None:
+        failures = self._run({"docs/a.md": "`tests/` (eleven checks) and `cc/`.\n"})
+        self.assertTrue(any("count claim" in item for item in failures), failures)
+
+    def test_wrapper_script_flags_come_from_the_imported_module(self) -> None:
+        """A thin wrapper (`import ...; main()`) is checked against its module's argparse."""
+        sys.path.insert(0, str(ROOT))
+        from tests.cc import checks  # noqa: E402
+        from tests.cc.base import Report  # noqa: E402
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "tests" / "cc").mkdir(parents=True)
+            (root / "tests" / "wrapper.py").write_text(
+                "import sys\nfrom cc.main import main\nsys.exit(main())\n", encoding="utf-8")
+            (root / "tests" / "cc" / "main.py").write_text(
+                "import argparse\np = argparse.ArgumentParser()\n"
+                "p.add_argument('--json', action='store_true')\n", encoding="utf-8")
+            (root / "docs").mkdir()
+            (root / "docs" / "g.md").write_text(
+                "Run `python tests/wrapper.py --json`.\nRun `python tests/wrapper.py --bogus`.\n",
+                encoding="utf-8")
+            report = Report()
+            checks.check_documented_commands(report, root=root,
+                                             tracked=["docs/g.md"])
+            failures = report.failures.get("12", [])
+            self.assertEqual(1, len(failures), failures)
+            self.assertIn("--bogus", failures[0])
+            self.assertIn("--json", checks._script_options(root / "tests" / "wrapper.py", root) or set())
+
 
 class AdoptSectionTest(unittest.TestCase):
     script = ROOT / "scripts" / "adopt_shell.py"

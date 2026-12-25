@@ -752,19 +752,72 @@ COUNT_WORDS = {
     "seventeen": 17, "eighteen": 18, "nineteen": 19, "twenty": 20,
 }
 COUNT_CLAIM_RE = re.compile(
-    r"(?<!each )(?<!every )\bthe\s+(" + "|".join(COUNT_WORDS) + r"|\d+)\s+(?:consistency\s+|text\s+)?checks\b",
+    r"(?:(?<=\()|(?<!each )(?<!every )(?<!of )\bthe\s+)(" + "|".join(COUNT_WORDS) + r"|\d+)\s+(?:consistency\s+|text\s+)?checks\b",
     re.IGNORECASE,
 )
 COUNT_RANGE_RE = re.compile(r"\bnumbers?\s+1\s*[\u2013-]\s*(\d+)\b", re.IGNORECASE)
 
 
-def _script_options(path: Path) -> set[str] | None:
-    """Argparse options declared by a script, or None when it cannot be read.
+IMPORT_DEPTH = 3
 
-    A script with no argparse call in its own text (a thin wrapper whose
-    parser lives in an imported module) returns None: the flag set is then
-    unverifiable, not empty - an empty set would flag every documented flag.
+
+def _module_candidates(base: Path, module: str) -> Path | None:
+    target = base.joinpath(*module.split("."))
+    for candidate in (target.with_suffix(".py"), target / "__init__.py"):
+        if candidate.is_file():
+            return candidate
+    return None
+
+
+def _imported_local_modules(path: Path, root: Path) -> list[Path]:
+    """Local modules a script imports: a wrapper's parser lives in the module it imports."""
+    try:
+        tree = ast.parse(read_text(path))
+    except (SyntaxError, ValueError):
+        return []
+    bases = (path.parent, root, root / "tests", root / "scripts")
+    found: list[Path] = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                for base in bases:
+                    hit = _module_candidates(base, alias.name)
+                    if hit is not None:
+                        found.append(hit)
+                        break
+        elif isinstance(node, ast.ImportFrom):
+            if node.module is None:
+                continue
+            if node.level:
+                base = path.parent
+                for _ in range(node.level - 1):
+                    base = base.parent
+                node_bases = (base,)
+            else:
+                node_bases = bases
+            for base in node_bases:
+                hit = _module_candidates(base, node.module)
+                if hit is not None:
+                    found.append(hit)
+                    break
+    return found
+
+
+def _script_options(path: Path, root: Path | None = None, _depth: int = 0,
+                    _seen: set[Path] | None = None) -> set[str] | None:
+    """Argparse options a script accepts, or None when the file cannot be parsed.
+
+    A thin wrapper carries no argparse call of its own: the parser lives in a
+    module it imports (tests/check_consistency.py -> tests/cc/main.py), so
+    imported local modules are read too. A script with no argparse anywhere
+    yields the empty set: every documented flag is then an unknown flag.
     """
+    root = root or ROOT
+    seen = set() if _seen is None else _seen
+    resolved = path.resolve()
+    if resolved in seen or _depth > IMPORT_DEPTH:
+        return set()
+    seen.add(resolved)
     try:
         tree = ast.parse(read_text(path))
     except (SyntaxError, ValueError):
@@ -776,21 +829,43 @@ def _script_options(path: Path) -> set[str] | None:
             for argument in node.args:
                 if isinstance(argument, ast.Constant) and isinstance(argument.value, str):
                     options.add(argument.value)
-    return options or None
+    if options:
+        return options
+    for module_path in _imported_local_modules(path, root):
+        nested = _script_options(module_path, root, _depth + 1, seen)
+        if nested:
+            options |= nested
+    return options
+
+
+def split_corpus(tracked: list[str]) -> tuple[list[str], list[str]]:
+    """(count corpus, command corpus).
+
+    The skill files quote foreign paths as instruction material, so a command
+    there is outside the command corpus; the count claim IS a statement about
+    this contour, so the skill surface stays in the count corpus.
+    """
+    count = [p for p in tracked
+             if p.lower().endswith(".md") and not p.startswith(COUNT_CLAIM_EXCLUDE)]
+    commands = [p for p in count if not p.startswith(DOC_CORPUS_EXCLUDE)]
+    return count, commands
 
 
 def check_documented_commands(report: Report, root: Path | None = None,
-                              files: list[str] | None = None) -> None:
+                              files: list[str] | None = None,
+                              tracked: list[str] | None = None) -> None:
     """Commands in docs parse against their script's argparse; the count claim matches CHECKS."""
     root = root or ROOT
     if files is None:
-        tracked = tracked_files()
+        if tracked is None:
+            tracked = tracked_files()
         if tracked is None:
             tracked = [rel(path) for path in iter_repo_files()]
-        corpus = [p for p in tracked
-                  if p.lower().endswith(".md") and not p.startswith(COUNT_CLAIM_EXCLUDE)]
+        corpus, command_files = split_corpus(tracked)
     else:
         corpus = list(files)
+        command_files = [p for p in files if not p.startswith(DOC_CORPUS_EXCLUDE)]
+    command_set = set(command_files)
     expected = len(CHECKS)
     for name in corpus:
         path = root / name
@@ -798,19 +873,21 @@ def check_documented_commands(report: Report, root: Path | None = None,
             continue
         text = read_text(path)
         for number, line in enumerate(text.splitlines(), 1):
-            match = None if name.startswith(DOC_CORPUS_EXCLUDE) else DOC_CMD_RE.search(line)
+            match = DOC_CMD_RE.search(line) if name in command_set else None
             if match:
                 script, rest = match.group(1), match.group(2)
                 # A command written inside backticks ends at the closing backtick:
                 # the prose after it is not arguments (an apostrophe there would
                 # otherwise break shlex, and a second command on the same line
                 # would have its flags blamed on the first script).
-                rest = rest.split("`", 1)[0]
+                rest = rest.split("`", 1)[0].rstrip()
+                if rest.endswith("\\"):
+                    rest = rest[:-1]
                 script_path = root / script
                 if not script_path.is_file():
                     report.fail("12", f"{name}:{number}: documented command names a missing script: {script}")
                 else:
-                    options = _script_options(script_path)
+                    options = _script_options(script_path, root)
                     if options is not None:
                         cleaned = rest.replace("`", " ")
                         for char in "[]<>":
@@ -823,7 +900,7 @@ def check_documented_commands(report: Report, root: Path | None = None,
                         for token in tokens:
                             token = token.rstrip(".,;:")
                             option = token.split("=", 1)[0] if token.startswith("--") else token
-                            if option.startswith("-") and option not in options and option not in ("-h", "--help"):
+                            if option.startswith("-") and option not in options and option not in ("-h", "--help", "--"):
                                 report.fail("12", f"{name}:{number}: documented command passes an unknown flag {token!r} to {script}")
             for claim in COUNT_CLAIM_RE.finditer(line):
                 raw = claim.group(1).lower()

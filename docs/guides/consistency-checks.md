@@ -204,16 +204,22 @@ files.
 work against the script they name: every python command naming a script under
 scripts/ or tests/ in tracked markdown parses with `shlex`, the named script
 exists, and every `-flag` token is declared by the script's argparse
-(`--flag=value` is read by its flag name; `-h`/`--help` are implicit). The
-command corpus excludes the `.claude/skills/`, `reports/` and closed journal
-volumes: the skill files quote foreign paths as instruction material. It also
-checks the prose count claim: a phrase of the form "the N checks" or "the
-numbers 1–N" must equal the number of entries in `CHECKS`; the count claim IS
-a statement about this contour, so the skill surface is kept in that corpus
-(only `reports/` and closed journal volumes are excluded). Limits: a `python
--m <module>` invocation, interpreter flags before the script, a bare script
-path without an interpreter word, and a flag on a continuation line are not
-read by this check.
+(`--flag=value` is read by its flag name; `-h`/`--help` are implicit and a bare
+`--` is the separator). The flags of a thin wrapper come from the local module
+it imports (`tests/check_consistency.py` → `tests/cc/main.py`); a script with no
+argparse anywhere has no known flags, so any flag it is documented with fails.
+A command inside backticks ends at the closing backtick, and a trailing `\`
+continuation is dropped before parsing. The command corpus excludes the
+`.claude/skills/`, `reports/` and closed journal volumes: the skill files quote
+foreign paths as instruction material. It also checks the prose count claim: a
+phrase of the form "the N checks", "(N checks)" or "the numbers 1–N" must equal
+the number of entries in `CHECKS`; the count claim IS a statement about this
+contour, so the skill surface is kept in that corpus (only `reports/` and closed
+journal volumes are excluded). Limits: a `python -m <module>` invocation, an
+interpreter flag before the script, a bare script path without an interpreter
+word, flags of a parameter not written as a full command, and a JSON string;
+only `the N checks`, `(N checks)` and the range form are count claims — prose
+such as "three checks: (a) …" without the article or a parenthesis is not.
 
 **How it fails.** A documented flag was renamed or removed; a script moved or
 was renamed; a check was added or removed and a document still states the old
