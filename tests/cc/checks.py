@@ -752,18 +752,29 @@ COUNT_WORDS = {
     "seventeen": 17, "eighteen": 18, "nineteen": 19, "twenty": 20,
 }
 COUNT_CLAIM_RE = re.compile(
-    r"(?:(?<=\()|(?<!each )(?<!every )(?<!each of )(?<!one of )(?<!both of )(?<!some of )"
-    r"(?<!any of )(?<!all of )(?<!none of )\bthe\s+)(" + "|".join(COUNT_WORDS) + r"|\d+)\s+"
+    r"(?:(?<=\()|\bthe\s+)(" + "|".join(COUNT_WORDS) + r"|\d+)\s+"
     r"(?:consistency\s+|text\s+)?checks\b",
     re.IGNORECASE,
 )
+#: A partitive ("each of the two checks", "most of the twelve checks") is not
+#: a total count: the word before "of" decides.
+COUNT_QUANTIFIERS = frozenset({
+    "each", "every", "one", "both", "some", "any", "all", "none", "most", "either",
+    "neither", "other", "others", "several", "few", "many", "two", "three", "four",
+    "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve",
+})
+
 COUNT_RANGE_RE = re.compile(r"\bnumbers?\s+1\s*[\u2013-]\s*(\d+)\b", re.IGNORECASE)
 
 
 IMPORT_DEPTH = 3
-#: Flags a script that calls `unittest.main()` accepts (its own argparse).
-UNITTEST_MAIN_OPTIONS = frozenset({"-v", "-q", "--locals", "--durations", "-f", "-c", "-b", "-k",
-                                   "--catch", "--buffer", "--failfast"})
+#: Flags a script that calls `unittest.main()` accepts (its own argparse; read
+#: from `unittest.main(module=None, argv=["x", "--help"])`, discover included).
+UNITTEST_MAIN_OPTIONS = frozenset({
+    "-v", "--verbose", "-q", "--quiet", "--locals", "--durations", "-f", "--failfast",
+    "-c", "--catch", "-b", "--buffer", "-k", "-s", "--start-directory", "-p", "--pattern",
+    "-t", "--top-level-directory",
+})
 
 
 def _module_candidates(base: Path, module: str) -> Path | None:
@@ -863,6 +874,16 @@ def split_corpus(tracked: list[str]) -> tuple[list[str], list[str]]:
     return count, commands
 
 
+def _partitive(text: str, start: int) -> bool:
+    """True for a partitive phrase ("each of the two checks"): a share, not the count."""
+    prefix = text[:start].rstrip().lower()
+    if not prefix.endswith(" of"):
+        return False
+    before = prefix[:-3].rstrip()
+    word = re.split(r"[^\w]+", before)[-1] if before else ""
+    return word in COUNT_QUANTIFIERS
+
+
 def check_documented_commands(report: Report, root: Path | None = None,
                               files: list[str] | None = None,
                               tracked: list[str] | None = None) -> None:
@@ -916,14 +937,21 @@ def check_documented_commands(report: Report, root: Path | None = None,
                             option = token.split("=", 1)[0] if token.startswith("--") else token
                             if option.startswith("-") and option not in options and option not in ("-h", "--help"):
                                 report.fail("12", f"{name}:{number}: documented command passes an unknown flag {token!r} to {script}")
-            for claim in COUNT_CLAIM_RE.finditer(line):
-                raw = claim.group(1).lower()
-                claimed = COUNT_WORDS.get(raw) if raw in COUNT_WORDS else int(raw)
-                if claimed != expected:
-                    report.fail("12", f"{name}:{number}: count claim {claim.group(0)!r} does not match the {expected} checks of CHECKS")
-            for claim in COUNT_RANGE_RE.finditer(line):
-                if int(claim.group(1)) != expected:
-                    report.fail("12", f"{name}:{number}: range claim {claim.group(0)!r} does not end at the {expected} checks of CHECKS")
+        # Count claims are read over the whole text: a claim may wrap between
+        # lines ("The twelve\nchecks" in the rulebook is one phrase).
+        window = text
+        for claim in COUNT_CLAIM_RE.finditer(window):
+            if _partitive(window, claim.start()):
+                continue
+            raw = claim.group(1).lower()
+            claimed = COUNT_WORDS.get(raw) if raw in COUNT_WORDS else int(raw)
+            if claimed != expected:
+                line_no = window.count("\n", 0, claim.start()) + 1
+                report.fail("12", f"{name}:{line_no}: count claim {' '.join(claim.group(0).split())!r} does not match the {expected} checks of CHECKS")
+        for claim in COUNT_RANGE_RE.finditer(window):
+            if int(claim.group(1)) != expected:
+                line_no = window.count("\n", 0, claim.start()) + 1
+                report.fail("12", f"{name}:{line_no}: range claim {claim.group(0)!r} does not end at the {expected} checks of CHECKS")
 
 
 #: Ordered registry: (number, title, function). Numbering is the interface.

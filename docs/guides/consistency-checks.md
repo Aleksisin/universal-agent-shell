@@ -206,23 +206,27 @@ scripts/ or tests/ in tracked markdown parses with `shlex`, the named script
 exists, and every `-flag` token is declared by the script's argparse
 (`--flag=value` is read by its flag name; `-h`/`--help` are implicit and a bare
 `--` ends flag checking). The flags of a thin wrapper come from the local module
-it imports (`tests/check_consistency.py` → `tests/cc/main.py`); a script that
-calls `unittest.main()` accepts the unittest runner flags; a script with no
-argparse anywhere has no known flags, so any flag it is documented with fails.
-A command inside backticks ends at the closing backtick, and a trailing `\`
-continuation is dropped before parsing. The command corpus excludes the
-`.claude/skills/`, `reports/` and closed journal volumes: the skill files quote
-foreign paths as instruction material. It also checks the prose count claim: a
-phrase of the form "the N checks", "(N checks)" or "the numbers 1–N" must equal
-the number of entries in `CHECKS`; the count claim IS a statement about this
-contour, so the skill surface is kept in that corpus (only `reports/` and closed
-journal volumes are excluded). Limits: a `python -m <module>` invocation, an
-interpreter flag before the script, a bare script path without an interpreter
+it imports (`tests/check_consistency.py` → `tests/cc/main.py`, up to three
+levels); a script that calls `unittest.main()` accepts the unittest runner flags
+(the list `unittest.main --help` prints, long aliases included); a script with
+neither argparse nor `unittest.main()` has no known flags, so any flag it is
+documented with fails. A command inside backticks ends at the closing backtick,
+and a trailing `\` continuation is dropped before parsing. The command corpus
+excludes the `.claude/skills/`, `reports/` and closed journal volumes: the skill
+files quote foreign paths as instruction material. It also checks the prose
+count claim: a phrase of the form "the N checks", "(N checks)" or "the numbers
+1–N" must equal the number of entries in `CHECKS`, read over the whole text so
+a claim wrapped between lines still counts; the count claim IS a statement about
+this contour, so the skill surface is kept in that corpus (only `reports/` and
+closed journal volumes are excluded). Limits: a `python -m <module>` invocation,
+an interpreter flag before the script, a bare script path without an interpreter
 word, a `./` prefix or another interpreter word than `python`/`python3`, only
 the first python command of a line, a script whose argparse is unparseable,
-flags of a parameter not written as a full command, and a JSON string. Count
-claims are `the N checks`, `(N checks)` and `the numbers 1–N`; prose such as
-"three checks: (a) …" or a quantity phrase ("each of the two checks") is not.
+flags of a parameter not written as a full command, and a JSON string (a quote
+inside a command makes `shlex` fail, which is reported as a parse failure).
+Count claims are `the N checks`, `(N checks)` and `the numbers 1–N`; prose such
+as "three checks: (a) …" is not a claim, and neither is a partitive ("each of
+the two checks", "most of the twelve checks"): a word of quantity before "of".
 
 **How it fails.** A documented flag was renamed or removed; a script moved or
 was renamed; a check was added or removed and a document still states the old
