@@ -201,6 +201,8 @@ command, level, red_file, synced_at, note.
   tree), `unproven` (no usable red file), `unchecked` (no ledger row at all).
   `status [--max-age-days N]` runs no command. Only `sync <id> --note` moves
   the hash forward, and it refuses an empty note or a missing red file.
+  A missing or unreadable `synced_at` is not aged (the row's other states
+  still apply): the date must be parseable to age a proof.
 - `level`: `exhaustive`, `bounded`, `sampled` or `unit`, saying what the check
   really covers. `waive <path> --reason` records code with nothing to state;
   `gaps` lists code files with no row and no waiver.

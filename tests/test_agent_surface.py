@@ -281,6 +281,7 @@ class DocumentedCommandsTest(unittest.TestCase):
                 encoding="utf-8",
             )
             for name, text in files.items():
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
                 (root / name).write_text(text, encoding="utf-8")
             report = Report()
             checks.check_documented_commands(report, root=root, files=list(files))
@@ -310,6 +311,23 @@ class DocumentedCommandsTest(unittest.TestCase):
     def test_missing_script_fails(self) -> None:
         failures = self._run({"docs/a.md": "Run `python scripts/ghost.py`.\n"})
         self.assertTrue(any("missing script" in item for item in failures))
+
+    def test_skill_surface_count_claim_is_caught_and_commands_are_not(self) -> None:
+        """The stale count in a skill file is a finding; its quoted commands are not."""
+        failures = self._run({
+            ".claude/skills/demo/SKILL.md": "## The eleven checks, as a working list\nRun `python scripts/ghost.py`.\n",
+        })
+        self.assertEqual(1, len(failures), failures)
+        self.assertIn("count claim", failures[0])
+
+    def test_prose_number_without_article_is_not_a_count_claim(self) -> None:
+        failures = self._run({"docs/a.md": "After each portion, three checks: (a) one; (b) two; (c) three.\n"})
+        self.assertEqual([], failures)
+
+    def test_flag_with_value_and_help_pass_and_prose_after_the_backtick_is_not_read(self) -> None:
+        doc = ("Run `python scripts/tool.py --check=/tmp/x` then `python3 scripts/tool.py --json` "
+               "and don't pass --bogus here.\n`python scripts/tool.py --help`\n")
+        self.assertEqual([], self._run({"docs/a.md": doc}))
 
 
 class AdoptSectionTest(unittest.TestCase):

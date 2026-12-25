@@ -141,7 +141,8 @@ def state_of(row: dict, root: Path = ROOT, today: _dt.date | None = None,
         return "unproven"
     if hash_covers(root, covers) != row.get("covers_hash", ""):
         return "stale"
-    if age_days(row, today) is not None and age_days(row, today) > max_age_days:
+    age = age_days(row, today)
+    if age is not None and age > max_age_days:
         return "aged"
     return "holds"
 

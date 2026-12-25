@@ -24,7 +24,7 @@ check's rule - it carries the working order and the classes that bit.
    append-only).
 3. After the edit: `python tests/check_consistency.py`.
 
-## The eleven checks, as a working list
+## The twelve checks, as a working list
 
 1. Rulebook load marker
 2. File-name references
@@ -37,6 +37,7 @@ check's rule - it carries the working order and the classes that bit.
 9. Snapshot hygiene
 10. Document reachability
 11. Skills manifest
+12. Documented commands and check count
 
 A check exists to be able to redden. If a change cannot make a check red,
 the check proves nothing about it - say so in the report rather than
