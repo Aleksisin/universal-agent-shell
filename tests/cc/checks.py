@@ -752,7 +752,9 @@ COUNT_WORDS = {
     "seventeen": 17, "eighteen": 18, "nineteen": 19, "twenty": 20,
 }
 COUNT_CLAIM_RE = re.compile(
-    r"(?:(?<=\()|(?<!each )(?<!every )(?<!of )\bthe\s+)(" + "|".join(COUNT_WORDS) + r"|\d+)\s+(?:consistency\s+|text\s+)?checks\b",
+    r"(?:(?<=\()|(?<!each )(?<!every )(?<!each of )(?<!one of )(?<!both of )(?<!some of )"
+    r"(?<!any of )(?<!all of )(?<!none of )\bthe\s+)(" + "|".join(COUNT_WORDS) + r"|\d+)\s+"
+    r"(?:consistency\s+|text\s+)?checks\b",
     re.IGNORECASE,
 )
 COUNT_RANGE_RE = re.compile(r"\bnumbers?\s+1\s*[\u2013-]\s*(\d+)\b", re.IGNORECASE)
@@ -899,8 +901,10 @@ def check_documented_commands(report: Report, root: Path | None = None,
                             tokens = []
                         for token in tokens:
                             token = token.rstrip(".,;:")
+                            if token == "--":
+                                break
                             option = token.split("=", 1)[0] if token.startswith("--") else token
-                            if option.startswith("-") and option not in options and option not in ("-h", "--help", "--"):
+                            if option.startswith("-") and option not in options and option not in ("-h", "--help"):
                                 report.fail("12", f"{name}:{number}: documented command passes an unknown flag {token!r} to {script}")
             for claim in COUNT_CLAIM_RE.finditer(line):
                 raw = claim.group(1).lower()

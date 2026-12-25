@@ -367,6 +367,13 @@ class DocumentedCommandsTest(unittest.TestCase):
         failures = self._run({"docs/a.md": "`tests/` (eleven checks) and `cc/`.\n"})
         self.assertTrue(any("count claim" in item for item in failures), failures)
 
+    def test_count_claim_after_of_is_read_and_quantity_phrase_is_not(self) -> None:
+        """"The catalog of the eleven consistency checks" is a claim; "each of the two checks" is not."""
+        failures = self._run({"docs/a.md": "The catalog of the eleven consistency checks: what each one checks.\n"})
+        self.assertTrue(any("count claim" in item for item in failures), failures)
+        quiet = self._run({"docs/a.md": "One of the twelve checks reads each of the two checks; both of the twelve checks pass.\n"})
+        self.assertEqual([], quiet)
+
     def test_wrapper_script_flags_come_from_the_imported_module(self) -> None:
         """A thin wrapper (`import ...; main()`) is checked against its module's argparse."""
         sys.path.insert(0, str(ROOT))

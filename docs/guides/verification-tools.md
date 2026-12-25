@@ -243,7 +243,7 @@ false positive.
 - `verification_ledger.stale_files(row, root, snapshot)` names the covered
   files whose bytes changed (with a stored per-file snapshot) or every
   covered file when only the aggregate hash is known; `state_of` still
-  returns `holds` / `stale` / `unproven`.
+  returns `holds` / `stale` / `aged` / `unproven`.
 - `scripts/check_test_integrity.py` adds **TI05 early-return**: a test body
   that returns before any assertion is a vacuous pass (the `if (!up) return`
   class); it is flagged on added lines of test files only.

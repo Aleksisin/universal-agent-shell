@@ -217,9 +217,11 @@ the number of entries in `CHECKS`; the count claim IS a statement about this
 contour, so the skill surface is kept in that corpus (only `reports/` and closed
 journal volumes are excluded). Limits: a `python -m <module>` invocation, an
 interpreter flag before the script, a bare script path without an interpreter
-word, flags of a parameter not written as a full command, and a JSON string;
-only `the N checks`, `(N checks)` and the range form are count claims — prose
-such as "three checks: (a) …" without the article or a parenthesis is not.
+word, a `./` prefix or another interpreter word than `python`/`python3`, only
+the first python command of a line, a script whose argparse is unparseable,
+flags of a parameter not written as a full command, and a JSON string. Count
+claims are `the N checks`, `(N checks)` and `the numbers 1–N`; prose such as
+"three checks: (a) …" or a quantity phrase ("each of the two checks") is not.
 
 **How it fails.** A documented flag was renamed or removed; a script moved or
 was renamed; a check was added or removed and a document still states the old
