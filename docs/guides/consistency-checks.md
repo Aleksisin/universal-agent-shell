@@ -48,9 +48,9 @@ An anchored token (`path:NNN` or `path:NNN-MMM`) is a reference too: the path
 must resolve as above and the line must exist in that file (`1 <= NNN <= line
 count`). A dotted token whose segments but the last form a path in this tree
 (`tests.cc.checks.check_file_references`) is read as a `module.symbol`
-reference: the attribute must be defined in that module (function, class,
-assignment or an imported name), looked up in its AST — the check never
-imports the product. A token that is itself a module path
+reference: the module is a `.py` file or a package `__init__.py` in this tree,
+and the attribute must be defined in it (function, class, assignment or an
+imported name), looked up in its AST — the check never imports the product. A token that is itself a module path
 (`risk_engine.governance_check`, where the file exists) is not read as a
 symbol reference.
 
@@ -286,13 +286,16 @@ trigger phrase or grew past the limit. The message names the skill and the key.
 
 ## 14. Personal absolute paths
 
-**What it checks.** That no tracked text file (a file with a text extension)
-names the home directory of a concrete user: `/Users/<name>/` or
-`C:/Users/<name>/` (either slash, either case, a doubled backslash counts).
-Names that are placeholders (`example`, `user`, `username`, `you`, `yourname`,
-`me`, `name`) pass. `verify/red/` is a named exclusion: a recorded failing run
-quotes a real traceback verbatim, and editing that evidence to hide a home path
-would falsify the proof.
+**What it checks.** That no tracked file with a text extension (the
+`TEXT_EXTS` list in `tests/cc/base.py`: `.py`, `.md`, `.json`, `.yaml`, `.yml`,
+`.toml`, `.sh`, `.txt`, `.cfg`, `.ini`, `.js`, `.ts`, `.html`, `.css`, `.xml`,
+`.jsonl`, `.sql`, `.ps1`) names the home directory of a concrete user:
+`/Users/<name>/` or `C:/Users/<name>/` (either slash, either case, a doubled
+backslash counts). Names that are placeholders (`example`, `user`, `username`,
+`you`, `yourname`, `me`, `name`) pass. A file whose extension is not in that
+list (a ledger file, for example) is not read. `verify/red/` is a named
+exclusion: a recorded failing run quotes a real traceback verbatim, and editing
+that evidence to hide a home path would falsify the proof.
 
 **How it fails.** A document, a fixture or a test quotes a path from the
 machine it was written on. The message names the file, the line and the path.
@@ -308,7 +311,9 @@ on a package without `__init__.py` — the named submodule. A relative import
 must resolve inside the skill directory. Imports of the standard library or of
 a third party are not read; names imported from a package with `__init__.py`
 or from a module file are not checked beyond the module itself. This is the
-closure a skill needs to survive being copied out of this tree on its own.
+check covers the skill's own files, not the whole dependency graph: an import
+that names a module outside the skill directory (`risk_engine`, `tests`) is
+read as third party and left alone.
 
 **How it fails.** A script imports a module that lives outside the skill
 directory, or names a sibling that is not there. The message names the script

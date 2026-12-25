@@ -32,7 +32,7 @@ addresses; index, catalog, and failure codes are one set.
 12. Documented commands and check count — a python command naming a script under scripts/ or tests/ in a tracked markdown document (skill files quote foreign paths and are outside the command corpus) parses, its flags exist in the script's argparse or in the local module a wrapper imports (argparse's own flag forms), and a "the N checks" claim matches `CHECKS`; the claim is read in the skill files too (parenthesised form included).
 13. Skill frontmatter spec conformance — every key of a skill's frontmatter is either a key of the Agent Skills specification or a declared shell extension; the skill name is kebab-case within 64 characters; the description is within 1024 characters and carries a trigger phrase; compatibility is within 500 characters.
 14. Personal absolute paths — no tracked text file names a home directory of a concrete user (`/Users/<name>/`, `C:/Users/<name>/`); placeholder names and recorded failing runs are named exclusions.
-15. Skill bundle imports — every local import of a skill's Python scripts resolves inside that skill's directory, so a skill directory copied alone still runs.
+15. Skill bundle imports — every local import of a skill's Python scripts resolves inside that skill's directory: the module file, the package directory, or the named submodule of a namespace package; a relative import must stay inside the directory. An import naming a module outside the skill is read as third party and left alone.
 
 What the check does not cover: it does not execute the product, it does not
 prove a test green, it does not read databases.

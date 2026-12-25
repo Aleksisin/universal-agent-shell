@@ -4,6 +4,48 @@ Append-only journal. New entries go on top, before the previous one. Closed
 volumes move to `docs/handoff/history/` by rotation; entries there are never
 edited. One entry per task, in the template of `rules.md`.
 
+## [2026-12-26] version 0.2.0, task 7c review round A2/B2 — fixes
+
+**Done**
+- `tests/cc/checks.py` — check 15 relative branch checks the aliases of a
+  namespace package (`from . import missing` fails), the `inside` guard now has
+  its own cell (`from ... import thing` leaves the bundle), a star import
+  (`from scripts import *`) is not reported; the `_symbol_problem` docstring
+  matches the section 2 wording.
+- `docs/guides/consistency-checks.md` — section 14 names the text-extension
+  list and the files it does not read; section 15 ends with the measured limit
+  (an import of a module outside the skill is read as third party); section 2
+  says the module is a `.py` file or a package `__init__.py`; the changelog line
+  that cited a ledger hash as a short SHA was removed (it made
+  `scripts/journal_claims.py` report an unknown commit).
+- `.claude/rules/contour.md` item 15 says what the check does.
+- Cell `test_bundle_relative_import_must_resolve_and_stay_inside`.
+
+**Deviations**
+- Round A2/B2 on eb8b59e returned BLOCK: the new changelog line quoting a
+  ledger hash was read by `scripts/journal_claims.py` as a cited commit
+  (unknown, rc=1); the relative branch of check 15 lost true positives
+  (`from . import missing` passed); the `inside` guard was pinned by no cell;
+  section 14 said "text file" while the check reads `TEXT_EXTS` only; section
+  15 and contour item 15 overstated the closure. All closed here; the earlier
+  phrase "All closed here" is corrected: the closure claim in section 15 was
+  still overstated at eb8b59e.
+
+**Not done from the task**
+- none
+
+**Affected invariants**
+- CONSISTENCY_CLOSED_LISTS, DOCS_GUIDES — described above.
+
+**Data schema**
+- not affected
+
+**Closed lists of the project**
+- unchanged in count: fifteen.
+
+**Ownership and state**
+- changed by this task — the files above and this entry.
+
 ## [2026-12-26] version 0.2.0, task 7c review round — A/B findings closed
 
 **Done**
@@ -21,7 +63,7 @@ edited. One entry per task, in the template of `rules.md`.
   `scripts/validate_findings.py` — a boolean `line` is refused, a non-string
   fingerprint reported; `scripts/route_eval.py` — dead conditional removed.
 - `verify/ledger.tsv` — the `skill-manifest` row re-synced after the
-  INVENTORY.md hash update (hash 89b38848…, 3 of 3 rows hold).
+  INVENTORY.md hash update (3 of 3 rows hold).
 - Cells added: `test_negated_trigger_with_any_connector_does_not_count`,
   `test_lowercase_and_doubled_backslash_personal_paths_are_caught`,
   `test_bundle_sibling_file_and_namespace_import`.

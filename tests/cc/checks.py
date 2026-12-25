@@ -156,10 +156,11 @@ def _anchor_problem(token: str, index: set[str]) -> str | None:
 def _symbol_problem(token: str, index: set[str]) -> str | None:
     """Problem text for a `module.symbol` reference into this tree, or None.
 
-    Only tokens whose first segment names a tracked module of this tree are
-    read: `unittest.main` or `os.symlink` are foreign and left alone. The
-    attribute is looked up in the module's AST (def, class, assignment) so the
-    check stays textual and never imports the product.
+    Only tokens whose segments but the last form a `.py` module or a package
+    `__init__.py` in this tree are read: `unittest.main` or `os.symlink` are
+    foreign and left alone. The attribute is looked up in the module's AST
+    (def, class, assignment) so the check stays textual and never imports the
+    product.
     """
     parts = token.split(".")
     if len(parts) < 2 or not all(part.isidentifier() for part in parts):
@@ -1286,24 +1287,30 @@ def check_skill_bundle_imports(report: Report, root: Path | None = None) -> None
                 continue
             for node in ast.walk(tree):
                 if isinstance(node, ast.ImportFrom):
+                    names = [alias.name for alias in node.names if alias.name != "*"]
                     if node.level:
                         base = path.parent
                         for _ in range(node.level - 1):
                             base = base.parent
                         target = base.joinpath(*node.module.split(".")) if node.module else base
-                        inside = target.resolve().is_relative_to(skill_root)
-                        if not inside or not (
-                            target.with_suffix(".py").is_file()
-                            or target.is_dir()
-                            or (target / "__init__.py").is_file()
-                        ):
+                        if not target.resolve().is_relative_to(skill_root):
+                            report.fail("15", f"{label}: relative import {node.module or '.'!r} leaves the skill bundle")
+                            continue
+                        if target.with_suffix(".py").is_file() or (target / "__init__.py").is_file():
+                            continue
+                        if not target.is_dir():
                             report.fail("15", f"{label}: relative import {node.module or '.'!r} does not resolve inside the skill bundle")
-                        continue
-                    if not node.module:
+                            continue
+                        missing = [
+                            name for name in names
+                            if not ((target / f"{name}.py").is_file() or (target / name).is_dir())
+                        ]
+                        if missing:
+                            report.fail("15", f"{label}: relative import {node.module or '.'!r} does not resolve inside the skill bundle ({', '.join(missing)})")
                         continue
                     parts = node.module.split(".")
                     if parts[0] not in local:
-                        continue  # stdlib or third party
+                        continue  # stdlib, third party, or a module outside the skill
                     target = directory.joinpath(*parts)
                     if target.with_suffix(".py").is_file():
                         continue  # module file: the imported names are its attributes
@@ -1313,8 +1320,8 @@ def check_skill_bundle_imports(report: Report, root: Path | None = None) -> None
                     if (target / "__init__.py").is_file():
                         continue  # regular package: the names may be attributes of __init__
                     missing = [
-                        alias.name for alias in node.names
-                        if not ((target / f"{alias.name}.py").is_file() or (target / alias.name).is_dir())
+                        name for name in names
+                        if not ((target / f"{name}.py").is_file() or (target / name).is_dir())
                     ]
                     if missing:
                         report.fail("15", f"{label}: local import {node.module!r} does not resolve inside the skill bundle ({', '.join(missing)})")

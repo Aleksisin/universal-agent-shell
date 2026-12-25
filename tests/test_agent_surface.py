@@ -985,6 +985,29 @@ class ContourSpecChecksTest(unittest.TestCase):
             checks.check_skill_bundle_imports(report, root=root)
             self.assertTrue(any("relative import" in item for item in report.failures.get("15", [])), report.failures)
 
+    def test_bundle_relative_import_must_resolve_and_stay_inside(self) -> None:
+        sys.path.insert(0, str(ROOT))
+        from tests.cc import checks  # noqa: E402
+        from tests.cc.base import Report  # noqa: E402
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            skill = root / ".claude" / "skills" / "demo"
+            (skill / "scripts").mkdir(parents=True)
+            (skill / "scripts" / "utils.py").write_text("def helper():\n    return 1\n", encoding="utf-8")
+            (skill / "scripts" / "inner.py").write_text("from . import utils\nfrom scripts import *\n", encoding="utf-8")
+            report = Report()
+            checks.check_skill_bundle_imports(report, root=root)
+            self.assertEqual([], report.failures.get("15", []), report.failures)
+            (skill / "scripts" / "inner.py").write_text("from . import missing\n", encoding="utf-8")
+            report = Report()
+            checks.check_skill_bundle_imports(report, root=root)
+            self.assertEqual(1, len(report.failures.get("15", [])), report.failures)
+            # an escape to an existing directory above the skill is caught by the inside guard
+            (skill / "scripts" / "inner.py").write_text("from ... import thing\n", encoding="utf-8")
+            report = Report()
+            checks.check_skill_bundle_imports(report, root=root)
+            self.assertTrue(any("leaves the skill bundle" in item for item in report.failures.get("15", [])), report.failures)
+
     def test_anchor_line_range(self) -> None:
         sys.path.insert(0, str(ROOT))
         from tests.cc import checks  # noqa: E402
