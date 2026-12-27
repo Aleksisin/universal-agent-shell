@@ -164,9 +164,9 @@ wins: pull-request metadata when a number or URL is known (`gh pr view <n>
 merge-base HEAD @{u}`); otherwise ask the human which base to diff against.
 Never assume `main` or `dev`: a stacked change targets a feature branch, and a
 guessed base turns someone else's merged work into your findings. Then record
-`git diff <base>...HEAD` (three dots), `git diff --stat -w`, and `git
-rev-list --left-right --count <base>...HEAD`. A branch hundreds of commits
-behind its base is itself a finding - every other conclusion of the review is
+`git diff <base>...HEAD` (three dots), `git diff --stat -w <base>...HEAD`,
+and `git rev-list --left-right --count <base>...HEAD`. A branch hundreds of
+commits behind its base is itself a finding - every other conclusion of the review is
 then drawn against stale code. Name the files the review excludes (vendored,
 generated, binary) and the reason for each: the reader must see that they
 were considered.
@@ -175,6 +175,12 @@ were considered.
 exists in the diff; re-read that hunk before writing the line. Before the
 verdict, re-read each finding against its hunk: a comment that was true
 while writing it may name the wrong line after an edit or a rebase.
+
+**A conditional step names its checked predicate.** A checklist step that
+depends on an observable condition (an end-to-end harness exists, the change
+touches a migration, a public interface moved) reports "not applicable: <what
+was checked>" when the predicate is false - a silently skipped step reads as
+a passed one.
 
 ## A declared limit is not a finding
 
