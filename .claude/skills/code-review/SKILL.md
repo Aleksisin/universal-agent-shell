@@ -156,7 +156,10 @@ reason to block a merge.
 A finding is worth writing when it is concrete, introduced by this change,
 demonstrable from the code, and something the author would fix if they knew.
 Everything else is noise that costs the author's attention and your
-credibility.
+credibility. This is a bar for a finding, not a ban on a finding outside the
+diff: a defect that pre-existed in the trunk but is touched by this change,
+or exposed by it, is still a finding and says in the finding that it
+pre-existed.
 
 **Preflight before the first read.** Resolve the base in order, first success
 wins: pull-request metadata when a number or URL is known (`gh pr view <n>
@@ -175,12 +178,6 @@ were considered.
 exists in the diff; re-read that hunk before writing the line. Before the
 verdict, re-read each finding against its hunk: a comment that was true
 while writing it may name the wrong line after an edit or a rebase.
-
-**A conditional step names its checked predicate.** A checklist step that
-depends on an observable condition (an end-to-end harness exists, the change
-touches a migration, a public interface moved) reports "not applicable: <what
-was checked>" when the predicate is false - a silently skipped step reads as
-a passed one.
 
 ## A declared limit is not a finding
 
@@ -257,7 +254,10 @@ git commands is lost turns; exact commands are for verifying the state, and
 the context around the lines is read by reading files. Independent reads and
 searches are done in parallel, in a single message. A checklist axis that is
 inapplicable to the diff's composition is closed with "not applicable" and a
-reason, without comb-overs. The journal is never read in full - only the top
+reason, without comb-overs; the reason names the predicate it checked ("not
+applicable: <what was checked>" - no end-to-end harness, no migration in the
+diff, a public interface did not move) - a silently skipped step reads as a
+passed one. The journal is never read in full - only the top
 entries.
 
 A repeated run after fixes is a delta: the elimination of the named findings
