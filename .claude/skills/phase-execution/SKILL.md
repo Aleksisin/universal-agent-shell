@@ -168,6 +168,13 @@ two passes split into two small units return quickly on the same wave. One
 unit - one pass, or one narrow question; split a large mandate BEFORE
 dispatch, not after a failure. When a unit dies, re-dispatch it split.
 
+**Research fan-out.** A search across sources splits into 3-5
+non-overlapping sub-questions (2-3 on slow models); each unit gets a distinct
+angle, scope and an 8-12-step budget, and returns partial verified findings
+plus the remaining gaps when the budget ends. Cancel a stalled unit when the
+rest are done; run one follow-up pass only for a real gap, and a fresh
+verifier only for a high-stakes claim.
+
 ## Subagent team roles (the org chart)
 
 A role is a subagent with one mandate and one output file; the main session

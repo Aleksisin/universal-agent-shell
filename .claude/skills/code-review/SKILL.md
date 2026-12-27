@@ -147,9 +147,34 @@ axes separate:
 
 ## The wording rule
 
-Only "will break / may break / risk". "Could be improved", "cleaner", "more
-idiomatic" are not findings and are not uttered: style is not a reason to
-block a merge.
+Only "will break / may break / risk". "Could be improved", "cleaner",
+"more idiomatic" are not findings and are not uttered: style is not a
+reason to block a merge.
+
+## The finding bar and the review preflight
+
+A finding is worth writing when it is concrete, introduced by this change,
+demonstrable from the code, and something the author would fix if they knew.
+Everything else is noise that costs the author's attention and your
+credibility.
+
+**Preflight before the first read.** Resolve the base in order, first success
+wins: pull-request metadata when a number or URL is known (`gh pr view <n>
+--json baseRefName,headRefName`); the branch's upstream merge-base (`git
+merge-base HEAD @{u}`); otherwise ask the human which base to diff against.
+Never assume `main` or `dev`: a stacked change targets a feature branch, and a
+guessed base turns someone else's merged work into your findings. Then record
+`git diff <base>...HEAD` (three dots), `git diff --stat -w`, and `git
+rev-list --left-right --count <base>...HEAD`. A branch hundreds of commits
+behind its base is itself a finding - every other conclusion of the review is
+then drawn against stale code. Name the files the review excludes (vendored,
+generated, binary) and the reason for each: the reader must see that they
+were considered.
+
+**Position and reflect.** Every finding is anchored to a file and a line that
+exists in the diff; re-read that hunk before writing the line. Before the
+verdict, re-read each finding against its hunk: a comment that was true
+while writing it may name the wrong line after an edit or a rebase.
 
 ## A declared limit is not a finding
 

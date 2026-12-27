@@ -359,6 +359,25 @@ kill $VIEWER_PID 2>/dev/null
 
 ---
 
+### Confirmed-defect seed (review skills)
+
+A review skill is measured on a positive-only seed of CONFIRMED defects: each
+case pairs the change that introduced a defect with the later change that
+fixed it, and the category names the validation that would have exposed it
+(one test with a realistic input; an end-to-end run; production-shaped data or
+load; a contract mismatch). The grader gives the reviewer only the
+introducing change and the historical revisions - the fixing change, the
+category and the one-sentence expected finding stay withheld until the review
+is frozen, and the candidate skill is kept outside the historical checkout
+because old revisions may predate it. Pass only when the review names the
+expected finding with its concrete cause and consequence, attributed to the
+introducing change and grounded in a listed file: repeating a checklist rule
+or asking for more tests fails, and multiple findings may jointly satisfy a
+case. Grade cases separately even when they share a change; record the
+candidate's commit and the reviewer's model/settings.
+
+---
+
 ## Improving the skill
 
 This is the heart of the loop. You've run the test cases, the user has reviewed the results, and now you need to make the skill better based on their feedback.
