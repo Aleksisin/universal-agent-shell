@@ -285,7 +285,8 @@ not reproduced here); a block scalar (`>`, `|` with a chomping sign
 and/or an indent digit, also with a trailing comment) is outside the rule the
 same way and ENTIRELY: its indent and body are not parsed here (no
 TAB check inside the body; a TAB after the indicator, and text after the
-indicator other than a comment, are still refused). An
+indicator other than a comment, are still refused; a TAB-first body line
+still stops the skip and is refused by the common loop). An
 empty value (`description:` or `description: # c`) opens a nested block: its
 lines are not read as a plain-scalar continuation, and space-indented lines
 that reach the common loop are skipped without checks. A quoted
