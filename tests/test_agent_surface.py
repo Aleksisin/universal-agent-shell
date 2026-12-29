@@ -957,6 +957,23 @@ class ContourSpecChecksTest(unittest.TestCase):
         good = "---\nname: demo\ndescription: Use when\n...\nlicense: AGPL-3.0-only\n---\n"
         self.assertEqual([], self._spec_failures({"demo": good}))
 
+    def test_tab_shapes_of_round_six(self) -> None:
+        bad = {
+            "tab in the gap before a comment": "---\nname: demo\ndescription: Use when the tree\t # c\nlicense: AGPL-3.0-only\n---\n",
+            "tab after the closing quote": '---\nname: demo\ndescription: "Use when." \t# c\nlicense: AGPL-3.0-only\n---\n',
+            "tab before the value": "---\nname: demo\ndescription:\tUse when\nlicense: AGPL-3.0-only\n---\n",
+            "tab in a comment-line indent": "---\nname: demo\ndescription: Use when the tree\n\t# c\nlicense: AGPL-3.0-only\n---\n",
+            "tab in a block scalar indent": "---\nname: demo\ndescription: >\n\ttail\nlicense: AGPL-3.0-only\n---\n",
+        }
+        for label, text in bad.items():
+            self.assertTrue(self._spec_failures({"demo": text}), label)
+        good = {
+            "tab in the comment text": "---\nname: demo\ndescription: Use when the tree # note\ttab\nlicense: AGPL-3.0-only\n---\n",
+            "tab in a quoted continuation": '---\nname: demo\ndescription: "Use when the tree\n\tis dirty."\nlicense: AGPL-3.0-only\n---\n',
+        }
+        for label, text in good.items():
+            self.assertEqual([], self._spec_failures({"demo": text}), label)
+
     def test_declared_skill_total_is_compared_with_the_tree(self) -> None:
         sys.path.insert(0, str(ROOT))
         from tests.cc import checks  # noqa: E402
