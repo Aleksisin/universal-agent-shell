@@ -621,3 +621,19 @@ skill directory.
 **Size**: a `SKILL.md` of 20 000 bytes or more is reported as a warning
 (some harnesses truncate a skill at compaction); move rarely-needed detail
 into `references/`. Warnings are counted against `tests/validation-budget.json`.
+### Skill craft: evaluate the trace, record a rule with its weight (2026-12-29)
+
+- **Grade the trace, not only the answer**: an evaluation run can assert on
+  what the run did — which skill was announced, which `references/` files it
+  read, whether the answer matches the required pattern — with one
+  deterministic check per case (`judge` over the transcript and a regex on the
+  reply). A run that prints the trace and leaves the verdict to the reader
+  cannot be compared across runs; the judge stays deterministic and prints
+  pass/fail per case. Do not copy the root rulebook into the working copy of a
+  case: it hides what the skill itself carries.
+- **A rule recorded from a correction carries its weight**: when an operator
+  correction becomes a rule in a skill, write the rule, its weight (`severe` —
+  the work cannot ship with it; `mild` — worth fixing), where it came from (the
+  correction, the source), and the date. A skill never writes such a rule into
+  its own text on its own: it proposes the rule with what the proposal rests
+  on and waits for the operator's explicit yes.

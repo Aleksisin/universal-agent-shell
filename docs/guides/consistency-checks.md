@@ -97,7 +97,8 @@ with the reason in the journal. Do not add an exception field.
 **What it checks.** That `.claude/skills/` and the closed list agree: the set
 of skill directories equals `SKILL_RESPONSIBILITY` in `tests/cc/base.py`, and
 every skill has a `SKILL.md` whose frontmatter `name` equals the directory name
-and whose `description`, `license`, and `compatibility` are non-empty. The
+and whose `description`, `license`, and `compatibility` are non-empty. The declared total (`Total: N skills.` in `.claude/skills/INVENTORY.md`)
+must equal the number of skill directories. The
 canonical directory is `.claude/skills/`; a junction elsewhere is not a second
 source.
 
@@ -267,7 +268,12 @@ is a placeholder.
 
 ## 13. Skill frontmatter spec conformance
 
-**What it checks.** That every top-level key of a skill's frontmatter is
+**What it checks.** That the frontmatter is what a strict YAML loader reads:
+a plain (unquoted) scalar must not hold `': '` (it would open a nested
+mapping), a quoted scalar must close on its line with nothing after the
+closing quote (an unescaped apostrophe closes a single-quoted scalar early).
+A quoted description may span lines. Then, that every top-level key of a
+skill's frontmatter is
 either a key of the Agent Skills specification (`name`, `description`,
 `license`, `compatibility`, `metadata`, `allowed-tools`) or a declared shell
 extension (`license_source`, `risk`, `tier`, `source`, `upstream_commit`,

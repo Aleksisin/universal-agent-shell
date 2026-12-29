@@ -891,6 +891,24 @@ class ContourSpecChecksTest(unittest.TestCase):
         extra = "compatibility: " + ("x" * 500) + "\n"
         self.assertEqual([], self._spec_failures({"demo": self._skill("demo", extra)}))
 
+    def test_declared_skill_total_is_compared_with_the_tree(self) -> None:
+        sys.path.insert(0, str(ROOT))
+        from tests.cc import checks  # noqa: E402
+        good = "Total: 2 skills.\n"
+        self.assertIsNone(checks._inventory_total_problem(good, 2))
+        self.assertIn("declares 2", checks._inventory_total_problem(good, 3) or "")
+        self.assertIn("no 'Total", checks._inventory_total_problem("# none\n", 2) or "")
+
+    def test_unquoted_colon_in_scalar_fails_and_quoting_passes(self) -> None:
+        failures = self._spec_failures({"demo": self._skill("demo", description="Use when the pipeline runs: digest import.")})
+        self.assertTrue(any("': '" in item for item in failures), failures)
+        quoted = self._skill("demo", description='"Use when the pipeline runs: digest import."')
+        self.assertEqual([], self._spec_failures({"demo": quoted}))
+        failures = self._spec_failures({"demo": self._skill("demo", description="'Use when it's dirty.'")})
+        self.assertTrue(any("single quote" in item for item in failures), failures)
+        good_single = self._skill("demo", description="'Use when it is dirty.'")
+        self.assertEqual([], self._spec_failures({"demo": good_single}))
+
     def test_personal_path_fails_and_placeholder_passes(self) -> None:
         sys.path.insert(0, str(ROOT))
         from tests.cc import checks  # noqa: E402

@@ -432,6 +432,16 @@ def skill_warning_breakdown(root: Path, present: set[str]) -> dict[str, int]:
     return counts
 
 
+def _inventory_total_problem(text: str, present: int) -> str | None:
+    """Compare the declared skill total with the number of skill directories."""
+    match = re.search(r"^Total:\s+(\d+)\s+skills\.\s*$", text, re.MULTILINE)
+    if match is None:
+        return "INVENTORY.md declares no 'Total: N skills.' line"
+    if int(match.group(1)) != present:
+        return f"INVENTORY.md declares {match.group(1)} skills, the tree holds {present}"
+    return None
+
+
 def check_skills(report: Report) -> None:
     root = ROOT / ".claude" / "skills"
     present = set()
@@ -440,6 +450,11 @@ def check_skills(report: Report) -> None:
             entry.name for entry in root.iterdir()
             if entry.is_dir() and not entry.name.startswith(".")
         }
+    inventory = root / "INVENTORY.md"
+    if inventory.is_file():
+        problem = _inventory_total_problem(read_text(inventory), len(present))
+        if problem:
+            report.fail("5", problem)
     declared = set(SKILL_RESPONSIBILITY)
     for name in sorted(present - declared):
         report.fail("5", f"skill directory {name!r} is not declared in SKILL_RESPONSIBILITY (tests/cc/base.py)")
@@ -1209,6 +1224,83 @@ def _frontmatter_scalars(text: str) -> dict[str, str] | None:
     return fields
 
 
+
+def _closing_quote_index(text: str, quote: str) -> int:
+    """Index of the closing quote of a scalar (first char is the opening one); -1 if unclosed."""
+    index = 1
+    while index < len(text):
+        ch = text[index]
+        if quote == '"':
+            if ch == "\\":
+                index += 2
+                continue
+            if ch == '"':
+                return index
+        else:
+            if ch == "'":
+                if index + 1 < len(text) and text[index + 1] == "'":
+                    index += 2
+                    continue
+                return index
+        index += 1
+    return -1
+
+
+def _yaml_scalar_problem(value: str) -> str | None:
+    """A frontmatter scalar a strict YAML loader rejects.
+
+    Measured 2026-12-29: a plain (unquoted) description holding ': ' reads as a
+    nested mapping ("mapping values are not allowed here"); our reader joins it
+    and skips it. A quoted scalar that closes early (an unescaped apostrophe)
+    reads the same way. A quoted scalar may span lines; the caller joins it.
+    """
+    stripped = value.strip()
+    if stripped == "" or stripped in (">", "|", ">-", "|-", ">+", "|+"):
+        return None
+    if stripped[0] in ("'", '"'):
+        quote = stripped[0]
+        closing = _closing_quote_index(stripped, quote)
+        if closing < 0:
+            return "unterminated quoted scalar"
+        if closing != len(stripped) - 1:
+            if quote == '"':
+                return "text after the closing double quote"
+            return "text after the closing single quote (an unescaped apostrophe?)"
+        return None
+    if ": " in stripped or stripped.endswith(":"):
+        return "a plain scalar holds ': ' — a strict YAML loader reads a mapping"
+    return None
+
+
+def _skill_frontmatter_problems(text: str) -> list[str]:
+    """Problems of the top-level frontmatter scalars of one SKILL.md.
+
+    A quoted scalar not closed on its own line is joined with the following
+    lines (a multi-line quoted scalar is valid YAML).
+    """
+    match = re.match(r"^---\s*\n(.*?)\n---\s*(?:\n|$)", text, re.DOTALL)
+    if not match:
+        return []
+    lines = match.group(1).splitlines()
+    problems = []
+    index = 0
+    while index < len(lines):
+        line = lines[index]
+        index += 1
+        if not line.strip() or line[:1].isspace() or line.lstrip().startswith("#") or ":" not in line:
+            continue
+        key, _, value = line.partition(":")
+        stripped = value.strip()
+        if stripped[:1] in ("'", '"'):
+            while _closing_quote_index(stripped, stripped[0]) < 0 and index < len(lines):
+                stripped = stripped + " " + lines[index].strip()
+                index += 1
+        problem = _yaml_scalar_problem(stripped)
+        if problem:
+            problems.append(f"frontmatter {key.strip()!r}: {problem}")
+    return problems
+
+
 def check_skill_frontmatter_spec(report: Report, root: Path | None = None) -> None:
     root = (root or ROOT) / ".claude" / "skills"
     if not root.is_dir():
@@ -1218,9 +1310,12 @@ def check_skill_frontmatter_spec(report: Report, root: Path | None = None) -> No
         skill_md = directory / "SKILL.md"
         if not skill_md.exists():
             continue  # check 5 reports the missing file
-        fields = _frontmatter_scalars(read_text(skill_md))
+        skill_text = read_text(skill_md)
+        fields = _frontmatter_scalars(skill_text)
         if fields is None:
             continue  # check 5 reports the missing frontmatter
+        for problem in _skill_frontmatter_problems(skill_text):
+            report.fail("13", f"skill {directory.name!r}: {problem}")
         for key in fields:
             if key not in allowed:
                 report.fail("13", f"skill {directory.name!r}: frontmatter key {key!r} is neither a spec key nor a declared shell extension")
