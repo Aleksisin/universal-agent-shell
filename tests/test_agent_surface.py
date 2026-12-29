@@ -1025,6 +1025,20 @@ class ContourSpecChecksTest(unittest.TestCase):
         for label, text in good.items():
             self.assertEqual([], self._spec_failures({"demo": text}), label)
 
+    def test_round_ten_shapes(self) -> None:
+        bad = {
+            "flow continuation space then tab": "---\nname: demo\ndescription: Use when\nmetadata: {a: b,\n  \tc: d}\nlicense: AGPL-3.0-only\n---\n",
+            "dots with tab comment": "---\nname: demo\ndescription: Use when\n...\t# c\nlicense: AGPL-3.0-only\n---\n",
+        }
+        for label, text in bad.items():
+            self.assertTrue(self._spec_failures({"demo": text}), label)
+        good = {
+            "block digit indent short tab": "---\nname: demo\ndescription: |2\n    Use when\n  \ttext\nlicense: AGPL-3.0-only\n---\n",
+            "dots with comment": "---\nname: demo\ndescription: Use when\n... # c\nlicense: AGPL-3.0-only\n---\n",
+        }
+        for label, text in good.items():
+            self.assertEqual([], self._spec_failures({"demo": text}), label)
+
     def test_declared_skill_total_is_compared_with_the_tree(self) -> None:
         sys.path.insert(0, str(ROOT))
         from tests.cc import checks  # noqa: E402

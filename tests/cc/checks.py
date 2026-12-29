@@ -1285,6 +1285,12 @@ def _lead_ws(text: str) -> str:
 _BLOCK_INDICATOR_RE = re.compile(r"^[>|](?:[+-][1-9]|[1-9][+-]?|[+-])?$")
 
 
+def _block_indent_digit(indicator: str) -> int | None:
+    """The indent digit of a block-scalar indicator ('|2' -> 2), when named."""
+    match = re.search(r"[1-9]", indicator)
+    return int(match.group(0)) if match else None
+
+
 def _split_key_value(line: str) -> tuple[str, bool, str, str] | None:
     """Split a top-level line into key, quoted flag, gap and tail.
 
@@ -1325,7 +1331,8 @@ def _skill_frontmatter_problems(text: str) -> list[str]:
     indentation of a comment line or of a plain-scalar continuation line, in a
     TAB-only line, after a block-scalar indicator and in the indent of a
     block-scalar body line (a TAB at the line start, or after a space indent
-    shorter than the block indent). A flow collection and a block scalar are
+    shorter than the block indent — named by the indicator digit or set by the
+    first content line). A flow collection and a block scalar are
     outside the rule: their body is not parsed, but a TAB in a line indent, a
     TAB-only line and a TAB before a comment are still checked there. An empty
     value ('description:' or 'description: # c') opens a nested block: its
@@ -1353,11 +1360,17 @@ def _skill_frontmatter_problems(text: str) -> list[str]:
             continue
         split = _split_key_value(line)
         if split is None:
-            if ":" not in line and line.strip() != "...":
-                problems.append(
-                    f"frontmatter: a top-level line without a colon {line.strip()!r} — "
-                    "a strict YAML loader does not read it as a key"
-                )
+            if ":" not in line:
+                dots_body, dots_gap, _ = _split_comment(line)
+                if dots_body.strip() == "...":
+                    if "\t" in dots_gap:
+                        problems.append("frontmatter: a TAB before the '#' of a comment — a strict YAML loader refuses it")
+                    continue
+                if line.strip() != "...":
+                    problems.append(
+                        f"frontmatter: a top-level line without a colon {line.strip()!r} — "
+                        "a strict YAML loader does not read it as a key"
+                    )
             continue
         key, key_quoted, key_gap, raw = split
         label = key.strip().strip("'\"")
@@ -1406,8 +1419,9 @@ def _skill_frontmatter_problems(text: str) -> list[str]:
             # A block scalar is OUTSIDE the rule: its body is not parsed. A
             # refusal only where a TAB falls into the indent: a TAB-only line,
             # a line starting with a TAB, and a line whose space indent is
-            # shorter than the block indent and is followed by a TAB.
-            block_indent: int | None = None
+            # shorter than the block indent (named by the indicator digit or
+            # set by the first content line) and is followed by a TAB.
+            block_indent: int | None = _block_indent_digit(indicator_body.rstrip())
             while index < len(lines):
                 following = lines[index]
                 if following.strip() == "" and "\t" not in following:
@@ -1461,7 +1475,7 @@ def _skill_frontmatter_problems(text: str) -> list[str]:
                     index += 1
                     continue
                 if following[:1] in (" ", "\t"):
-                    if following[:1] == "\t":
+                    if "\t" in _lead_ws(following):
                         problems.append(f"frontmatter {label!r}: a TAB in the indentation of a flow line — a strict YAML loader refuses it")
                         break
                     index += 1
