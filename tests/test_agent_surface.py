@@ -901,13 +901,24 @@ class ContourSpecChecksTest(unittest.TestCase):
 
     def test_unquoted_colon_in_scalar_fails_and_quoting_passes(self) -> None:
         failures = self._spec_failures({"demo": self._skill("demo", description="Use when the pipeline runs: digest import.")})
-        self.assertTrue(any("': '" in item for item in failures), failures)
+        self.assertTrue(any("colon before" in item for item in failures), failures)
         quoted = self._skill("demo", description='"Use when the pipeline runs: digest import."')
         self.assertEqual([], self._spec_failures({"demo": quoted}))
         failures = self._spec_failures({"demo": self._skill("demo", description="'Use when it's dirty.'")})
         self.assertTrue(any("single quote" in item for item in failures), failures)
         good_single = self._skill("demo", description="'Use when it is dirty.'")
         self.assertEqual([], self._spec_failures({"demo": good_single}))
+
+    def test_colon_before_tab_and_wrapped_plain_scalar_fail(self) -> None:
+        failures = self._spec_failures({"demo": self._skill("demo", description="Use when the pipeline runs:\tdigest import.")})
+        self.assertTrue(any("colon before" in item for item in failures), failures)
+        wrapped = "---\nname: demo\ndescription: Use when the tree is dirty and\n  the pipeline runs: digest import.\nlicense: AGPL-3.0-only\n---\n"
+        failures = self._spec_failures({"demo": wrapped})
+        self.assertTrue(any("colon before" in item for item in failures), failures)
+
+    def test_quoted_scalar_with_trailing_comment_passes(self) -> None:
+        text = '---\nname: demo\ndescription: "Use when the tree is dirty." # note\nlicense: AGPL-3.0-only\n---\n'
+        self.assertEqual([], self._spec_failures({"demo": text}))
 
     def test_personal_path_fails_and_placeholder_passes(self) -> None:
         sys.path.insert(0, str(ROOT))

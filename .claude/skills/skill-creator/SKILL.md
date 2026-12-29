@@ -621,6 +621,7 @@ skill directory.
 **Size**: a `SKILL.md` of 20 000 bytes or more is reported as a warning
 (some harnesses truncate a skill at compaction); move rarely-needed detail
 into `references/`. Warnings are counted against `tests/validation-budget.json`.
+
 ### Skill craft: evaluate the trace, record a rule with its weight (2026-12-29)
 
 - **Grade the trace, not only the answer**: an evaluation run can assert on

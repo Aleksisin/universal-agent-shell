@@ -268,11 +268,14 @@ is a placeholder.
 
 ## 13. Skill frontmatter spec conformance
 
-**What it checks.** That the frontmatter is what a strict YAML loader reads:
-a plain (unquoted) scalar must not hold `': '` (it would open a nested
-mapping), a quoted scalar must close on its line with nothing after the
-closing quote (an unescaped apostrophe closes a single-quoted scalar early).
-A quoted description may span lines. Then, that every top-level key of a
+**What it checks.** That the frontmatter carries no scalar form that bit a
+strict YAML loader: a plain (unquoted) scalar must not hold a colon before a
+space, a tab or the end of the scalar (it would open a nested mapping); a
+quoted scalar must close on its line or carry its opening quote across lines,
+and after the closing quote only a `#` comment may stand (an unescaped
+apostrophe closes a single-quoted scalar early); a plain scalar wraps onto
+indented continuation lines the same way. The rule covers these scalar forms,
+not the whole of YAML. Then, that every top-level key of a
 skill's frontmatter is
 either a key of the Agent Skills specification (`name`, `description`,
 `license`, `compatibility`, `metadata`, `allowed-tools`) or a declared shell

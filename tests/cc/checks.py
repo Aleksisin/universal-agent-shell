@@ -1247,12 +1247,14 @@ def _closing_quote_index(text: str, quote: str) -> int:
 
 
 def _yaml_scalar_problem(value: str) -> str | None:
-    """A frontmatter scalar a strict YAML loader rejects.
+    """A frontmatter scalar form a strict YAML loader rejects.
 
-    Measured 2026-12-29: a plain (unquoted) description holding ': ' reads as a
-    nested mapping ("mapping values are not allowed here"); our reader joins it
-    and skips it. A quoted scalar that closes early (an unescaped apostrophe)
-    reads the same way. A quoted scalar may span lines; the caller joins it.
+    Measured 2026-12-29: a plain (unquoted) description holding a colon before
+    a space, a tab or the end of the scalar reads as a nested mapping
+    ("mapping values are not allowed here"); our reader joins it and skips it.
+    A quoted scalar that closes early (an unescaped apostrophe) reads the
+    same way; a '#' comment after the closing quote is legal and passes.
+    A quoted scalar may span lines; the caller joins it.
     """
     stripped = value.strip()
     if stripped == "" or stripped in (">", "|", ">-", "|-", ">+", "|+"):
@@ -1262,13 +1264,14 @@ def _yaml_scalar_problem(value: str) -> str | None:
         closing = _closing_quote_index(stripped, quote)
         if closing < 0:
             return "unterminated quoted scalar"
-        if closing != len(stripped) - 1:
+        tail = stripped[closing + 1:].strip()
+        if tail and not tail.startswith("#"):
             if quote == '"':
                 return "text after the closing double quote"
             return "text after the closing single quote (an unescaped apostrophe?)"
         return None
-    if ": " in stripped or stripped.endswith(":"):
-        return "a plain scalar holds ': ' — a strict YAML loader reads a mapping"
+    if re.search(r":(\s|$)", stripped):
+        return "a plain scalar holds a colon before a space or tab — a strict YAML loader reads a mapping"
     return None
 
 
@@ -1276,7 +1279,8 @@ def _skill_frontmatter_problems(text: str) -> list[str]:
     """Problems of the top-level frontmatter scalars of one SKILL.md.
 
     A quoted scalar not closed on its own line is joined with the following
-    lines (a multi-line quoted scalar is valid YAML).
+    lines (a multi-line quoted scalar is valid YAML); a plain scalar is joined
+    with the following indented lines the same way.
     """
     match = re.match(r"^---\s*\n(.*?)\n---\s*(?:\n|$)", text, re.DOTALL)
     if not match:
@@ -1293,6 +1297,10 @@ def _skill_frontmatter_problems(text: str) -> list[str]:
         stripped = value.strip()
         if stripped[:1] in ("'", '"'):
             while _closing_quote_index(stripped, stripped[0]) < 0 and index < len(lines):
+                stripped = stripped + " " + lines[index].strip()
+                index += 1
+        elif stripped and stripped not in (">", "|", ">-", "|-", ">+", "|+"):
+            while index < len(lines) and lines[index].strip() and lines[index][:1].isspace():
                 stripped = stripped + " " + lines[index].strip()
                 index += 1
         problem = _yaml_scalar_problem(stripped)
