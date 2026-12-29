@@ -937,6 +937,20 @@ class ContourSpecChecksTest(unittest.TestCase):
         for label, text in good.items():
             self.assertEqual([], self._spec_failures({"demo": text}), label)
 
+    def test_tab_indented_continuation_and_tab_after_quote_are_measured(self) -> None:
+        bad = {
+            "tab indented plain continuation": "---\nname: demo\ndescription: Use when the tree\n\tis dirty\nlicense: AGPL-3.0-only\n---\n",
+            "tab between quote and comment": '---\nname: demo\ndescription: "Use when the tree."\t# c\nlicense: AGPL-3.0-only\n---\n',
+        }
+        for label, text in bad.items():
+            self.assertTrue(self._spec_failures({"demo": text}), label)
+        good = {
+            "space before comment after quote": '---\nname: demo\ndescription: "Use when the tree." # c\nlicense: AGPL-3.0-only\n---\n',
+            "tab in quoted continuation": '---\nname: demo\ndescription: "Use when the tree\n\tis dirty."\nlicense: AGPL-3.0-only\n---\n',
+        }
+        for label, text in good.items():
+            self.assertEqual([], self._spec_failures({"demo": text}), label)
+
     def test_declared_skill_total_is_compared_with_the_tree(self) -> None:
         sys.path.insert(0, str(ROOT))
         from tests.cc import checks  # noqa: E402

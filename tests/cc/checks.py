@@ -1261,8 +1261,9 @@ def _yaml_scalar_problem(value: str) -> str | None:
     """A frontmatter scalar form a strict YAML loader rejects (measured 2026-12-29 vs PyYAML 6.0.3).
 
     Rejected: a plain scalar with a colon before a space or the end (it reads
-    as a mapping) or a TAB inside; a TAB right before the '#' of a comment; a
-    quoted scalar that closes early and is followed by text. Legal: a ' # ...'
+    as a mapping) or a TAB inside, a TAB indenting a continuation line; a TAB
+    right before the '#' of a comment; a quoted scalar that closes early and
+    is followed by text, or carries a TAB between the quote and its comment. Legal: a ' # ...'
     comment after a plain scalar or after the closing quote (stripped BEFORE
     the checks), a quoted scalar across lines, a plain scalar wrapped onto
     indented lines. A flow collection ({...} or [...]) is OUTSIDE the rule:
@@ -1276,6 +1277,8 @@ def _yaml_scalar_problem(value: str) -> str | None:
         closing = _closing_quote_index(stripped, quote)
         if closing < 0:
             return "unterminated quoted scalar"
+        if stripped[closing + 1:closing + 2] == "\t":
+            return "a TAB between the closing quote and its comment — a strict YAML loader refuses it"
         tail = stripped[closing + 1:].strip()
         if tail and not tail.startswith("#"):
             if quote == '"':
@@ -1364,6 +1367,10 @@ def _skill_frontmatter_problems(text: str) -> list[str]:
                 break
             if saw_comment:
                 problems.append(f"frontmatter {key.strip()!r}: indented text after a comment line — a strict YAML loader refuses it")
+                flagged = True
+                break
+            if "\t" in following[:len(following) - len(following.lstrip())]:
+                problems.append(f"frontmatter {key.strip()!r}: a TAB in the indentation of a plain-scalar continuation line — a strict YAML loader refuses it")
                 flagged = True
                 break
             if _strip_plain_comment(following) != following:

@@ -271,12 +271,14 @@ is a placeholder.
 **What it checks.** That the frontmatter carries no scalar form that bit a
 strict YAML loader: a plain (unquoted) scalar must not hold a colon before a
 space or the end of the scalar (it would open a nested mapping) and must not
-hold a TAB; a quoted scalar must close on its line or carry its opening quote
-across lines, and after the closing quote only a `#` comment may stand (an
-unescaped apostrophe closes a single-quoted scalar early); a plain scalar
-wraps onto indented continuation lines (across blank lines, with comment lines
-skipped); an indented text line after a comment line (including a comment on the
-first line, or on a continuation line) or after a closed quote fails; a trailing
+hold a TAB, nor may a continuation line of a plain scalar be indented with a
+TAB; a quoted scalar must close on its line or carry its opening quote across
+lines, and after the closing quote only a `#` comment may stand, with a space
+before it (an unescaped apostrophe closes a single-quoted scalar early; a TAB
+between the quote and the comment is refused); a plain scalar wraps onto
+indented continuation lines (across blank lines, with comment lines skipped);
+an indented text line after a comment line (including a comment on the first
+line, or on a continuation line) or after a closed quote fails; a trailing
 ` # ...` comment (a space before the `#`) is cut off BEFORE the checks (a tab or
 a colon inside the comment is fine), while a TAB right before the `#` is
 refused. A flow mapping or list (`{...}`, `[...]`) is OUTSIDE the rule: the
