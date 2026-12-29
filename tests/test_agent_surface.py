@@ -891,6 +891,24 @@ class ContourSpecChecksTest(unittest.TestCase):
         extra = "compatibility: " + ("x" * 500) + "\n"
         self.assertEqual([], self._spec_failures({"demo": self._skill("demo", extra)}))
 
+    def test_plain_comment_tab_and_flow_shapes_are_measured(self) -> None:
+        ok = {
+            "trailing comment": ("demo", self._skill("demo", description="Use when the tree is dirty # note: here")),
+            "indented comment line": ("demo", "---\nname: demo\ndescription: Use when the tree is dirty and\n  # note: here\nlicense: AGPL-3.0-only\n---\n"),
+            "flow map": ("demo", "---\nname: demo\ndescription: Use when the map is small\nmetadata: {owner: someone}\nlicense: AGPL-3.0-only\n---\n"),
+            "colon without space": ("demo", self._skill("demo", description="Use when 12:30 is fine")),
+        }
+        for label, (name, text) in ok.items():
+            self.assertEqual([], self._spec_failures({name: text}), label)
+        bad = {
+            "tab in plain": self._skill("demo", description="Use when\tthe tree is dirty"),
+            "wrapped across blank line": "---\nname: demo\ndescription: Use when the tree is dirty and\n\n  the pipeline runs: digest import.\nlicense: AGPL-3.0-only\n---\n",
+            "quoted then indented": '---\nname: demo\ndescription: "Use when the tree is dirty."\n  more text\nlicense: AGPL-3.0-only\n---\n',
+        }
+        for label, text in bad.items():
+            failures = self._spec_failures({"demo": text})
+            self.assertTrue(failures, label)
+
     def test_declared_skill_total_is_compared_with_the_tree(self) -> None:
         sys.path.insert(0, str(ROOT))
         from tests.cc import checks  # noqa: E402
@@ -911,7 +929,7 @@ class ContourSpecChecksTest(unittest.TestCase):
 
     def test_colon_before_tab_and_wrapped_plain_scalar_fail(self) -> None:
         failures = self._spec_failures({"demo": self._skill("demo", description="Use when the pipeline runs:\tdigest import.")})
-        self.assertTrue(any("colon before" in item for item in failures), failures)
+        self.assertTrue(any("TAB inside" in item for item in failures), failures)
         wrapped = "---\nname: demo\ndescription: Use when the tree is dirty and\n  the pipeline runs: digest import.\nlicense: AGPL-3.0-only\n---\n"
         failures = self._spec_failures({"demo": wrapped})
         self.assertTrue(any("colon before" in item for item in failures), failures)
