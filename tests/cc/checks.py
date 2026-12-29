@@ -1215,6 +1215,15 @@ def _frontmatter_scalars(text: str) -> dict[str, str] | None:
         key, _, _, raw_value = split
         key = key.strip().strip("'\"")
         value = raw_value.strip()
+        if value.startswith("#") or (value and _split_comment(value)[0].strip() == ""):
+            # An empty value with a trailing comment: a nested block may follow.
+            value = ""
+        if value == "":
+            parts = []
+            while index < len(lines) and (lines[index][:1].isspace() or not lines[index].strip()):
+                parts.append(lines[index].strip())
+                index += 1
+            value = " ".join(part for part in parts if part and not part.startswith("#"))
         if _BLOCK_INDICATOR_RE.match(_split_comment(value)[0].rstrip()):
             parts = []
             while index < len(lines) and (lines[index][:1].isspace() or not lines[index].strip()):
@@ -1299,52 +1308,6 @@ def _split_key_value(line: str) -> tuple[str, bool, str, str] | None:
     return key, False, "", raw
 
 
-def _yaml_scalar_problem(value: str) -> str | None:
-    """A frontmatter scalar form a strict YAML loader rejects (measured 2026-12-29 vs PyYAML 6.0.3).
-
-    Rejected: a plain scalar with a colon before a space or the end of the
-    scalar; a TAB in a structural position (inside a plain scalar, in the gap
-    before a comment, after a closing quote, before the value); a quoted scalar
-    that closes early and is followed by text. Comment text and a TAB inside it
-    are legal. A flow collection ({...} or [...]) and a block scalar ('>', '|'
-    with a chomping sign and/or indent digit) are OUTSIDE the rule: their
-    syntax is not reproduced here, so the rule neither checks nor rejects them.
-    """
-    if _BLOCK_INDICATOR_RE.match(_split_comment(value.strip(" "))[0].rstrip()):
-        return None
-    if _lead_ws(value):
-        return "a TAB before the value — a strict YAML loader refuses a TAB in indentation"
-    stripped = value.strip(" ")
-    if stripped == "":
-        return None
-    if stripped[:1] in ("'", '"'):
-        quote = stripped[0]
-        closing = _closing_quote_index(stripped, quote)
-        if closing < 0:
-            return "an unterminated quoted scalar"
-        rest = stripped[closing + 1:]
-        body, gap, _ = _split_comment(rest)
-        if "\t" in body:
-            return "a TAB after the closing quote — a strict YAML loader refuses it"
-        if body.strip():
-            if quote == "'":
-                return "text after the closing single quote (an unescaped apostrophe?) — a strict YAML loader refuses it"
-            return "text after the closing double quote — a strict YAML loader refuses it"
-        if "\t" in gap:
-            return "a TAB before the '#' of a comment — a strict YAML loader refuses it"
-        return None
-    body, gap, _ = _split_comment(stripped)
-    if body[:1] in ("{", "["):
-        return None
-    if "\t" in body:
-        return "a TAB inside a plain scalar — a strict YAML loader refuses it"
-    if "\t" in gap:
-        return "a TAB before the '#' of a comment — a strict YAML loader refuses it"
-    if re.search(r":(\s|$)", body.rstrip()):
-        return "a plain scalar holds a colon before a space or the end — a strict YAML loader reads a mapping"
-    return None
-
-
 def _skill_frontmatter_problems(text: str) -> list[str]:
     """Problems of the top-level frontmatter scalars of one SKILL.md.
 
@@ -1360,10 +1323,13 @@ def _skill_frontmatter_problems(text: str) -> list[str]:
     between a quoted key and the colon, before the value, inside a plain
     scalar, in the gap before a comment, after a closing quote, in the
     indentation of a comment line or of a plain-scalar continuation line, in a
-    TAB-only line and at the start of a block-scalar body line. A flow
-    collection and a block scalar are outside the rule: their continuation
-    lines are skipped (a TAB-only line and a comment line with a TAB indent
-    are still checked there).
+    TAB-only line, after a block-scalar indicator and in the indent of a
+    block-scalar body line (a TAB at the line start, or after a space indent
+    shorter than the block indent). A flow collection and a block scalar are
+    outside the rule: their body is not parsed, but a TAB in a line indent, a
+    TAB-only line and a TAB before a comment are still checked there. An empty
+    value ('description:' or 'description: # c') opens a nested block: its
+    lines are read by the common loop, not as a plain-scalar continuation.
     """
     match = re.match(r"^---\s*\n(.*?)\n---\s*(?:\n|$)", text, re.DOTALL)
     if not match:
@@ -1433,11 +1399,15 @@ def _skill_frontmatter_problems(text: str) -> list[str]:
             if look < len(lines) and lines[look][:1] in (" ", "\t"):
                 problems.append(f"frontmatter {label!r}: indented text after the closing quote — a strict YAML loader refuses it")
             continue
-        if _BLOCK_INDICATOR_RE.match(_split_comment(value.strip(" "))[0].rstrip()):
-            # A block scalar is OUTSIDE the rule: its indent and body are not
-            # parsed. A TAB-only line and a line starting with a TAB are
-            # refused (a TAB indent is refused by PyYAML; spaces then a TAB in
-            # the body are legal).
+        indicator_body, indicator_gap, _ = _split_comment(value)
+        if _BLOCK_INDICATOR_RE.match(indicator_body.rstrip()):
+            if "\t" in indicator_body or "\t" in indicator_gap:
+                problems.append(f"frontmatter {label!r}: a TAB after the block-scalar indicator — a strict YAML loader refuses it")
+            # A block scalar is OUTSIDE the rule: its body is not parsed. A
+            # refusal only where a TAB falls into the indent: a TAB-only line,
+            # a line starting with a TAB, and a line whose space indent is
+            # shorter than the block indent and is followed by a TAB.
+            block_indent: int | None = None
             while index < len(lines):
                 following = lines[index]
                 if following.strip() == "" and "\t" not in following:
@@ -1450,11 +1420,29 @@ def _skill_frontmatter_problems(text: str) -> list[str]:
                 if following[:1] == "\t":
                     problems.append(f"frontmatter {label!r}: a TAB in the indentation of a block-scalar line — a strict YAML loader refuses it")
                     break
+                spaces = len(following) - len(following.lstrip(" "))
+                if following[spaces:spaces + 1] == "\t":
+                    if block_indent is None:
+                        # The first content line: spaces set the indent, a TAB
+                        # after them is body content (legal).
+                        block_indent = spaces
+                        index += 1
+                        continue
+                    if spaces < block_indent:
+                        problems.append(f"frontmatter {label!r}: a TAB in the indentation of a block-scalar line — a strict YAML loader refuses it")
+                        break
+                    index += 1
+                    continue
                 if following[:1] != " ":
                     break
+                if block_indent is None:
+                    block_indent = spaces
                 index += 1
             continue
         if value[:1] in ("{", "["):
+            flow_body, flow_gap, _ = _split_comment(value)
+            if "\t" in flow_gap:
+                problems.append(f"frontmatter {label!r}: a TAB before the '#' of a comment — a strict YAML loader refuses it")
             # A flow collection is OUTSIDE the rule: its continuation lines
             # are skipped; a TAB-only line and a comment line with a TAB indent
             # are still checked.
@@ -1485,6 +1473,11 @@ def _skill_frontmatter_problems(text: str) -> list[str]:
             problems.append(f"frontmatter {label!r}: a TAB before the '#' of a comment — a strict YAML loader refuses it")
         if "\t" in body:
             problems.append(f"frontmatter {label!r}: a TAB inside a plain scalar — a strict YAML loader refuses it")
+        if body.strip() == "":
+            # An empty value: a nested block (mapping or sequence) or nothing
+            # follows — its lines are read by the common loop, not by the
+            # plain-scalar continuation logic.
+            continue
         parts = [body.rstrip(" ")]
         saw_comment = has_comment
         ended_with_comment = False

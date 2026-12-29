@@ -1010,6 +1010,21 @@ class ContourSpecChecksTest(unittest.TestCase):
             failures = self._spec_failures({"demo": text})
             self.assertFalse([item for item in failures if "TAB" in item or "tab" in item], (key_line, failures))
 
+    def test_round_nine_shapes(self) -> None:
+        bad = {
+            "tab after block indicator": "---\nname: demo\ndescription: >\t\n  Use when the tree is dirty\nlicense: AGPL-3.0-only\n---\n",
+            "tab in block body indent shorter": "---\nname: demo\ndescription: >\n  body\n \t# c\nlicense: AGPL-3.0-only\n---\n",
+            "tab before flow comment": "---\nname: demo\ndescription: Use when\nmetadata: {a: b}\t# c\nlicense: AGPL-3.0-only\n---\n",
+        }
+        for label, text in bad.items():
+            self.assertTrue(self._spec_failures({"demo": text}), label)
+        good = {
+            "empty value then comment line then more": "---\nname: demo\ndescription: # c\n  Use when the tree is dirty\nlicense: AGPL-3.0-only\n---\n",
+            "block first content line spaces then tab": "---\nname: demo\ndescription: >\n  \tUse when the tree is dirty\nlicense: AGPL-3.0-only\n---\n",
+        }
+        for label, text in good.items():
+            self.assertEqual([], self._spec_failures({"demo": text}), label)
+
     def test_declared_skill_total_is_compared_with_the_tree(self) -> None:
         sys.path.insert(0, str(ROOT))
         from tests.cc import checks  # noqa: E402
