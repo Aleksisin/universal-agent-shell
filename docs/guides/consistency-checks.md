@@ -271,10 +271,7 @@ is a placeholder.
 **What it checks.** That the frontmatter carries no scalar form that bit a
 strict YAML loader: a plain (unquoted) scalar must not hold a colon before a
 space or the end of the scalar (it would open a nested mapping); a TAB is
-refused anywhere it sits in the block's structure — inside a plain scalar,
-before the value, in the gap before a `#` comment, after a closing quote, at
-the end of the line, and in the indentation of any line (comment, block scalar,
-continuation); a quoted scalar must close on its line or carry its opening
+refused in every structural position the rule covers (named below); a quoted scalar must close on its line or carry its opening
 quote across lines, and after the closing quote only a `#` comment may stand;
 an unescaped apostrophe closes a single-quoted scalar early; a plain scalar
 wraps onto indented continuation lines (across blank lines, with comment lines
@@ -284,7 +281,12 @@ trailing ` # ...` comment (a space or tab before the `#`) is cut off BEFORE the
 checks, so a tab or a colon inside the comment text is fine. A flow mapping or
 list (`{...}`, `[...]`) is OUTSIDE the rule: the rule neither checks nor
 rejects it (its syntax — commas between entries, breaks inside a mapping — is
-not reproduced here). A top-level frontmatter line without a colon (except
+not reproduced here); a block scalar (`>`, `|` and their chomping forms) is
+outside the rule the same way — its indentation and its body are not parsed
+here. A TAB is refused in every structural position the rule covers: in the
+key, before the value, inside a plain scalar, in the gap before a `#` comment,
+after a closing quote, in the indentation of a comment line or a continuation
+line, and in a TAB-only line. A top-level frontmatter line without a colon (except
 `...`) is refused too: a strict YAML loader does not read it as a key. Every
 class is measured against PyYAML 6.0.3; the rule covers these scalar forms,
 not the whole of YAML. Then, that every top-level key of a

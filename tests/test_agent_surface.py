@@ -963,13 +963,27 @@ class ContourSpecChecksTest(unittest.TestCase):
             "tab after the closing quote": '---\nname: demo\ndescription: "Use when." \t# c\nlicense: AGPL-3.0-only\n---\n',
             "tab before the value": "---\nname: demo\ndescription:\tUse when\nlicense: AGPL-3.0-only\n---\n",
             "tab in a comment-line indent": "---\nname: demo\ndescription: Use when the tree\n\t# c\nlicense: AGPL-3.0-only\n---\n",
-            "tab in a block scalar indent": "---\nname: demo\ndescription: >\n\ttail\nlicense: AGPL-3.0-only\n---\n",
         }
         for label, text in bad.items():
             self.assertTrue(self._spec_failures({"demo": text}), label)
         good = {
             "tab in the comment text": "---\nname: demo\ndescription: Use when the tree # note\ttab\nlicense: AGPL-3.0-only\n---\n",
             "tab in a quoted continuation": '---\nname: demo\ndescription: "Use when the tree\n\tis dirty."\nlicense: AGPL-3.0-only\n---\n',
+            "block scalar out of rule": "---\nname: demo\ndescription: >\n\tUse when the tree is dirty\nlicense: AGPL-3.0-only\n---\n",
+        }
+        for label, text in good.items():
+            self.assertEqual([], self._spec_failures({"demo": text}), label)
+
+    def test_round_seven_shapes(self) -> None:
+        bad = {
+            "tab in the key": "---\nname: demo\ndescription\t: Use when\nlicense: AGPL-3.0-only\n---\n",
+            "tab-only line": "---\nname: demo\n\t\ndescription: Use when\nlicense: AGPL-3.0-only\n---\n",
+            "quoted continuation trailing tab": '---\nname: demo\ndescription: "Use when\n  is dirty"\t\nlicense: AGPL-3.0-only\n---\n',
+        }
+        for label, text in bad.items():
+            self.assertTrue(self._spec_failures({"demo": text}), label)
+        good = {
+            "tab at the end of a comment": "---\nname: demo\ndescription: Use when the tree # c\t\nlicense: AGPL-3.0-only\n---\n",
         }
         for label, text in good.items():
             self.assertEqual([], self._spec_failures({"demo": text}), label)
