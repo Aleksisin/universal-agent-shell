@@ -954,7 +954,7 @@ class ContourSpecChecksTest(unittest.TestCase):
     def test_top_level_line_without_colon_is_measured(self) -> None:
         bad = "---\nname: demo\ndescription: Use when\nstray text\nlicense: AGPL-3.0-only\n---\n"
         self.assertTrue(self._spec_failures({"demo": bad}))
-        good = "---\nname: demo\ndescription: Use when\n...\nlicense: AGPL-3.0-only\n---\n"
+        good = "---\nname: demo\ndescription: Use when\nlicense: AGPL-3.0-only\n...\n---\n"
         self.assertEqual([], self._spec_failures({"demo": good}))
 
     def test_tab_shapes_of_round_six(self) -> None:
@@ -1029,7 +1029,7 @@ class ContourSpecChecksTest(unittest.TestCase):
             self.assertTrue(self._spec_failures({"demo": text}), label)
         good = {
             "block digit indent short tab": "---\nname: demo\ndescription: |2\n    Use when\n  \ttext\nlicense: AGPL-3.0-only\n---\n",
-            "dots with comment": "---\nname: demo\ndescription: Use when\n... # c\nlicense: AGPL-3.0-only\n---\n",
+            "dots with comment": "---\nname: demo\ndescription: Use when\nlicense: AGPL-3.0-only\n... # c\n---\n",
         }
         for label, text in good.items():
             self.assertEqual([], self._spec_failures({"demo": text}), label)
@@ -1044,6 +1044,29 @@ class ContourSpecChecksTest(unittest.TestCase):
         good = {
             "quoted flow scalar with tab and hash": "---\nname: demo\ndescription: Use when\nmetadata: {a: \"x\t# y\"}\nlicense: AGPL-3.0-only\n---\n",
             "nested block tab value out of rule": "---\nname: demo\ndescription: Use when\nmetadata:\n  owner:\tx\nlicense: AGPL-3.0-only\n---\n",
+        }
+        for label, text in good.items():
+            self.assertEqual([], self._spec_failures({"demo": text}), label)
+
+    def test_round_thirteen_shapes(self) -> None:
+        bad = {
+            "content after dots": "---\nname: demo\ndescription: Use when\nlicense: AGPL-3.0-only\n...\nmetadata: x\n---\n",
+            "content after dots with comment": "---\nname: demo\ndescription: Use when\nlicense: AGPL-3.0-only\n... # c\nmetadata: x\n---\n",
+            "indented content after dots": "---\nname: demo\ndescription: Use when\nlicense: AGPL-3.0-only\n...\n  x\n---\n",
+            "empty key": "---\nname: demo\ndescription: Use when\nlicense: AGPL-3.0-only\n: value\n---\n",
+            "colon only": "---\nname: demo\ndescription: Use when\nlicense: AGPL-3.0-only\n:\n---\n",
+            "block indicator junk": "---\nname: demo\ndescription: > text\n  body\nlicense: AGPL-3.0-only\n---\n",
+            "block indicator junk nospace": "---\nname: demo\ndescription: >text\n  body\nlicense: AGPL-3.0-only\n---\n",
+            "block indicator chomp junk": "---\nname: demo\ndescription: >- x\n  body\nlicense: AGPL-3.0-only\n---\n",
+        }
+        for label, text in bad.items():
+            self.assertTrue(self._spec_failures({"demo": text}), label)
+        good = {
+            "dots then blank and comment": "---\nname: demo\ndescription: Use when\nlicense: AGPL-3.0-only\n...\n\n# c\n---\n",
+            "dots twice": "---\nname: demo\ndescription: Use when\nlicense: AGPL-3.0-only\n...\n...\n---\n",
+            "plain gt in the middle": "---\nname: demo\ndescription: Use when a > b\nlicense: AGPL-3.0-only\n---\n",
+            "nested block colon out of rule": "---\nname: demo\ndescription: Use when\nmetadata:\n  owner: a: b\nlicense: AGPL-3.0-only\n---\n",
+            "nested block unclosed quote out of rule": '---\nname: demo\ndescription: Use when\nmetadata:\n  owner: "x\nlicense: AGPL-3.0-only\n---\n',
         }
         for label, text in good.items():
             self.assertEqual([], self._spec_failures({"demo": text}), label)

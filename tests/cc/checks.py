@@ -1367,21 +1367,28 @@ def _skill_frontmatter_problems(text: str) -> list[str]:
     comment on the first line) is refused; a comment on a continuation line
     ends the scalar and indented text after it is refused. A top-level line
     without a mapping (a colon outside quotes followed by a space, a TAB or the
-    line end; '...' with an optional comment) is refused. A TAB is refused in
+    line end; '...' with an optional comment) is refused; an empty unquoted
+    key (': value') is refused; content lines after the document-end marker
+    '...' are refused (blank lines, comment lines and a repeated marker are
+    legal). A TAB is refused in
     every structural position the rule covers: in an unquoted key, in the gap
     between a quoted key and the colon, before the value, inside a plain
     scalar, in the gap before a comment, after a closing quote, in the
     indentation of a comment line or of a plain-scalar continuation line, in a
-    line of spaces and TABs and at the start of a line (a TAB in column 0). A
-    TAB inside a nested block — in lines with a space indent (a nested key
-    value, a sequence item, a nested block body) — is outside the rule. A flow
+    line of spaces and TABs and at the start of a line (a TAB in column 0).
+    Lines of a nested block — space-indented lines that reach the common loop
+    (a nested key value, a sequence item, a nested block body) — are not
+    checked at all: a TAB, a plain-scalar colon and an unterminated quote
+    inside a nested block are outside the rule. A flow
     collection
     ({...}, [...]) and a block scalar ('>', '|' with a chomping sign and/or
-    indent digit) are OUTSIDE the rule ENTIRELY: their indicator, indent and
-    body are not parsed and continuation lines are skipped (a line starting
-    with a TAB and a TAB-only line are still checked). An empty value
-    ('description:' or 'description: # c') opens a nested block: its lines are
-    read by the common loop, not as a plain-scalar continuation.
+    indent digit) are OUTSIDE the rule ENTIRELY: their indent and body are
+    not parsed and continuation lines are skipped (a line starting with a
+    TAB and a TAB-only line are still checked; a TAB or other text after the
+    indicator — other than a comment — is refused). An empty value
+    ('description:' or 'description: # c') opens a nested block: its lines
+    are not read as a plain-scalar continuation, and space-indented lines
+    that reach the common loop are skipped without checks.
     """
     match = re.match(r"^---\s*\n(.*?)\n---\s*(?:\n|$)", text, re.DOTALL)
     if not match:
@@ -1413,6 +1420,14 @@ def _skill_frontmatter_problems(text: str) -> list[str]:
             if dots_body.strip() == "...":
                 if "\t" in dots_gap or "\t" in dots_body[len("..."):]:
                     problems.append("frontmatter: a TAB before the '#' of a comment — a strict YAML loader refuses it")
+                for rest in lines[index:]:
+                    if not rest.strip() or rest.lstrip().startswith("#"):
+                        continue
+                    rest_body, _, _ = _split_comment(rest)
+                    if rest[:1] not in (" ", "\t") and rest_body.strip() == "...":
+                        continue
+                    problems.append("frontmatter: content after the document-end marker '...' — a strict YAML loader does not read it")
+                    break
                 continue
             problems.append(
                 f"frontmatter: a top-level line without a mapping {line.strip()!r} — "
@@ -1421,6 +1436,8 @@ def _skill_frontmatter_problems(text: str) -> list[str]:
             continue
         key, key_quoted, key_gap, raw = split
         label = key.strip().strip("'\"")
+        if not key_quoted and not key.strip():
+            problems.append("frontmatter: an empty key — a strict YAML loader does not read it")
         if not key_quoted and "\t" in key:
             problems.append(f"frontmatter {label!r}: a TAB in the key — a strict YAML loader refuses it")
         if "\t" in key_gap:
@@ -1460,8 +1477,10 @@ def _skill_frontmatter_problems(text: str) -> list[str]:
                 problems.append(f"frontmatter {label!r}: indented text after the closing quote — a strict YAML loader refuses it")
             continue
         indicator_body, indicator_gap, _ = _split_comment(value)
-        if _BLOCK_INDICATOR_RE.match(indicator_body.rstrip()):
-            if "\t" in indicator_body or "\t" in indicator_gap:
+        if indicator_body[:1] in (">", "|"):
+            if not _BLOCK_INDICATOR_RE.match(indicator_body.rstrip()):
+                problems.append(f"frontmatter {label!r}: text after the block-scalar indicator — a strict YAML loader does not read it")
+            elif "\t" in indicator_body or "\t" in indicator_gap:
                 problems.append(f"frontmatter {label!r}: a TAB after the block-scalar indicator — a strict YAML loader refuses it")
             # A block scalar is OUTSIDE the rule: its body is not parsed. Lines
             # with a space indent are skipped; a line starting with a TAB stops
@@ -1495,8 +1514,9 @@ def _skill_frontmatter_problems(text: str) -> list[str]:
             problems.append(f"frontmatter {label!r}: a TAB inside a plain scalar — a strict YAML loader refuses it")
         if body.strip() == "":
             # An empty value: a nested block (mapping or sequence) or nothing
-            # follows — its lines are read by the common loop, not by the
-            # plain-scalar continuation logic.
+            # follows — its lines are not read by the plain-scalar
+            # continuation logic; space-indented lines that reach the common
+            # loop are skipped without checks.
             continue
         parts = [body.rstrip(" ")]
         saw_comment = has_comment

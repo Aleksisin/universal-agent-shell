@@ -283,10 +283,12 @@ list (`{...}`, `[...]`) is OUTSIDE the rule: the rule neither checks nor
 rejects it (its syntax — commas between entries, breaks inside a mapping — is
 not reproduced here); a block scalar (`>`, `|` with a chomping sign
 and/or an indent digit, also with a trailing comment) is outside the rule the
-same way and ENTIRELY: its indicator, indent and body are not parsed here (no
-TAB check inside the body; a TAB after the indicator is still refused). An
+same way and ENTIRELY: its indent and body are not parsed here (no
+TAB check inside the body; a TAB after the indicator, and text after the
+indicator other than a comment, are still refused). An
 empty value (`description:` or `description: # c`) opens a nested block: its
-lines are read as ordinary lines, not as a plain-scalar continuation. A quoted
+lines are not read as a plain-scalar continuation, and space-indented lines
+that reach the common loop are skipped without checks. A quoted
 key may hold a colon or a TAB (a valid YAML key); a TAB in an unquoted key or
 in the gap between a quoted key and its colon is refused. A TAB is refused in
 every structural position the rule covers: in an unquoted key, in the gap
@@ -294,13 +296,18 @@ before the colon of a quoted key, before the value, inside a plain scalar, in
 the gap before a `#` comment (also on the line of a flow value, where the `#`
 is looked up outside quotes), after a closing quote, in the indentation of a
 comment line or of a plain-scalar continuation line, in a line of spaces and
-TABs, and at the start of a line (a TAB in column 0). A TAB inside a nested
-block — in lines with a space indent (a nested key value, a sequence item, a
-nested block body) — is outside the rule. A top-level
+TABs, and at the start of a line (a TAB in column 0). Lines of a nested
+block — space-indented lines that reach the common loop (a nested key value,
+a sequence item, a nested block body) — are not checked at all: a TAB, a
+plain-scalar colon and an unterminated quote inside a nested block are
+outside the rule. A top-level
 line is split on the colon outside quotes (so `stray # a: b` and `stray:no-space`
 are not mappings). A top-level frontmatter line without a colon (except
 `...`, also with a trailing comment) is refused too: a strict YAML loader does
-not read it as a key. Every
+not read it as a key. An empty unquoted key (`: value`, a lone `:`) is refused
+the same way; a quoted empty key is a valid YAML key and passes. Content lines
+after the document-end marker `...` are refused too (blank lines, comment
+lines and a repeated marker are legal). Every
 class is measured against PyYAML 6.0.3; the rule covers these scalar forms,
 not the whole of YAML. Then, that every top-level key of a
 skill's frontmatter is
