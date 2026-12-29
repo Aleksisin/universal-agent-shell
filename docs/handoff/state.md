@@ -22,6 +22,14 @@ is true now, never completed tasks or test protocols (those live in
   on skills, roles, commands; `docs/guides/` gained cross-model,
   feature-workflow, permissions, harness; `templates/feature/` and
   `scripts/new_feature.py`.
+- Check 13 refuses the frontmatter scalar forms a strict YAML loader rejects
+  (plain colon before space or end, quoted scalar closing early or unclosed,
+  TAB in the structural positions the rule covers, top-level line without a
+  mapping, empty unquoted key, content after the document-end marker); a flow
+  collection, a block scalar and a nested block are outside the rule and the
+  docstring and guide say so. The classes are measured against PyYAML 6.0.3.
+  Check 5 compares the declared skill total of `.claude/skills/INVENTORY.md`
+  with the skill directories.
 
 ## Reservations
 

@@ -4,6 +4,54 @@ Append-only journal. New entries go on top, before the previous one. Closed
 volumes move to `docs/handoff/history/` by rotation; entries there are never
 edited. One entry per task, in the template of `rules.md`.
 
+## [2026-12-29] version 0.2.0, task 8 — strict-YAML scalar rule of check 13 (mirror of the IBF window)
+
+**Done**
+- `tests/cc/checks.py` — check 13 refuses the frontmatter scalar forms a strict
+  YAML loader rejects: a plain scalar holding a colon before a space or the
+  end; a quoted scalar closing early (an unescaped apostrophe) or unclosed;
+  a TAB in every structural position the rule covers (unquoted key, gap before
+  the colon of a quoted key, before the value, inside a plain scalar, before a
+  `#` comment, after a closing quote, comment-line and continuation-line
+  indent, a line of spaces and TABs, column 0); a top-level line without a
+  mapping; an empty unquoted key; content after the document-end marker `...`.
+  A trailing ` # ...` comment is cut before the checks; a quoted key may hold
+  a colon or a TAB. A flow collection (`{...}`, `[...]`), a block scalar (`>`,
+  `|`) and a nested block are OUTSIDE the rule entirely and the docstring and
+  guide say so. Classes measured against PyYAML 6.0.3.
+- Check 5 compares the declared total `Total: N skills.` of
+  `.claude/skills/INVENTORY.md` with the number of skill directories.
+- `.claude/skills/skill-creator/SKILL.md` — dated block: grade the trace, not
+  only the answer; a rule recorded from a correction carries its weight
+  (`severe`/`mild`), origin and date and is written only on the operator's yes.
+- `docs/guides/consistency-checks.md` section 13 and `.claude/rules/contour.md`
+  item 13 describe the measured classes and the outside-rule carve-outs.
+- Cells: `test_plain_comment_tab_and_flow_shapes_are_measured`, the round 6-11
+  control sets in `tests/test_agent_surface.py`; `tests/test_agent_surface.py`
+  full run green.
+
+**Deviations**
+- The check classes went through twelve independent review rounds (BLOCK each
+  time on a residual shape of the same family) before the flow/block/nested
+  carve-outs were made explicit; the final scope is the one the docstring and
+  guide name.
+
+**Not done from the task**
+- none
+
+**Affected invariants**
+- DOCS_GUIDES — described above.
+
+**Data schema**
+- not affected
+
+**Closed lists of the project**
+- unchanged in count: fifteen.
+
+**Ownership and state**
+- changed by this task — the files above and this entry; the repository is on
+  `main`, working tree clean at the commit.
+
 ## [2026-12-26] version 0.2.0, task 7c follow-up — routing gate margin, section 14 wording
 
 **Done**
