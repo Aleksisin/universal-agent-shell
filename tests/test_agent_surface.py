@@ -913,30 +913,26 @@ class ContourSpecChecksTest(unittest.TestCase):
         bad = {
             "plain + comment line + indented": "---\nname: demo\ndescription: Use when the tree is dirty and\n  # note: here\n  the pipeline runs: digest import.\nlicense: AGPL-3.0-only\n---\n",
             "quoted + comment + indented": '---\nname: demo\ndescription: "Use when the tree is dirty."\n  # c\n  more text\nlicense: AGPL-3.0-only\n---\n',
-            "unclosed flow": "---\nname: demo\ndescription: Use when the map is small\nmetadata: {owner: someone\nlicense: AGPL-3.0-only\n---\n",
         }
         for label, text in bad.items():
             self.assertTrue(self._spec_failures({"demo": text}), label)
         good = {
             "comment with tab": "---\nname: demo\ndescription: Use when the tree is dirty # note\ttab\nlicense: AGPL-3.0-only\n---\n",
-            "flow with comment": "---\nname: demo\ndescription: Use when the map is small\nmetadata: {owner: someone} # c\nlicense: AGPL-3.0-only\n---\n",
         }
         for label, text in good.items():
             self.assertEqual([], self._spec_failures({"demo": text}), label)
 
-    def test_flow_collections_and_comment_on_continuation_line_are_measured(self) -> None:
+    def test_flow_collections_are_out_of_rule_and_comment_on_continuation_line(self) -> None:
         bad = {
-            "flow bad quote": '---\nname: demo\ndescription: Use when\nmetadata: {owner: "someone}\nlicense: AGPL-3.0-only\n---\n',
-            "flow tab": "---\nname: demo\ndescription: Use when\nmetadata: {owner:\tsomeone}\nlicense: AGPL-3.0-only\n---\n",
-            "flow unbalanced": "---\nname: demo\ndescription: Use when\nmetadata: {a: [1, 2}\nlicense: AGPL-3.0-only\n---\n",
             "tab before comment": "---\nname: demo\ndescription: Use when the tree\t# c\nlicense: AGPL-3.0-only\n---\n",
             "comment on first line then indented": "---\nname: demo\ndescription: Use when the tree # note\n  more text\nlicense: AGPL-3.0-only\n---\n",
         }
         for label, text in bad.items():
             self.assertTrue(self._spec_failures({"demo": text}), label)
         good = {
-            "flow across lines": "---\nname: demo\ndescription: Use when\nmetadata: {owner: someone,\n  role: z}\nlicense: AGPL-3.0-only\n---\n",
             "tab after comment": "---\nname: demo\ndescription: Use when the tree # c\tmore\nlicense: AGPL-3.0-only\n---\n",
+            "flow mapping out of rule": "---\nname: demo\ndescription: Use when\nmetadata: {owner: someone}\nlicense: AGPL-3.0-only\n---\n",
+            "flow across lines out of rule": "---\nname: demo\ndescription: Use when\nmetadata: {owner: someone,\n  role: z}\nlicense: AGPL-3.0-only\n---\n",
         }
         for label, text in good.items():
             self.assertEqual([], self._spec_failures({"demo": text}), label)

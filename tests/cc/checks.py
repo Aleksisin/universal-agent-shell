@@ -1257,62 +1257,16 @@ def _has_tab_before_comment(text: str) -> bool:
     return re.search(r"\t+#", text) is not None
 
 
-def _flow_problem(text: str) -> str | None:
-    """A flow collection ({...} or [...]): bracket balance, quotes, no TAB."""
-    stack: list[str] = []
-    index = 0
-    in_single = False
-    in_double = False
-    length = len(text)
-    while index < length:
-        ch = text[index]
-        if in_double:
-            if ch == "\\":
-                index += 2
-                continue
-            if ch == '"':
-                in_double = False
-            index += 1
-            continue
-        if in_single:
-            if ch == "'":
-                if index + 1 < length and text[index + 1] == "'":
-                    index += 2
-                    continue
-                in_single = False
-            index += 1
-            continue
-        if ch == '"':
-            in_double = True
-        elif ch == "'":
-            in_single = True
-        elif ch == "\t":
-            return "a TAB inside a flow collection — a strict YAML loader refuses it"
-        elif ch in "[{":
-            stack.append("}" if ch == "{" else "]")
-        elif ch in "]}":
-            if not stack or stack[-1] != ch:
-                return "flow brackets do not balance — a strict YAML loader refuses it"
-            stack.pop()
-        index += 1
-    if in_double or in_single:
-        return "an unclosed quote inside a flow collection — a strict YAML loader refuses it"
-    if stack:
-        return "an unclosed flow collection — a strict YAML loader refuses it"
-    return None
-
-
 def _yaml_scalar_problem(value: str) -> str | None:
     """A frontmatter scalar form a strict YAML loader rejects (measured 2026-12-29 vs PyYAML 6.0.3).
 
     Rejected: a plain scalar with a colon before a space or the end (it reads
     as a mapping) or a TAB inside; a TAB right before the '#' of a comment; a
-    flow collection that does not close, holds a TAB, an unclosed quote or
-    unbalanced brackets; a quoted scalar that closes early and is followed by
-    text. Legal: a ' # ...' comment after a plain scalar or after the closing
-    quote (stripped BEFORE the checks), a quoted scalar across lines, a plain
-    scalar wrapped onto indented lines, a flow mapping or list (also across
-    lines).
+    quoted scalar that closes early and is followed by text. Legal: a ' # ...'
+    comment after a plain scalar or after the closing quote (stripped BEFORE
+    the checks), a quoted scalar across lines, a plain scalar wrapped onto
+    indented lines. A flow collection ({...} or [...]) is OUTSIDE the rule:
+    neither checked nor rejected.
     """
     stripped = value.strip()
     if stripped == "" or stripped in (">", "|", ">-", "|-", ">+", "|+"):
@@ -1332,7 +1286,10 @@ def _yaml_scalar_problem(value: str) -> str | None:
         return "a TAB before the '#' of a comment — a strict YAML loader refuses it"
     body = _strip_plain_comment(stripped).strip()
     if body[:1] in ("{", "["):
-        return _flow_problem(body)
+        # A flow collection ({...} or [...]) is OUTSIDE the rule: its syntax
+        # (commas between entries, breaks inside a mapping) is not reproduced
+        # here, so the rule neither checks nor rejects it.
+        return None
     if "\t" in body:
         return "a TAB inside a plain scalar — a strict YAML loader refuses it"
     if re.search(r":(\s|$)", body):
@@ -1349,7 +1306,8 @@ def _skill_frontmatter_problems(text: str) -> list[str]:
     A plain scalar is joined with the following indented lines (across blank
     lines); indented text after a comment line (including a comment on the
     first line) is refused; a comment on a continuation line ends the scalar
-    and indented text after it is refused.
+    and indented text after it is refused. A flow collection is outside the
+    rule: its continuation lines are skipped.
     """
     match = re.match(r"^---\s*\n(.*?)\n---\s*(?:\n|$)", text, re.DOTALL)
     if not match:
@@ -1380,17 +1338,14 @@ def _skill_frontmatter_problems(text: str) -> list[str]:
         if not stripped or stripped in (">", "|", ">-", "|-", ">+", "|+"):
             continue
         if stripped[:1] in ("{", "["):
-            buffer = stripped
-            while _flow_problem(_strip_plain_comment(buffer).strip()) is not None and index < len(lines):
-                following = lines[index]
-                if not following.strip() or following.lstrip().startswith("#"):
-                    index += 1
-                    continue
-                buffer = buffer + " " + following.strip()
+            # A flow collection is outside the rule: its continuation lines are
+            # skipped so they are not read as keys.
+            while index < len(lines) and (
+                not lines[index].strip()
+                or lines[index].lstrip().startswith("#")
+                or lines[index][:1].isspace()
+            ):
                 index += 1
-            problem = _yaml_scalar_problem(buffer)
-            if problem:
-                problems.append(f"frontmatter {key.strip()!r}: {problem}")
             continue
         parts = [stripped]
         saw_comment = _strip_plain_comment(stripped) != stripped

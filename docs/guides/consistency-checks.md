@@ -279,9 +279,9 @@ skipped); an indented text line after a comment line (including a comment on the
 first line, or on a continuation line) or after a closed quote fails; a trailing
 ` # ...` comment (a space before the `#`) is cut off BEFORE the checks (a tab or
 a colon inside the comment is fine), while a TAB right before the `#` is
-refused; a flow mapping or list (`{...}`, `[...]`) is parsed: it may span lines
-and carry a trailing comment, but an unclosed collection, a TAB inside it, an
-unclosed quote or unbalanced brackets fail. Every class is measured against
+refused. A flow mapping or list (`{...}`, `[...]`) is OUTSIDE the rule: the
+rule neither checks nor rejects it (its syntax — commas between entries, breaks
+inside a mapping — is not reproduced here). Every class is measured against
 PyYAML 6.0.3; the rule covers these scalar forms, not the whole of YAML. Then, that every top-level key of a
 skill's frontmatter is
 either a key of the Agent Skills specification (`name`, `description`,
