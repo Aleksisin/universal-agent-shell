@@ -293,8 +293,10 @@ every structural position the rule covers: in an unquoted key, in the gap
 before the colon of a quoted key, before the value, inside a plain scalar, in
 the gap before a `#` comment (also on the line of a flow value, where the `#`
 is looked up outside quotes), after a closing quote, in the indentation of a
-comment line or of a plain-scalar continuation line, in a TAB-only line, and at
-the line start of any line that stops a skipped flow or block body. A top-level
+comment line or of a plain-scalar continuation line, in a line of spaces and
+TABs, and at the start of a line (a TAB in column 0). A TAB inside a nested
+block — in lines with a space indent (a nested key value, a sequence item, a
+nested block body) — is outside the rule. A top-level
 line is split on the colon outside quotes (so `stray # a: b` and `stray:no-space`
 are not mappings). A top-level frontmatter line without a colon (except
 `...`, also with a trailing comment) is refused too: a strict YAML loader does

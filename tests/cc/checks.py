@@ -1372,7 +1372,10 @@ def _skill_frontmatter_problems(text: str) -> list[str]:
     between a quoted key and the colon, before the value, inside a plain
     scalar, in the gap before a comment, after a closing quote, in the
     indentation of a comment line or of a plain-scalar continuation line, in a
-    TAB-only line and at the line start (a TAB indent). A flow collection
+    line of spaces and TABs and at the start of a line (a TAB in column 0). A
+    TAB inside a nested block — in lines with a space indent (a nested key
+    value, a sequence item, a nested block body) — is outside the rule. A flow
+    collection
     ({...}, [...]) and a block scalar ('>', '|' with a chomping sign and/or
     indent digit) are OUTSIDE the rule ENTIRELY: their indicator, indent and
     body are not parsed and continuation lines are skipped (a line starting
@@ -1389,12 +1392,13 @@ def _skill_frontmatter_problems(text: str) -> list[str]:
     while index < len(lines):
         line = lines[index]
         index += 1
-        if line[:1] == "\t":
+        if "\t" in line:
             if line.strip() == "":
-                problems.append("frontmatter: a TAB-only line — a strict YAML loader refuses a TAB in indentation")
-            else:
+                problems.append("frontmatter: a line of spaces and TABs — a strict YAML loader refuses a TAB in indentation")
+                continue
+            if line[:1] == "\t":
                 problems.append("frontmatter: a TAB in the indentation of a line — a strict YAML loader refuses it")
-            continue
+                continue
         if not line.strip():
             continue
         if line.lstrip().startswith("#"):

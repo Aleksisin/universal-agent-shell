@@ -1034,6 +1034,20 @@ class ContourSpecChecksTest(unittest.TestCase):
         for label, text in good.items():
             self.assertEqual([], self._spec_failures({"demo": text}), label)
 
+    def test_round_eleven_shapes(self) -> None:
+        bad = {
+            "spaces-tab-only line after empty value": "---\nname: demo\ndescription:\n  \t\ntitle: x\nlicense: AGPL-3.0-only\n---\n",
+            "spaces-tab-only line at top": "---\nname: demo\n  \t\ndescription: Use when\nlicense: AGPL-3.0-only\n---\n",
+        }
+        for label, text in bad.items():
+            self.assertTrue(self._spec_failures({"demo": text}), label)
+        good = {
+            "quoted flow scalar with tab and hash": "---\nname: demo\ndescription: Use when\nmetadata: {a: \"x\t# y\"}\nlicense: AGPL-3.0-only\n---\n",
+            "nested block tab value out of rule": "---\nname: demo\ndescription: Use when\nmetadata:\n  owner:\tx\nlicense: AGPL-3.0-only\n---\n",
+        }
+        for label, text in good.items():
+            self.assertEqual([], self._spec_failures({"demo": text}), label)
+
     def test_declared_skill_total_is_compared_with_the_tree(self) -> None:
         sys.path.insert(0, str(ROOT))
         from tests.cc import checks  # noqa: E402
