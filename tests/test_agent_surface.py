@@ -963,13 +963,14 @@ class ContourSpecChecksTest(unittest.TestCase):
             "tab after the closing quote": '---\nname: demo\ndescription: "Use when." \t# c\nlicense: AGPL-3.0-only\n---\n',
             "tab before the value": "---\nname: demo\ndescription:\tUse when\nlicense: AGPL-3.0-only\n---\n",
             "tab in a comment-line indent": "---\nname: demo\ndescription: Use when the tree\n\t# c\nlicense: AGPL-3.0-only\n---\n",
+            "tab in a block scalar indent": "---\nname: demo\ndescription: >\n\tUse when the tree is dirty\nlicense: AGPL-3.0-only\n---\n",
         }
         for label, text in bad.items():
             self.assertTrue(self._spec_failures({"demo": text}), label)
         good = {
             "tab in the comment text": "---\nname: demo\ndescription: Use when the tree # note\ttab\nlicense: AGPL-3.0-only\n---\n",
             "tab in a quoted continuation": '---\nname: demo\ndescription: "Use when the tree\n\tis dirty."\nlicense: AGPL-3.0-only\n---\n',
-            "block scalar out of rule": "---\nname: demo\ndescription: >\n\tUse when the tree is dirty\nlicense: AGPL-3.0-only\n---\n",
+            "block scalar with spaces indent": "---\nname: demo\ndescription: >\n  Use when the tree is dirty\nlicense: AGPL-3.0-only\n---\n",
         }
         for label, text in good.items():
             self.assertEqual([], self._spec_failures({"demo": text}), label)
@@ -987,6 +988,27 @@ class ContourSpecChecksTest(unittest.TestCase):
         }
         for label, text in good.items():
             self.assertEqual([], self._spec_failures({"demo": text}), label)
+
+    def test_round_eight_shapes(self) -> None:
+        bad = {
+            "tab-only line after flow": "---\nname: demo\ndescription: Use when\nmetadata: {a: b}\n\t\ntitle: x\nlicense: AGPL-3.0-only\n---\n",
+            "tab comment after flow": "---\nname: demo\ndescription: Use when\nmetadata: {a: b}\n\t# c\nlicense: AGPL-3.0-only\n---\n",
+            "tab comment after block": "---\nname: demo\ndescription: >\n  Use when\n\t# c\nlicense: AGPL-3.0-only\n---\n",
+        }
+        for label, text in bad.items():
+            self.assertTrue(self._spec_failures({"demo": text}), label)
+        good = {
+            "block indicator with comment": "---\nname: demo\ndescription: > # note\n  Use when the tree is dirty\nlicense: AGPL-3.0-only\n---\n",
+            "block explicit indent": "---\nname: demo\ndescription: |2\n  Use when: the tree is dirty\nlicense: AGPL-3.0-only\n---\n",
+        }
+        for label, text in good.items():
+            self.assertEqual([], self._spec_failures({"demo": text}), label)
+        # A quoted key with a TAB or a colon is a valid YAML key: the scalar rule
+        # must not report a TAB for it (the unknown-key rule may still name it).
+        for key_line in ('"na\tme": x', '"desc: x": y'):
+            text = f"---\nname: demo\ndescription: Use when\n{key_line}\nlicense: AGPL-3.0-only\n---\n"
+            failures = self._spec_failures({"demo": text})
+            self.assertFalse([item for item in failures if "TAB" in item or "tab" in item], (key_line, failures))
 
     def test_declared_skill_total_is_compared_with_the_tree(self) -> None:
         sys.path.insert(0, str(ROOT))

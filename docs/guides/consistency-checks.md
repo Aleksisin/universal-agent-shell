@@ -281,12 +281,17 @@ trailing ` # ...` comment (a space or tab before the `#`) is cut off BEFORE the
 checks, so a tab or a colon inside the comment text is fine. A flow mapping or
 list (`{...}`, `[...]`) is OUTSIDE the rule: the rule neither checks nor
 rejects it (its syntax — commas between entries, breaks inside a mapping — is
-not reproduced here); a block scalar (`>`, `|` and their chomping forms) is
-outside the rule the same way — its indentation and its body are not parsed
-here. A TAB is refused in every structural position the rule covers: in the
-key, before the value, inside a plain scalar, in the gap before a `#` comment,
-after a closing quote, in the indentation of a comment line or a continuation
-line, and in a TAB-only line. A top-level frontmatter line without a colon (except
+not reproduced here); a block scalar (`>`, `|` with a chomping sign
+and/or an indent digit, also with a trailing comment) is outside the rule the
+same way — its indentation and its body are not parsed here. A quoted key may
+hold a colon or a TAB (a valid YAML key); a TAB in an unquoted key or in the
+gap between a quoted key and its colon is refused. A TAB is refused in every
+structural position the rule covers: in an unquoted key, in the gap before the
+colon of a quoted key, before the value, inside a plain scalar, in the gap
+before a `#` comment, after a closing quote, in the indentation of a comment
+line or of a plain-scalar continuation line, in a TAB-only line (also inside a
+flow collection or a block scalar) and at the start of a block-scalar body
+line. A top-level frontmatter line without a colon (except
 `...`) is refused too: a strict YAML loader does not read it as a key. Every
 class is measured against PyYAML 6.0.3; the rule covers these scalar forms,
 not the whole of YAML. Then, that every top-level key of a
