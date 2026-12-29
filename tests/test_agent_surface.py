@@ -924,6 +924,23 @@ class ContourSpecChecksTest(unittest.TestCase):
         for label, text in good.items():
             self.assertEqual([], self._spec_failures({"demo": text}), label)
 
+    def test_flow_collections_and_comment_on_continuation_line_are_measured(self) -> None:
+        bad = {
+            "flow bad quote": '---\nname: demo\ndescription: Use when\nmetadata: {owner: "someone}\nlicense: AGPL-3.0-only\n---\n',
+            "flow tab": "---\nname: demo\ndescription: Use when\nmetadata: {owner:\tsomeone}\nlicense: AGPL-3.0-only\n---\n",
+            "flow unbalanced": "---\nname: demo\ndescription: Use when\nmetadata: {a: [1, 2}\nlicense: AGPL-3.0-only\n---\n",
+            "tab before comment": "---\nname: demo\ndescription: Use when the tree\t# c\nlicense: AGPL-3.0-only\n---\n",
+            "comment on first line then indented": "---\nname: demo\ndescription: Use when the tree # note\n  more text\nlicense: AGPL-3.0-only\n---\n",
+        }
+        for label, text in bad.items():
+            self.assertTrue(self._spec_failures({"demo": text}), label)
+        good = {
+            "flow across lines": "---\nname: demo\ndescription: Use when\nmetadata: {owner: someone,\n  role: z}\nlicense: AGPL-3.0-only\n---\n",
+            "tab after comment": "---\nname: demo\ndescription: Use when the tree # c\tmore\nlicense: AGPL-3.0-only\n---\n",
+        }
+        for label, text in good.items():
+            self.assertEqual([], self._spec_failures({"demo": text}), label)
+
     def test_declared_skill_total_is_compared_with_the_tree(self) -> None:
         sys.path.insert(0, str(ROOT))
         from tests.cc import checks  # noqa: E402
