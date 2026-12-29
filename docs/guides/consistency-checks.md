@@ -274,11 +274,12 @@ space or the end of the scalar (it would open a nested mapping) and must not
 hold a TAB; a quoted scalar must close on its line or carry its opening quote
 across lines, and after the closing quote only a `#` comment may stand (an
 unescaped apostrophe closes a single-quoted scalar early); a plain scalar
-wraps onto indented continuation lines (across blank lines, up to a comment
-line); indented text after a closed quote fails; a trailing ` # ...` comment is
-not part of a plain scalar, and a flow mapping or list (`{...}`, `[...]`) is
-legal. Every class is measured against PyYAML 6.0.3; the rule covers these
-scalar forms, not the whole of YAML. Then, that every top-level key of a
+wraps onto indented continuation lines (across blank lines, with comment lines
+skipped); an indented text line after a comment line, or after a closed quote,
+fails; a trailing ` # ...` comment is cut off BEFORE the checks (a tab or a
+colon inside the comment is fine); a flow mapping or list (`{...}`, `[...]`) is
+legal unless it does not close on its line. Every class is measured against
+PyYAML 6.0.3; the rule covers these scalar forms, not the whole of YAML. Then, that every top-level key of a
 skill's frontmatter is
 either a key of the Agent Skills specification (`name`, `description`,
 `license`, `compatibility`, `metadata`, `allowed-tools`) or a declared shell

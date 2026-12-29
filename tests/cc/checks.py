@@ -1258,10 +1258,11 @@ def _yaml_scalar_problem(value: str) -> str | None:
     Measured 2026-12-29 against PyYAML 6.0.3: a plain (unquoted) description
     holding a colon before a space or the end of the scalar reads as a nested
     mapping ("mapping values are not allowed here"); a TAB inside a plain
-    scalar is refused; a quoted scalar that closes early (an unescaped
-    apostrophe) reads the same way. A '#' comment after a plain scalar or
-    after the closing quote is legal and stripped before the check; a quoted
-    scalar may span lines; a flow mapping or list ({...}, [...]) is legal.
+    scalar is refused; an unclosed flow collection ({...} or [...]) is refused;
+    a quoted scalar that closes early (an unescaped apostrophe) reads the same
+    way. A '#' comment after a plain scalar or after the closing quote is legal
+    and stripped BEFORE the checks (a TAB or a colon inside the comment is
+    fine); a quoted scalar may span lines; a flow mapping or list is legal.
     """
     stripped = value.strip()
     if stripped == "" or stripped in (">", "|", ">-", "|-", ">+", "|+"):
@@ -1277,11 +1278,14 @@ def _yaml_scalar_problem(value: str) -> str | None:
                 return "text after the closing double quote"
             return "text after the closing single quote (an unescaped apostrophe?)"
         return None
-    if stripped[:1] in ("{", "[") and stripped[-1:] in ("}", "]"):
-        return None
-    if "\t" in stripped:
-        return "a TAB inside a plain scalar — a strict YAML loader refuses it"
     body = _strip_plain_comment(stripped).rstrip()
+    if body[:1] in ("{", "["):
+        closing_bracket = "}" if body[0] == "{" else "]"
+        if body[-1:] != closing_bracket:
+            return "an unclosed flow collection — a strict YAML loader refuses it"
+        return None
+    if "\t" in body:
+        return "a TAB inside a plain scalar — a strict YAML loader refuses it"
     if re.search(r":(\s|$)", body):
         return "a plain scalar holds a colon before a space or the end — a strict YAML loader reads a mapping"
     return None
@@ -1292,9 +1296,10 @@ def _skill_frontmatter_problems(text: str) -> list[str]:
 
     A quoted scalar not closed on its own line is joined with the following
     lines (a multi-line quoted scalar is valid YAML); text with indentation
-    after a closed quote is refused by YAML. A plain scalar is joined with the
-    following indented lines (across blank lines, stopping at a comment or an
-    unindented line) the same way.
+    after a closed quote (across blank or comment lines) is refused by YAML.
+    A plain scalar is joined with the following indented lines (across blank
+    lines); indented text after a comment line is refused; comment lines are
+    skipped, not a terminator.
     """
     match = re.match(r"^---\s*\n(.*?)\n---\s*(?:\n|$)", text, re.DOTALL)
     if not match:
@@ -1316,23 +1321,36 @@ def _skill_frontmatter_problems(text: str) -> list[str]:
             problem = _yaml_scalar_problem(stripped)
             if problem:
                 problems.append(f"frontmatter {key.strip()!r}: {problem}")
-            elif index < len(lines) and lines[index][:1].isspace() and lines[index].strip() and not lines[index].lstrip().startswith("#"):
+            look = index
+            while look < len(lines) and (not lines[look].strip() or lines[look].lstrip().startswith("#")):
+                look += 1
+            if look < len(lines) and lines[look][:1].isspace():
                 problems.append(f"frontmatter {key.strip()!r}: indented text after the closing quote — a strict YAML loader refuses it")
             continue
-        if stripped and stripped not in (">", "|", ">-", "|-", ">+", "|+"):
-            parts = [stripped]
-            while index < len(lines):
-                following = lines[index]
-                if not following.strip():
-                    index += 1
-                    continue
-                if following.lstrip().startswith("#") or not following[:1].isspace():
-                    break
-                parts.append(following.strip())
+        if not stripped or stripped in (">", "|", ">-", "|-", ">+", "|+"):
+            continue
+        parts = [stripped]
+        saw_comment = False
+        flagged = False
+        while index < len(lines):
+            following = lines[index]
+            if not following.strip():
                 index += 1
-            stripped = " ".join(parts)
-        problem = _yaml_scalar_problem(stripped)
-        if problem:
+                continue
+            if following.lstrip().startswith("#"):
+                saw_comment = True
+                index += 1
+                continue
+            if not following[:1].isspace():
+                break
+            if saw_comment:
+                problems.append(f"frontmatter {key.strip()!r}: indented text after a comment line — a strict YAML loader refuses it")
+                flagged = True
+                break
+            parts.append(following.strip())
+            index += 1
+        problem = _yaml_scalar_problem(" ".join(parts))
+        if problem and not flagged:
             problems.append(f"frontmatter {key.strip()!r}: {problem}")
     return problems
 

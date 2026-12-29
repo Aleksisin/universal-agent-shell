@@ -909,6 +909,21 @@ class ContourSpecChecksTest(unittest.TestCase):
             failures = self._spec_failures({"demo": text})
             self.assertTrue(failures, label)
 
+    def test_comment_line_and_indented_text_shapes_are_measured(self) -> None:
+        bad = {
+            "plain + comment line + indented": "---\nname: demo\ndescription: Use when the tree is dirty and\n  # note: here\n  the pipeline runs: digest import.\nlicense: AGPL-3.0-only\n---\n",
+            "quoted + comment + indented": '---\nname: demo\ndescription: "Use when the tree is dirty."\n  # c\n  more text\nlicense: AGPL-3.0-only\n---\n',
+            "unclosed flow": "---\nname: demo\ndescription: Use when the map is small\nmetadata: {owner: someone\nlicense: AGPL-3.0-only\n---\n",
+        }
+        for label, text in bad.items():
+            self.assertTrue(self._spec_failures({"demo": text}), label)
+        good = {
+            "comment with tab": "---\nname: demo\ndescription: Use when the tree is dirty # note\ttab\nlicense: AGPL-3.0-only\n---\n",
+            "flow with comment": "---\nname: demo\ndescription: Use when the map is small\nmetadata: {owner: someone} # c\nlicense: AGPL-3.0-only\n---\n",
+        }
+        for label, text in good.items():
+            self.assertEqual([], self._spec_failures({"demo": text}), label)
+
     def test_declared_skill_total_is_compared_with_the_tree(self) -> None:
         sys.path.insert(0, str(ROOT))
         from tests.cc import checks  # noqa: E402
