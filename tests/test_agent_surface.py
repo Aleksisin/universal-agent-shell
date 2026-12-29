@@ -962,6 +962,10 @@ class ContourSpecChecksTest(unittest.TestCase):
             "tab in the gap before a comment": "---\nname: demo\ndescription: Use when the tree\t # c\nlicense: AGPL-3.0-only\n---\n",
             "tab after the closing quote": '---\nname: demo\ndescription: "Use when." \t# c\nlicense: AGPL-3.0-only\n---\n',
             "tab before the value": "---\nname: demo\ndescription:\tUse when\nlicense: AGPL-3.0-only\n---\n",
+            "block scalar tab indent": "---\nname: demo\ndescription: >\n\tUse when the tree is dirty\nlicense: AGPL-3.0-only\n---\n",
+            "block indicator tab": "---\nname: demo\ndescription: >\t\n  Use when the tree is dirty\nlicense: AGPL-3.0-only\n---\n",
+            "flow tab comment": "---\nname: demo\ndescription: Use when\nmetadata: {a: b}\n\t# c\nlicense: AGPL-3.0-only\n---\n",
+            "flow continuation space tab": "---\nname: demo\ndescription: Use when\nmetadata: {a: b,\n  \tc: d}\nlicense: AGPL-3.0-only\n---\n",
         }
         for label, text in bad.items():
             self.assertTrue(self._spec_failures({"demo": text}), label)
@@ -969,10 +973,6 @@ class ContourSpecChecksTest(unittest.TestCase):
             "tab in the comment text": "---\nname: demo\ndescription: Use when the tree # note\ttab\nlicense: AGPL-3.0-only\n---\n",
             "tab in a quoted continuation": '---\nname: demo\ndescription: "Use when the tree\n\tis dirty."\nlicense: AGPL-3.0-only\n---\n',
             "block scalar with spaces indent": "---\nname: demo\ndescription: >\n  Use when the tree is dirty\nlicense: AGPL-3.0-only\n---\n",
-            "block scalar tab indent out of rule": "---\nname: demo\ndescription: >\n\tUse when the tree is dirty\nlicense: AGPL-3.0-only\n---\n",
-            "block indicator tab out of rule": "---\nname: demo\ndescription: >\t\n  Use when the tree is dirty\nlicense: AGPL-3.0-only\n---\n",
-            "flow collection tab continuation out of rule": "---\nname: demo\ndescription: Use when\nmetadata: {a: b,\n  \tc: d}\nlicense: AGPL-3.0-only\n---\n",
-            "flow collection tab comment out of rule": "---\nname: demo\ndescription: Use when\nmetadata: {a: b}\n\t# c\nlicense: AGPL-3.0-only\n---\n",
         }
         for label, text in good.items():
             self.assertEqual([], self._spec_failures({"demo": text}), label)

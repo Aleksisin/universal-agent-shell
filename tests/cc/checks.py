@@ -1258,21 +1258,63 @@ def _closing_quote_index(text: str, quote: str) -> int:
     return -1
 
 
+def _find_comment(text: str) -> int | None:
+    """Index of the '#' opening a YAML comment (outside quotes), or None.
+
+    A comment starts with '#' at the line start or after a space/TAB; a quote
+    opens a scalar only at a token boundary (line start, space, TAB, colon,
+    comma, bracket) — an apostrophe inside a plain word like "it's" is not a
+    quote. A double quote is escaped by a backslash, a single quote by
+    doubling.
+    """
+    in_single = False
+    in_double = False
+    index = 0
+    length = len(text)
+    while index < length:
+        char = text[index]
+        if in_double:
+            if char == "\\":
+                index += 2
+                continue
+            if char == '"':
+                in_double = False
+            index += 1
+            continue
+        if in_single:
+            if char == "'":
+                if index + 1 < length and text[index + 1] == "'":
+                    index += 2
+                    continue
+                in_single = False
+            index += 1
+            continue
+        boundary = index == 0 or text[index - 1] in " \t:,[{"
+        if char == '"' and boundary:
+            in_double = True
+        elif char == "'" and boundary:
+            in_single = True
+        elif char == "#" and (index == 0 or text[index - 1] in " \t"):
+            return index
+        index += 1
+    return None
+
+
 def _split_comment(text: str) -> tuple[str, str, bool]:
     """Split a line into its body and a trailing ' # ...' comment.
 
-    A YAML comment starts with '#' preceded by a space or a TAB; returns
-    (body, whitespace gap before '#', whether a comment is present). A TAB in
-    the gap ('tree \t # c') is refused by PyYAML — the gap is returned apart,
-    and the comment text is never checked (a TAB inside it is legal).
+    Returns (body, whitespace gap before '#', whether a comment is present). A
+    TAB in the gap ('tree \t # c') is refused by PyYAML — the gap is returned
+    apart, and the comment text is never checked (a TAB inside it is legal). A
+    '#' inside quotes is not a comment.
     """
-    for index, char in enumerate(text):
-        if char == "#" and (index == 0 or text[index - 1] in " \t"):
-            start = index
-            while start > 0 and text[start - 1] in " \t":
-                start -= 1
-            return text[:start], text[start:index], True
-    return text, "", False
+    position = _find_comment(text)
+    if position is None:
+        return text, "", False
+    start = position
+    while start > 0 and text[start - 1] in " \t":
+        start -= 1
+    return text[:start], text[start:position], True
 
 
 def _lead_ws(text: str) -> str:
@@ -1289,23 +1331,29 @@ def _split_key_value(line: str) -> tuple[str, bool, str, str] | None:
     """Split a top-level line into key, quoted flag, gap and tail.
 
     Returns (key, key_quoted, gap_before_colon, tail_after_colon) or None when
-    there is no colon outside quotes. A quoted key may hold a colon and a TAB
-    (PyYAML accepts them); a TAB in an unquoted key is refused.
+    no mapping is recognised. A quoted key may hold a colon and a TAB (PyYAML
+    accepts them) and must close, followed by a colon. For an unquoted key the
+    mapping colon is the one followed by a space, a TAB or the line end
+    ('foo:bar: v' -> key 'foo:bar'); a TAB in the key is refused.
     """
+    comment_at = _find_comment(line)
+    limit = len(line) if comment_at is None else comment_at
     if line[:1] in ("'", '"'):
         quote = line[0]
         closing = _closing_quote_index(line, quote)
-        if closing < 0:
+        if closing < 0 or closing >= limit:
             return None
         rest = line[closing + 1:]
         gap = _lead_ws(rest)
-        if rest[len(gap):len(gap) + 1] != ":":
+        colon = closing + 1 + len(gap)
+        if colon >= limit or line[colon] != ":":
             return None
-        return line[:closing + 1], True, gap, rest[len(gap) + 1:]
-    if ":" not in line:
-        return None
-    key, _, raw = line.partition(":")
-    return key, False, "", raw
+        return line[:closing + 1], True, gap, line[colon + 1:]
+    for index in range(limit):
+        char = line[index]
+        if char == ":" and (index + 1 == len(line) or line[index + 1] in " \t"):
+            return line[:index], False, "", line[index + 1:]
+    return None
 
 
 def _skill_frontmatter_problems(text: str) -> list[str]:
@@ -1318,18 +1366,19 @@ def _skill_frontmatter_problems(text: str) -> list[str]:
     (across blank lines); indented text after a comment line (including a
     comment on the first line) is refused; a comment on a continuation line
     ends the scalar and indented text after it is refused. A top-level line
-    without a colon (except '...') is refused. A TAB is refused in every
-    structural position the rule covers: in an unquoted key, in the gap
+    without a mapping (a colon outside quotes followed by a space, a TAB or the
+    line end; '...' with an optional comment) is refused. A TAB is refused in
+    every structural position the rule covers: in an unquoted key, in the gap
     between a quoted key and the colon, before the value, inside a plain
     scalar, in the gap before a comment, after a closing quote, in the
     indentation of a comment line or of a plain-scalar continuation line, in a
-    TAB-only line. A flow collection ({...}, [...]) and a block scalar ('>', '|'
-    with a chomping sign and/or indent digit) are OUTSIDE the rule ENTIRELY:
-    their indicator, indent and body are not parsed and continuation lines are
-    skipped; only a TAB before a comment on the flow-value line itself is
-    checked. An empty value ('description:' or 'description: # c') opens a
-    nested block: its lines are read by the common loop, not as a plain-scalar
-    continuation.
+    TAB-only line and at the line start (a TAB indent). A flow collection
+    ({...}, [...]) and a block scalar ('>', '|' with a chomping sign and/or
+    indent digit) are OUTSIDE the rule ENTIRELY: their indicator, indent and
+    body are not parsed and continuation lines are skipped (a line starting
+    with a TAB and a TAB-only line are still checked). An empty value
+    ('description:' or 'description: # c') opens a nested block: its lines are
+    read by the common loop, not as a plain-scalar continuation.
     """
     match = re.match(r"^---\s*\n(.*?)\n---\s*(?:\n|$)", text, re.DOTALL)
     if not match:
@@ -1340,8 +1389,11 @@ def _skill_frontmatter_problems(text: str) -> list[str]:
     while index < len(lines):
         line = lines[index]
         index += 1
-        if line.strip() == "" and "\t" in line:
-            problems.append("frontmatter: a TAB-only line — a strict YAML loader refuses a TAB in indentation")
+        if line[:1] == "\t":
+            if line.strip() == "":
+                problems.append("frontmatter: a TAB-only line — a strict YAML loader refuses a TAB in indentation")
+            else:
+                problems.append("frontmatter: a TAB in the indentation of a line — a strict YAML loader refuses it")
             continue
         if not line.strip():
             continue
@@ -1349,21 +1401,19 @@ def _skill_frontmatter_problems(text: str) -> list[str]:
             if "\t" in _lead_ws(line):
                 problems.append("frontmatter: a TAB in the indentation of a comment line — a strict YAML loader refuses it")
             continue
-        if line[:1] in (" ", "\t"):
+        if line[:1] == " ":
             continue
         split = _split_key_value(line)
         if split is None:
-            if ":" not in line:
-                dots_body, dots_gap, _ = _split_comment(line)
-                if dots_body.strip() == "...":
-                    if "\t" in dots_gap:
-                        problems.append("frontmatter: a TAB before the '#' of a comment — a strict YAML loader refuses it")
-                    continue
-                if line.strip() != "...":
-                    problems.append(
-                        f"frontmatter: a top-level line without a colon {line.strip()!r} — "
-                        "a strict YAML loader does not read it as a key"
-                    )
+            dots_body, dots_gap, _ = _split_comment(line)
+            if dots_body.strip() == "...":
+                if "\t" in dots_gap or "\t" in dots_body[len("..."):]:
+                    problems.append("frontmatter: a TAB before the '#' of a comment — a strict YAML loader refuses it")
+                continue
+            problems.append(
+                f"frontmatter: a top-level line without a mapping {line.strip()!r} — "
+                "a strict YAML loader does not read it as a key"
+            )
             continue
         key, key_quoted, key_gap, raw = split
         label = key.strip().strip("'\"")
@@ -1399,19 +1449,21 @@ def _skill_frontmatter_problems(text: str) -> list[str]:
             while look < len(lines) and (not lines[look].strip() or lines[look].lstrip().startswith("#")):
                 if lines[look].strip() == "" and "\t" in lines[look]:
                     problems.append(f"frontmatter {label!r}: a TAB-only line — a strict YAML loader refuses a TAB in indentation")
-                elif "\t" in _lead_ws(lines[look]):
+                elif lines[look][:1] != "\t" and "\t" in _lead_ws(lines[look]):
                     problems.append(f"frontmatter {label!r}: a TAB in the indentation of a comment line — a strict YAML loader refuses it")
                 look += 1
-            if look < len(lines) and lines[look][:1] in (" ", "\t"):
+            if look < len(lines) and lines[look][:1] == " ":
                 problems.append(f"frontmatter {label!r}: indented text after the closing quote — a strict YAML loader refuses it")
             continue
-        indicator_body, _, _ = _split_comment(value)
+        indicator_body, indicator_gap, _ = _split_comment(value)
         if _BLOCK_INDICATOR_RE.match(indicator_body.rstrip()):
-            # A block scalar is OUTSIDE the rule entirely: neither the
-            # indicator nor the body is parsed (no indent or TAB checks). Its
-            # continuation lines are skipped.
-            while index < len(lines) and (
-                not lines[index].strip() or lines[index][:1] in (" ", "\t")
+            if "\t" in indicator_body or "\t" in indicator_gap:
+                problems.append(f"frontmatter {label!r}: a TAB after the block-scalar indicator — a strict YAML loader refuses it")
+            # A block scalar is OUTSIDE the rule: its body is not parsed. Lines
+            # with a space indent are skipped; a line starting with a TAB stops
+            # the skip and is checked by the common loop.
+            while index < len(lines) and lines[index][:1] != "\t" and (
+                not lines[index].strip() or lines[index][:1] == " "
             ):
                 index += 1
             continue
@@ -1419,13 +1471,17 @@ def _skill_frontmatter_problems(text: str) -> list[str]:
             flow_body, flow_gap, _ = _split_comment(value)
             if "\t" in flow_gap:
                 problems.append(f"frontmatter {label!r}: a TAB before the '#' of a comment — a strict YAML loader refuses it")
-            # A flow collection is OUTSIDE the rule entirely: its continuation
-            # lines are skipped, the body is not parsed.
-            while index < len(lines) and (
+            # A flow collection is OUTSIDE the rule: its body is not parsed.
+            # Lines with a space indent and comment lines are skipped; a line
+            # starting with a TAB stops the skip.
+            while index < len(lines) and lines[index][:1] != "\t" and (
                 not lines[index].strip()
                 or lines[index].lstrip().startswith("#")
-                or lines[index][:1] in (" ", "\t")
+                or lines[index][:1] == " "
             ):
+                if "\t" in _lead_ws(lines[index]):
+                    problems.append(f"frontmatter {label!r}: a TAB in the indentation of a flow line — a strict YAML loader refuses it")
+                    break
                 index += 1
             continue
         body, gap, has_comment = _split_comment(value)
