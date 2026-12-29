@@ -283,20 +283,17 @@ list (`{...}`, `[...]`) is OUTSIDE the rule: the rule neither checks nor
 rejects it (its syntax — commas between entries, breaks inside a mapping — is
 not reproduced here); a block scalar (`>`, `|` with a chomping sign
 and/or an indent digit, also with a trailing comment) is outside the rule the
-same way — its body is not parsed here; a TAB after the indicator, in a
-TAB-only line, at the start of a body line, or after a space indent shorter
-than the block indent (the digit of the indicator, when named, sets that
-indent; otherwise the first content line does) is still refused. An empty value (`description:` or
+same way and ENTIRELY: its indicator, indent and body are not parsed here (no
+TAB check inside them either). An empty value (`description:` or
 `description: # c`) opens a nested block: its lines are read as ordinary
 lines, not as a plain-scalar continuation. A quoted key may hold a colon or a
 TAB (a valid YAML key); a TAB in an unquoted key or in the gap between a
-quoted key and its colon is refused. A TAB is refused in every
-structural position the rule covers: in an unquoted key, in the gap before the
-colon of a quoted key, before the value, inside a plain scalar, in the gap
-before a `#` comment, after a closing quote, in the indentation of a comment
-line or of a plain-scalar continuation line, in a TAB-only line (also inside a
-flow collection or a block scalar), in the indent of a flow-continuation line
-and at the start of a block-scalar body line. A top-level frontmatter line without a colon (except
+quoted key and its colon is refused. A TAB is refused in every structural
+position the rule covers: in an unquoted key, in the gap before the colon of a
+quoted key, before the value, inside a plain scalar, in the gap before a `#`
+comment (also on the line of a flow value), after a closing quote, in the
+indentation of a comment line or of a plain-scalar continuation line, and in a
+TAB-only line. A top-level frontmatter line without a colon (except
 `...`, also with a trailing comment) is refused too: a strict YAML loader does
 not read it as a key. Every
 class is measured against PyYAML 6.0.3; the rule covers these scalar forms,

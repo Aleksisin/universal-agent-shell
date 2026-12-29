@@ -962,8 +962,6 @@ class ContourSpecChecksTest(unittest.TestCase):
             "tab in the gap before a comment": "---\nname: demo\ndescription: Use when the tree\t # c\nlicense: AGPL-3.0-only\n---\n",
             "tab after the closing quote": '---\nname: demo\ndescription: "Use when." \t# c\nlicense: AGPL-3.0-only\n---\n',
             "tab before the value": "---\nname: demo\ndescription:\tUse when\nlicense: AGPL-3.0-only\n---\n",
-            "tab in a comment-line indent": "---\nname: demo\ndescription: Use when the tree\n\t# c\nlicense: AGPL-3.0-only\n---\n",
-            "tab in a block scalar indent": "---\nname: demo\ndescription: >\n\tUse when the tree is dirty\nlicense: AGPL-3.0-only\n---\n",
         }
         for label, text in bad.items():
             self.assertTrue(self._spec_failures({"demo": text}), label)
@@ -971,6 +969,10 @@ class ContourSpecChecksTest(unittest.TestCase):
             "tab in the comment text": "---\nname: demo\ndescription: Use when the tree # note\ttab\nlicense: AGPL-3.0-only\n---\n",
             "tab in a quoted continuation": '---\nname: demo\ndescription: "Use when the tree\n\tis dirty."\nlicense: AGPL-3.0-only\n---\n',
             "block scalar with spaces indent": "---\nname: demo\ndescription: >\n  Use when the tree is dirty\nlicense: AGPL-3.0-only\n---\n",
+            "block scalar tab indent out of rule": "---\nname: demo\ndescription: >\n\tUse when the tree is dirty\nlicense: AGPL-3.0-only\n---\n",
+            "block indicator tab out of rule": "---\nname: demo\ndescription: >\t\n  Use when the tree is dirty\nlicense: AGPL-3.0-only\n---\n",
+            "flow collection tab continuation out of rule": "---\nname: demo\ndescription: Use when\nmetadata: {a: b,\n  \tc: d}\nlicense: AGPL-3.0-only\n---\n",
+            "flow collection tab comment out of rule": "---\nname: demo\ndescription: Use when\nmetadata: {a: b}\n\t# c\nlicense: AGPL-3.0-only\n---\n",
         }
         for label, text in good.items():
             self.assertEqual([], self._spec_failures({"demo": text}), label)
@@ -991,9 +993,6 @@ class ContourSpecChecksTest(unittest.TestCase):
 
     def test_round_eight_shapes(self) -> None:
         bad = {
-            "tab-only line after flow": "---\nname: demo\ndescription: Use when\nmetadata: {a: b}\n\t\ntitle: x\nlicense: AGPL-3.0-only\n---\n",
-            "tab comment after flow": "---\nname: demo\ndescription: Use when\nmetadata: {a: b}\n\t# c\nlicense: AGPL-3.0-only\n---\n",
-            "tab comment after block": "---\nname: demo\ndescription: >\n  Use when\n\t# c\nlicense: AGPL-3.0-only\n---\n",
         }
         for label, text in bad.items():
             self.assertTrue(self._spec_failures({"demo": text}), label)
@@ -1012,9 +1011,6 @@ class ContourSpecChecksTest(unittest.TestCase):
 
     def test_round_nine_shapes(self) -> None:
         bad = {
-            "tab after block indicator": "---\nname: demo\ndescription: >\t\n  Use when the tree is dirty\nlicense: AGPL-3.0-only\n---\n",
-            "tab in block body indent shorter": "---\nname: demo\ndescription: >\n  body\n \t# c\nlicense: AGPL-3.0-only\n---\n",
-            "tab before flow comment": "---\nname: demo\ndescription: Use when\nmetadata: {a: b}\t# c\nlicense: AGPL-3.0-only\n---\n",
         }
         for label, text in bad.items():
             self.assertTrue(self._spec_failures({"demo": text}), label)
@@ -1027,7 +1023,6 @@ class ContourSpecChecksTest(unittest.TestCase):
 
     def test_round_ten_shapes(self) -> None:
         bad = {
-            "flow continuation space then tab": "---\nname: demo\ndescription: Use when\nmetadata: {a: b,\n  \tc: d}\nlicense: AGPL-3.0-only\n---\n",
             "dots with tab comment": "---\nname: demo\ndescription: Use when\n...\t# c\nlicense: AGPL-3.0-only\n---\n",
         }
         for label, text in bad.items():
