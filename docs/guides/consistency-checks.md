@@ -283,8 +283,10 @@ line, or on a continuation line) or after a closed quote fails; a trailing
 a colon inside the comment is fine), while a TAB right before the `#` is
 refused. A flow mapping or list (`{...}`, `[...]`) is OUTSIDE the rule: the
 rule neither checks nor rejects it (its syntax — commas between entries, breaks
-inside a mapping — is not reproduced here). Every class is measured against
-PyYAML 6.0.3; the rule covers these scalar forms, not the whole of YAML. Then, that every top-level key of a
+inside a mapping — is not reproduced here). A top-level frontmatter line
+without a colon (except `...`) is refused too: a strict YAML loader does not
+read it as a key. Every class is measured against PyYAML 6.0.3; the rule covers
+these scalar forms, not the whole of YAML. Then, that every top-level key of a
 skill's frontmatter is
 either a key of the Agent Skills specification (`name`, `description`,
 `license`, `compatibility`, `metadata`, `allowed-tools`) or a declared shell

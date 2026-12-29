@@ -951,6 +951,12 @@ class ContourSpecChecksTest(unittest.TestCase):
         for label, text in good.items():
             self.assertEqual([], self._spec_failures({"demo": text}), label)
 
+    def test_top_level_line_without_colon_is_measured(self) -> None:
+        bad = "---\nname: demo\ndescription: Use when\nstray text\nlicense: AGPL-3.0-only\n---\n"
+        self.assertTrue(self._spec_failures({"demo": bad}))
+        good = "---\nname: demo\ndescription: Use when\n...\nlicense: AGPL-3.0-only\n---\n"
+        self.assertEqual([], self._spec_failures({"demo": good}))
+
     def test_declared_skill_total_is_compared_with_the_tree(self) -> None:
         sys.path.insert(0, str(ROOT))
         from tests.cc import checks  # noqa: E402

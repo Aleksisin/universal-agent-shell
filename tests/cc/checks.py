@@ -1309,8 +1309,9 @@ def _skill_frontmatter_problems(text: str) -> list[str]:
     A plain scalar is joined with the following indented lines (across blank
     lines); indented text after a comment line (including a comment on the
     first line) is refused; a comment on a continuation line ends the scalar
-    and indented text after it is refused. A flow collection is outside the
-    rule: its continuation lines are skipped.
+    and indented text after it is refused. A top-level line without a colon
+    (except '...') is refused: a strict YAML loader does not read it as a key.
+    A flow collection is outside the rule: its continuation lines are skipped.
     """
     match = re.match(r"^---\s*\n(.*?)\n---\s*(?:\n|$)", text, re.DOTALL)
     if not match:
@@ -1321,7 +1322,14 @@ def _skill_frontmatter_problems(text: str) -> list[str]:
     while index < len(lines):
         line = lines[index]
         index += 1
-        if not line.strip() or line[:1].isspace() or line.lstrip().startswith("#") or ":" not in line:
+        if not line.strip() or line[:1].isspace() or line.lstrip().startswith("#"):
+            continue
+        if ":" not in line:
+            if line.strip() != "...":
+                problems.append(
+                    f"frontmatter: a top-level line without a colon {line.strip()!r} — "
+                    "a strict YAML loader does not read it as a key"
+                )
             continue
         key, _, value = line.partition(":")
         stripped = value.strip()
