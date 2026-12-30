@@ -649,51 +649,98 @@ class ArchitectureDiagramSyncTest(unittest.TestCase):
 
     PAGE = ROOT / "docs" / "guides" / "diagrams" / "shell-architecture.html"
     STATIC = ROOT / "docs" / "guides" / "diagrams" / "shell-architecture.svg"
+    README = ROOT / "README.md"
     CLICK_HINT = "click a zone for its detail table · on divergence the tree is correct, this map is a projection"
     STATIC_HINT = (
         "interactive detail tables live in docs/guides/diagrams/shell-architecture.html"
         " · on divergence the tree is correct, this map is a projection"
     )
+    WORDS = {
+        1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six",
+        7: "seven", 8: "eight", 9: "nine", 10: "ten", 11: "eleven", 12: "twelve",
+        13: "thirteen", 14: "fourteen", 15: "fifteen", 16: "sixteen",
+        17: "seventeen", 18: "eighteen", 19: "nineteen", 20: "twenty",
+    }
 
     @staticmethod
-    def _measure() -> dict:
+    def _read(rel: str) -> str:
+        return (ROOT / rel).read_text(encoding="utf-8")
+
+    @classmethod
+    def _payload(cls) -> dict:
+        block = re.search(r'<script id="shell-map-data" type="application/json">(.*?)</script>',
+                          cls.PAGE.read_text(encoding="utf-8"), re.S)
+        if block is None:
+            raise AssertionError("script#shell-map-data is missing from the page")
+        return json.loads(block.group(1))
+
+    @classmethod
+    def _zones(cls) -> list[str]:
+        return re.findall(r'<g class="zone" data-zone="([^"]+)"', cls.PAGE.read_text(encoding="utf-8"))
+
+    @classmethod
+    def _measure(cls) -> dict:
         sys.path.insert(0, str(ROOT))
         from tests.cc import checks  # noqa: E402
+        from risk_engine import risk_common  # noqa: E402
 
-        def read(rel: str) -> str:
-            return (ROOT / rel).read_text(encoding="utf-8")
-
-        def payload(rel: str) -> dict:
-            return json.loads(read(rel))
-
-        settings = payload(".claude/settings.json")
-        invariants = payload("policy/invariants.json")
-        schema = payload("policy/review-artifact.schema.json")
-        budget = payload("tests/validation-budget.json")
-        patterns = payload("tests/skill_risk_patterns.json")
-        guard = payload(".claude/guard-config.json")
-        rulebook = read("AGENTS.md").splitlines()
+        settings = json.loads(cls._read(".claude/settings.json"))
+        invariants = json.loads(cls._read("policy/invariants.json"))
+        schema = json.loads(cls._read("policy/review-artifact.schema.json"))
+        budget = json.loads(cls._read("tests/validation-budget.json"))
+        patterns = json.loads(cls._read("tests/skill_risk_patterns.json"))
+        guard = json.loads(cls._read(".claude/guard-config.json"))
+        mirrors = json.loads(cls._read("docs/handoff/mirrors.json"))
+        rulebook = cls._read("AGENTS.md").splitlines()
         severities = [item["severity"] for item in invariants["invariants"]]
+        skill_dirs = [
+            d for d in (ROOT / ".claude" / "skills").iterdir()
+            if d.is_dir() and not d.name.startswith(".") and d.name != "__pycache__"
+        ]
         skill_files = [
             path for path in (ROOT / ".claude" / "skills").rglob("*")
             if path.is_file() and "__pycache__" not in path.parts and path.suffix != ".pyc"
         ]
+        agents = [p.read_text(encoding="utf-8") for p in sorted((ROOT / ".claude" / "agents").glob("*.md"))]
+        bash_roles = sum(
+            1 for text in agents
+            if "tools:" in text and "Bash" in text.split("tools:", 1)[1].splitlines()[0]
+        )
+        adr_numbers = sorted(
+            int(match.group(1))
+            for match in (re.match(r"ADR-(\d+)", p.name) for p in (ROOT / "docs" / "decisions").glob("ADR-*.md"))
+            if match and int(match.group(1)) > 0
+        )
+        hooks = []
+        for event, arr in settings.get("hooks", {}).items():
+            for item in arr:
+                for hook in item.get("hooks", []):
+                    name = re.search(r"hooks/([\w.]+)\.py", hook.get("command", ""))
+                    hooks.append((event, item.get("matcher") or "", hook.get("timeout"), name.group(1) + ".py" if name else ""))
+        rule_numbers = [
+            int(number) for number in re.findall(r"^\*\*R(\d+) —", cls._read("docs/guides/coding-standards.md"), re.M)
+        ]
         return {
-            "version": read("VERSION").strip(),
+            "version": cls._read("VERSION").strip(),
             "rulebook_lines": len(rulebook),
             "rulebook_sections": sum(1 for line in rulebook if line.startswith("## ")),
-            "roles": len(list((ROOT / ".claude" / "agents").glob("*.md"))),
+            "roles": len(agents),
+            "bash_roles": bash_roles,
+            "read_only_roles": len(agents) - bash_roles,
             "codex_agents": len(list((ROOT / ".codex" / "agents").glob("*.toml"))),
             "commands": len(list((ROOT / ".claude" / "commands").glob("*.md"))),
             "rules": len(list((ROOT / ".claude" / "rules").glob("*.md"))),
-            "hooks": sum(len(m.get("hooks", [])) for arr in settings.get("hooks", {}).values() for m in arr),
-            "skills": len([d for d in (ROOT / ".claude" / "skills").iterdir() if d.is_dir()]),
+            "hooks": len(hooks),
+            "hooks_rows": hooks,
+            "hook_files": len(list((ROOT / ".claude" / "hooks").glob("*.py"))),
+            "skills": len(skill_dirs),
             "skill_files": len(skill_files),
             "agent_memory": len(list((ROOT / ".claude" / "agent-memory").glob("*/MEMORY.md"))),
             "scripts": len(list((ROOT / "scripts").glob("*.py"))),
             "checks": len(checks.CHECKS),
-            "ritual_steps": len(re.findall(r"results\.append\(_run\(", read("tests/precommit.py"))),
-            "gate_stages": len(re.findall(r'\("[a-z_]+", stage_[a-z_]+\)', read("tests/acceptance_gate.py"))),
+            "ritual_steps": len(re.findall(r"results\.append\(_run\(", cls._read("tests/precommit.py"))),
+            "githooks": len([p for p in (ROOT / ".githooks").iterdir() if p.is_file()]),
+            "gate_stages": len(re.findall(r'\("[a-z_]+", stage_[a-z_]+\)', cls._read("tests/acceptance_gate.py"))),
             "invariants": len(invariants["invariants"]),
             "critical": severities.count("CRITICAL"),
             "high_risk": severities.count("HIGH_RISK"),
@@ -702,14 +749,17 @@ class ArchitectureDiagramSyncTest(unittest.TestCase):
             "risk_modules": len(list((ROOT / "risk_engine").glob("*.py"))),
             "artifact_fields": len(schema["required"]),
             "adrs": len(list((ROOT / "docs" / "decisions").glob("*.md"))),
+            "adr_lo": min(adr_numbers),
+            "adr_hi": max(adr_numbers),
             "guides": len(list((ROOT / "docs" / "guides").glob("*.md"))),
             "reports": len(list((ROOT / "reports").glob("*"))),
             "templates": len([
                 p for p in (ROOT / "templates").rglob("*")
                 if p.is_file() and "__pycache__" not in p.parts and p.suffix != ".pyc"
             ]),
+            "feature_templates": len(list((ROOT / "templates" / "feature").glob("*.md"))),
             "red_files": len(list((ROOT / "verify" / "red").glob("*"))),
-            "ledger_rows": max(0, len([line for line in read("verify/ledger.tsv").splitlines() if line.strip()]) - 1),
+            "ledger_rows": max(0, len([line for line in cls._read("verify/ledger.tsv").splitlines() if line.strip()]) - 1),
             "risk_patterns": len(patterns["patterns"]),
             "risk_classes": len({item["class"] for item in patterns["patterns"]}),
             "budget_max_warnings": budget["maxWarnings"],
@@ -718,45 +768,116 @@ class ArchitectureDiagramSyncTest(unittest.TestCase):
             "perm_allow": len(settings["permissions"]["allow"]),
             "protected": len(guard["protected"]),
             "verdict_roles": len(guard["verdict_roles"]),
+            "reviews_required": "/".join(str(risk_common.REQUIRED_REVIEWS[cls_name]) for cls_name in risk_common.RISK_ORDER),
+            "critical_reviews": risk_common.REQUIRED_REVIEWS["CRITICAL"],
+            "medium_reviews": risk_common.REQUIRED_REVIEWS["MEDIUM"],
+            "large_diff": risk_common.LARGE_DIFF_LINES,
+            "state_limit": int(re.search(r"len\(lines\) > (\d+)", cls._read("tests/cc/checks.py")).group(1)),
+            "mirror_pairs": len(mirrors.get("pairs", [])),
+            "codex_doc_max": int(re.search(r"project_doc_max_bytes\s*=\s*(\d+)", cls._read(".codex/config.toml")).group(1)),
+            "rules_count": len(rule_numbers),
+            "rules_max": max(rule_numbers),
+            "repeat_limit": int(re.search(r"STOP_REPEAT_LIMIT = (\d+)", cls._read(".hermes-plugin/__init__.py")).group(1)),
         }
 
     def test_page_numbers_match_the_tree(self) -> None:
         text = self.PAGE.read_text(encoding="utf-8")
         m = self._measure()
+        w = self.WORDS
         expected = [
             ("version", f"VERSION {m['version']}"),
+            ("plugin version", f"version {m['version']}"),
             ("rulebook", f"AGENTS.md — {m['rulebook_lines']} lines, {m['rulebook_sections']} sections"),
+            ("rulebook detail", f"{m['rulebook_lines']} lines in {m['rulebook_sections']} sections"),
+            ("codex doc cap", f"project_doc_max_bytes = {m['codex_doc_max']}"),
+            ("working rules", f"{m['rules_count']} working rules R1..R{m['rules_max']}"),
             ("permissions", f"permissions: deny {m['perm_deny']} · ask {m['perm_ask']} · allow {m['perm_allow']}"),
+            ("permissions detail", f"deny {m['perm_deny']}, ask {m['perm_ask']}, allow {m['perm_allow']}"),
             ("hook registrations", f"{m['hooks']} hook registrations"),
+            ("hook registrations detail", f"{w[m['hooks']]} hook registrations"),
             ("claude dirs", f"agents/ {m['roles']} roles · commands/ {m['commands']} · rules/ {m['rules']}"),
-            ("hooks", f"hooks/ {m['hooks']} lifecycle hooks"),
+            ("hooks files", f"hooks/ {m['hook_files']} lifecycle hooks"),
+            ("hooks detail", f"{m['hooks']} lifecycle hooks"),
             ("skills", f"skills/ {m['skills']} skills ({m['skill_files']} tracked files)"),
+            ("skills detail", f"{m['skills']} canonical skills in {m['skill_files']} tracked files"),
+            ("skills tools", f"skills — {m['skills']} canonical skills, {m['skill_files']} tracked files"),
+            ("skills total", f"Total: {m['skills']} skills"),
             ("agent-memory", f"agent-memory/ {m['agent_memory']} role memories"),
+            ("agent-memory detail", f"memory for {m['agent_memory']} roles"),
+            ("agent-memory title", f"agent-memory · {m['agent_memory']} roles"),
+            ("agent-memory rule", f"MEMORY.md for {m['agent_memory']} roles"),
             ("guard-config", f"guard-config: protected {m['protected']} · verdict_roles {m['verdict_roles']}"),
             ("codex agents", f"{m['codex_agents']} TOML derivatives of the Claude roles"),
+            ("roles caption", f"ROLES · {m['roles']} carriers in .claude/agents/ (+ {m['codex_agents']} TOML derivatives)"),
+            ("roles title", f"{m['roles']} roles · rights by class"),
+            ("role carriers", f"{m['roles']} role carriers"),
+            ("read-only roles", f"Read-only, {m['read_only_roles']}"),
+            ("bash roles", f"With Bash, {m['bash_roles']}"),
+            ("operator prompts", f"{m['commands']} operator prompts"),
+            ("path-scoped rules", f"{m['rules']} path-scoped rules"),
             ("checks", f"{m['checks']} checks over tracked text"),
+            ("checks title", f"consistency · {m['checks']} checks"),
+            ("checks detail", f"{m['checks']} checks over the text of tracked files"),
+            ("checks numbering", f"numbers 1..{m['checks']} are a closed list"),
+            ("checks tail", f"checks {m['checks'] - 2}-{m['checks']}: "),
             ("ritual", f"tests/precommit.py — {m['ritual_steps']} named steps"),
+            ("ritual detail", f"{m['ritual_steps']} named steps:"),
+            ("githooks", f".githooks/ {m['githooks']} hooks call it"),
+            ("githooks detail", f"{m['githooks']} hooks (pre-commit, pre-merge-commit, prepare-commit-msg)"),
             ("gate", f"tests/acceptance_gate.py — {m['gate_stages']} stages"),
+            ("gate title", f"acceptance gate · {m['gate_stages']} stages"),
+            ("gate detail", f"{m['gate_stages']} stages ending in one verdict"),
             ("invariants", f"policy/invariants.json — {m['invariants']} invariants"),
+            ("invariants title", f"policy/ + risk_engine/ · {m['invariants']} invariants"),
+            ("invariants detail", f"{m['invariants']} invariants: RULEBOOK_MARKER"),
             ("critical count", f"CRITICAL {m['critical']}:"),
             ("high-risk count", f"HIGH_RISK {m['high_risk']}:"),
             ("medium count", f"MEDIUM {m['medium']}:"),
             ("control plane", f"control plane: {m['control_plane']} paths"),
+            ("control plane detail", f"{m['control_plane']} paths (risk_engine/**"),
             ("risk_engine", f"risk_engine/: {m['risk_modules']} files"),
+            ("risk_engine detail", f"{m['risk_modules']} files: risk_common"),
             ("artifact fields", f"review artifact: {m['artifact_fields']} required fields"),
+            ("artifact fields detail", f"{m['artifact_fields']} required fields,"),
+            ("reviews required", f"REVIEWS_REQUIRED {m['reviews_required']} for TRIVIAL..CRITICAL"),
+            ("critical reviews", f"CRITICAL needs {m['critical_reviews']} reviews"),
+            ("other two reviews", f"the other two {m['medium_reviews']}"),
+            ("large diff", f"a diff over {m['large_diff']} lines"),
+            ("state limit", f"&lt;= {m['state_limit']} lines"),
+            ("state limit detail", f"under {m['state_limit']} lines"),
+            ("mirror pairs", f"mirrors.json ({m['mirror_pairs']} pairs)"),
+            ("mirror pairs detail", f"{m['mirror_pairs']} pairs declared"),
             ("adrs", f"docs/decisions/ — {m['adrs']} ADR files"),
+            ("adr numbering", f"template + {m['adr_lo']:04d}..{m['adr_hi']:04d}"),
+            ("adr detail", f"{m['adrs']} ADR files"),
             ("guides", f"docs/guides/ — {m['guides']} markdown files"),
             ("guides detail", f"check 10 requires the {m['guides'] - 1} guides to be named"),
+            ("guides detail count", f"{m['guides']} markdown files including README.md"),
             ("reports", f"reports/ is at the repository root ({m['reports']} files"),
+            ("reports detail", f"{m['reports']} files: task"),
             ("scripts", f"scripts/ — {m['scripts']} tools"),
+            ("scripts detail", f"{m['scripts']} tools: adopt_shell"),
             ("templates", f"templates/ — {m['templates']} tracked files"),
+            ("feature templates", f"{m['feature_templates']} feature templates"),
+            ("templates detail", f"{m['templates']} tracked files: {m['feature_templates']} feature templates"),
             ("ledger", f"ledger.tsv {m['ledger_rows']} proven rows + {m['red_files']} recorded failing runs"),
+            ("ledger detail", f"ledger.tsv with {m['ledger_rows']} proven rows"),
+            ("red files", f"verify/red/ ({m['red_files']} files)"),
             ("budget", f"maxWarnings {m['budget_max_warnings']}"),
             ("risk patterns", f"{m['risk_patterns']} in {m['risk_classes']} classes"),
-            ("skills detail", f"Total: {m['skills']} skills"),
+            ("risk patterns detail", f"{m['risk_patterns']} risky documentation patterns in {m['risk_classes']} classes"),
+            ("repeat limit", f"after {m['repeat_limit']} identical calls"),
         ]
+        details = self._payload()["details"]
+        hook_cells = {name: cell for name, cell in details["hooks"][1]}
+        problems = []
+        for event, matcher, timeout, script in m["hooks_rows"]:
+            expected.append(("hook box", f"{event} {matcher} · {timeout} s" if matcher else f"{event} · {timeout} s"))
+            cell = hook_cells.get(script, "")
+            if event not in cell or (matcher and matcher not in cell) or f"{timeout} s" not in cell:
+                problems.append(f"hook detail {script}: {cell[:80]!r}")
         missing = [f"{label}: {needle!r}" for label, needle in expected if needle not in text]
-        self.assertEqual([], missing)
+        self.assertEqual([], missing + problems)
 
     def test_static_svg_text_matches_the_page(self) -> None:
         page = re.findall(r"<text[^>]*>([^<]*)</text>", self.PAGE.read_text(encoding="utf-8"))
@@ -768,6 +889,19 @@ class ArchitectureDiagramSyncTest(unittest.TestCase):
         self.assertTrue(svg.startswith('<svg xmlns="http://www.w3.org/2000/svg"'), svg[:80])
         self.assertTrue(svg.rstrip().endswith("</svg>"))
         self.assertNotIn("onclick=", svg)
+
+    def test_every_zone_has_a_detail_table(self) -> None:
+        zones = self._zones()
+        details = self._payload()["details"]
+        self.assertTrue(zones)
+        self.assertEqual(set(), set(zones) - set(details))
+        self.assertEqual(0, len(set(details) - set(zones)))
+
+    def test_readme_diagram_claims_match_the_page(self) -> None:
+        readme = self.README.read_text(encoding="utf-8")
+        self.assertIn("docs/guides/diagrams/shell-architecture.svg", readme)
+        self.assertIn(f"{self.WORDS[len(self._zones())]} clickable zones", readme)
+        self.assertIn(f"{self.WORDS[len(self._payload()['details'])]} detail tables", readme)
 
 
 class SkillContractTest(unittest.TestCase):

@@ -10,9 +10,10 @@ session today.
 
 *The structure map, rendered above as a static SVG. The interactive version is
 [`shell-architecture.html`](docs/guides/diagrams/shell-architecture.html):
-nineteen clickable zones, each opening its own detail table. The page is
-hand-written and its numbers are checked against the tree by
-`tests/test_agent_surface.py`.*
+nineteen clickable zones that open ten detail tables, one per layer (zones of
+the same layer share a table). Every number the page prints is re-derived from
+the tree and must match `tests/test_agent_surface.py`, which also requires the
+static SVG below to carry the same text.*
 
 ## At a glance
 
@@ -21,7 +22,7 @@ hand-written and its numbers are checked against the tree by
 | **What** | a process layer for AI coding agents: rulebook, adapters, guards, checks, gate, reporting |
 | **For** | any repository worked on by Claude Code, Codex CLI or Hermes Agent — and by humans beside them |
 | **Not** | a product, a framework, a cloud service, or a prompt collection |
-| **Runtime** | Python 3.10+, standard library only, no network |
+| **Runtime** | Python 3.10+; the contour is standard library only (one optional skill validator needs PyYAML); no network |
 | **Install** | `python scripts/adopt_shell.py --target /path/to/project --hooks` |
 | **Version** | 0.2.0 (`VERSION`) |
 | **License** | AGPL-3.0-only |
@@ -68,8 +69,8 @@ independent of which model or environment runs today.
 | `risk_engine/`, `policy/` | governance: risk classification, review artifacts, `governance_check`, `artifact_draft`, the invariant registry and the artifact schema |
 | `docs/` | `handoff/` (state, changelog, rules, mirrors), `decisions/` (ADR template + ADR-0001..0005), `guides/` (index in `docs/guides/README.md`), `guides/diagrams/` (the structure map), `out-of-scope/` |
 | `scripts/` | `adopt_shell.py` (install into a project), `new_project.py` (a new project with the shell), `new_feature.py` (create a feature folder), plus the verification and audit tools |
-| `templates/` | `project-min/`: a minimal project skeleton; `feature/`: feature folder templates (REQUEST, research, plan, implement) |
-| `reports/` | shell-build history only (not copied on adoption): the report and the ratified task |
+| `templates/` | `project-min/`: a minimal project skeleton; `feature/`: six feature folder templates (REQUEST, RESEARCH, MAP, TICKET, PLAN, IMPLEMENT) |
+| `reports/` | shell-build history only (not copied on adoption): the ratified task, the report, the verification record and the review rounds |
 
 ## Quick start
 
@@ -99,9 +100,12 @@ first state and journal entry, commit.
 - **Hooks** — six lifecycle hooks: two `PreToolUse` guards (secrets, control
   plane), a `Stop` guard against silent weakening, `SessionStart`,
   `SubagentStop` and `PreCompact`.
-- **Consistency checks** — fifteen checks over the tracked text: markers,
-  references, closed lists, EOL canon, snapshot hygiene, guide reachability,
-  skill manifest, documented commands, frontmatter, personal paths.
+- **Consistency checks** — fifteen checks over the tracked text: rulebook
+  marker, file-name references, ADR number uniqueness, configuration
+  mirrors, skills inventory, role rights, guard registration, EOL canon,
+  snapshot hygiene, guide reachability, skills manifest, documented commands
+  and check count, frontmatter spec conformance, personal absolute paths,
+  bundle imports.
 - **Governance gate** — `risk_engine/governance_check.py` classifies a diff by
   `policy/invariants.json`, requires review artifacts bound to the exact
   commit SHA, and prints `MERGE_DECISION: ALLOWED` or `BLOCKED`.
