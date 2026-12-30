@@ -181,9 +181,9 @@ def looks_like_secret(value: str) -> bool:
     """A value worth matching: 8+ chars, a digit and a letter, not a path,
     not a placeholder, not a host:port form.
 
-    A word-like value (``production``) and a bare hex word (``deadbeef``) are
-    out of scope: measured false refusals on ``git log --author=production``
-    and ``git show deadbeef1234``.
+    A word-like value (``production``) is out of scope: measured false refusal
+    on ``git log --author=production``. A hex-looking value that carries
+    digits (a letter AND a digit) still refuses.
     """
     if len(value) < 8:
         return False

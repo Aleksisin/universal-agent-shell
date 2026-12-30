@@ -32,7 +32,7 @@ edited. One entry per task, in the template of `rules.md`.
   is not "everything is safe".
 - Cells: `tests/test_secrets_guard.py` (value axis, audit mode, governance hook
   mode), `tests/test_tooling.py` (option-like refs, help examples). Full run of
-  the shell unit suites: 186 tests OK; `tests/check_consistency.py` 15 checks,
+  the shell unit suites: 188 tests OK; `tests/check_consistency.py` 15 checks,
   0 failures; `scripts/build_skills_index.py --check` fresh;
   `scripts/verification_ledger.py status` 3 of 3 rows hold.
 - The value axis requires a digit AND a letter (so a word-like value does not
