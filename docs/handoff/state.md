@@ -19,9 +19,11 @@ is true now, never completed tasks or test protocols (those live in
 - `docs/guides/diagrams/shell-architecture.html` is a hand-written projection
   of the tree (inline SVG, 19 clickable zones, detail table from a JSON block
   in the page); its counts are literal text, no tracked generator exists, and
-  no check reads the html (checks 2, 10 and 12 scan `*.md`).
+  no check reads the html (checks 2, 10 and 12 scan `*.md`); the docs-layer
+  rule now matches `docs/**/*.html`.
 - `.hermes-plugin/plugin.yaml` `provides_hooks` lists `pre_llm_call` and
-  `post_tool_call`; `ManifestSyncTest` pins name and version only.
+  `post_tool_call`; `ManifestSyncTest` pins name, version and the
+  `provides_hooks` list against the registered hooks.
 - Agent surface (v0.2.0): path-scoped rules in `.claude/rules/` (6 files, `paths:`
   frontmatter); project memory for 5 roles under `.claude/agent-memory/`;
   lifecycle hooks SessionStart, SubagentStop, PreCompact; frontmatter fields

@@ -4,6 +4,50 @@ Append-only journal. New entries go on top, before the previous one. Closed
 volumes move to `docs/handoff/history/` by rotation; entries there are never
 edited. One entry per task, in the template of `rules.md`.
 
+## [2026-12-31] version 0.2.0, task 11 — provides_hooks cell and the html path in the docs-layer rule
+
+**Done**
+- `tests/test_agent_surface.py:624-632` — `ManifestSyncTest.test_provides_hooks_matches_registered_hooks`
+  compares `provides_hooks` in `.hermes-plugin/plugin.yaml` with the
+  `ctx.register_hook(...)` calls in `.hermes-plugin/__init__.py`; measured red
+  on a manifest without `post_tool_call` and on an undeclared hook added to the
+  source; both sets must be non-empty.
+- `.claude/rules/docs-layer.md:5` — `paths` gains `docs/**/*.html`, so the
+  document layer rule loads for the new diagram under `docs/`.
+- Review: `shell-architecture-hooks-cell-review` PASS on 5fa0883; gate ALLOWED
+  (1 valid / 49 loaded).
+
+**Deviations**
+- The cell parses the manifest with a line regex (a list item), not a YAML
+  loader: an inline comment after a hook name or another list style fails the
+  cell loudly and never passes silently.
+
+**Not done from the task**
+- none
+
+**Affected invariants**
+- none triggered; the range touches `tests/**` (a sensitive path), so
+  HIGH_RISK with one review artifact.
+
+**Data schema**
+- not affected
+
+**Closed lists of the project**
+- unchanged in count: fifteen.
+
+**Ownership and state**
+- changed by this task — `tests/test_agent_surface.py`,
+  `.claude/rules/docs-layer.md`
+- changed before it and not by its work — none
+- will reach a clean clone — the commit 5fa0883 and this handoff commit
+
+**What was not verified**
+- The cell would not see a hook registered through another call shape (for
+  example a helper function); the source registers both hooks directly.
+
+**Questions for review**
+- none
+
 ## [2026-12-31] version 0.2.0, task 10 — shell structure map (SVG page) and plugin hook manifest
 
 **Done**
