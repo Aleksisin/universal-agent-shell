@@ -4,6 +4,57 @@ Append-only journal. New entries go on top, before the previous one. Closed
 volumes move to `docs/handoff/history/` by rotation; entries there are never
 edited. One entry per task, in the template of `rules.md`.
 
+## [2026-12-31] version 0.2.0, task 10 — shell structure map (SVG page) and plugin hook manifest
+
+**Done**
+- `docs/guides/diagrams/shell-architecture.html` — a self-contained page: inline
+  SVG map of the whole shell (entry rulebook, three environments, lifecycle
+  hooks, roles, machine contour, governance, document layers, tools), 19
+  clickable zones and a detail table filled from a JSON block in the page; no
+  network, no external font, LF, English only. Index row at
+  `docs/guides/README.md:28`.
+- `.hermes-plugin/plugin.yaml:6` — `provides_hooks` now lists `post_tool_call`
+  beside `pre_llm_call`; `.hermes-plugin/__init__.py:142-143` registers both
+  (repeated-call reminder after three identical calls). The manifest was stale
+  against the code; found by review pass B4.
+- Two independent review passes (A5, B5) returned PASS on the head 642b994; the
+  gate answered ALLOWED with 2 valid artifacts on that head.
+
+**Deviations**
+- The counts in the page are literal text of the file, not generated: no
+  tracked generator exists and the provenance note in the page says so.
+- Checks 2, 10 and 12 scan `*.md` only, so the html is not machine-checked; the
+  README row is the only link.
+
+**Not done from the task**
+- none
+
+**Affected invariants**
+- DOCS_GUIDES — a guide diagram added; the range also triggered
+  RULEBOOK_MARKER, SECRETS_GUARD, GOVERNANCE_ENGINE and RITUAL_CONTROL by the
+  symbol text the page quotes; CRITICAL, two review artifacts on the head.
+
+**Data schema**
+- not affected
+
+**Closed lists of the project**
+- unchanged in count: fifteen.
+
+**Ownership and state**
+- changed by this task — `docs/guides/diagrams/shell-architecture.html`,
+  `docs/guides/README.md`, `.hermes-plugin/plugin.yaml`
+- changed before it and not by its work — none
+- will reach a clean clone — the commits 5480d9f through 642b994 and this
+  handoff commit
+
+**What was not verified**
+- The page's counts are not compared to the tree by any check.
+- `ManifestSyncTest` pins the plugin name and version only, not
+  `provides_hooks`.
+
+**Questions for review**
+- none
+
 ## [2026-12-30] version 0.2.0, task 9 — guard value axis, audit mode, option-like revisions, evidence ladder
 
 **Done**

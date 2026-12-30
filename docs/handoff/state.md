@@ -16,6 +16,12 @@ is true now, never completed tasks or test protocols (those live in
 - Repository: public GitHub repository Aleksisin/universal-agent-shell
   (published 2026-12-20).
 - Language: English only; no local paths or source-project traces.
+- `docs/guides/diagrams/shell-architecture.html` is a hand-written projection
+  of the tree (inline SVG, 19 clickable zones, detail table from a JSON block
+  in the page); its counts are literal text, no tracked generator exists, and
+  no check reads the html (checks 2, 10 and 12 scan `*.md`).
+- `.hermes-plugin/plugin.yaml` `provides_hooks` lists `pre_llm_call` and
+  `post_tool_call`; `ManifestSyncTest` pins name and version only.
 - Agent surface (v0.2.0): path-scoped rules in `.claude/rules/` (6 files, `paths:`
   frontmatter); project memory for 5 roles under `.claude/agent-memory/`;
   lifecycle hooks SessionStart, SubagentStop, PreCompact; frontmatter fields
