@@ -26,6 +26,7 @@ is not named here, so a new guide is added together with its line.
 | `writing-for-agents.md` | Writing steering documents: context pointers and branches, the two loads, information hierarchy, completion criteria, leading words, pruning, splitting. |
 | `glossary.md` | Shared language: the repository glossary with `_Avoid_` lists, rules for challenging terms, and when an ADR is offered. |
 | `diagrams/shell-architecture.html` | The whole structure of the shell as one self-contained SVG map: entry rulebook, the three environments, hooks, roles, the machine contour, governance, document layers and tools; clickable zones open a detail table. |
+| `diagrams/shell-architecture.svg` | Static standalone SVG preview of the shell architecture map rendered directly in `README.md` (same vector diagram as `diagrams/shell-architecture.html`, without click handlers). |
 
 Start with `adoption.md` if you are installing the shell, and with
 `consistency-checks.md` if a run is red.

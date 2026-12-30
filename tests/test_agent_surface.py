@@ -640,6 +640,136 @@ class ManifestSyncTest(unittest.TestCase):
         self.assertLess(len(module._build_bootstrap(module._skills_dir())), 8192)
 
 
+class ArchitectureDiagramSyncTest(unittest.TestCase):
+    """The structure map is hand-written text; its numbers must match the tree.
+
+    Checks 2, 10 and 12 read *.md only, so the html page sits outside the
+    consistency contour; this cell is that contour for the page's numbers.
+    """
+
+    PAGE = ROOT / "docs" / "guides" / "diagrams" / "shell-architecture.html"
+    STATIC = ROOT / "docs" / "guides" / "diagrams" / "shell-architecture.svg"
+    CLICK_HINT = "click a zone for its detail table · on divergence the tree is correct, this map is a projection"
+    STATIC_HINT = (
+        "interactive detail tables live in docs/guides/diagrams/shell-architecture.html"
+        " · on divergence the tree is correct, this map is a projection"
+    )
+
+    @staticmethod
+    def _measure() -> dict:
+        sys.path.insert(0, str(ROOT))
+        from tests.cc import checks  # noqa: E402
+
+        def read(rel: str) -> str:
+            return (ROOT / rel).read_text(encoding="utf-8")
+
+        def payload(rel: str) -> dict:
+            return json.loads(read(rel))
+
+        settings = payload(".claude/settings.json")
+        invariants = payload("policy/invariants.json")
+        schema = payload("policy/review-artifact.schema.json")
+        budget = payload("tests/validation-budget.json")
+        patterns = payload("tests/skill_risk_patterns.json")
+        guard = payload(".claude/guard-config.json")
+        rulebook = read("AGENTS.md").splitlines()
+        severities = [item["severity"] for item in invariants["invariants"]]
+        skill_files = [
+            path for path in (ROOT / ".claude" / "skills").rglob("*")
+            if path.is_file() and "__pycache__" not in path.parts and path.suffix != ".pyc"
+        ]
+        return {
+            "version": read("VERSION").strip(),
+            "rulebook_lines": len(rulebook),
+            "rulebook_sections": sum(1 for line in rulebook if line.startswith("## ")),
+            "roles": len(list((ROOT / ".claude" / "agents").glob("*.md"))),
+            "codex_agents": len(list((ROOT / ".codex" / "agents").glob("*.toml"))),
+            "commands": len(list((ROOT / ".claude" / "commands").glob("*.md"))),
+            "rules": len(list((ROOT / ".claude" / "rules").glob("*.md"))),
+            "hooks": sum(len(m.get("hooks", [])) for arr in settings.get("hooks", {}).values() for m in arr),
+            "skills": len([d for d in (ROOT / ".claude" / "skills").iterdir() if d.is_dir()]),
+            "skill_files": len(skill_files),
+            "agent_memory": len(list((ROOT / ".claude" / "agent-memory").glob("*/MEMORY.md"))),
+            "scripts": len(list((ROOT / "scripts").glob("*.py"))),
+            "checks": len(checks.CHECKS),
+            "ritual_steps": len(re.findall(r"results\.append\(_run\(", read("tests/precommit.py"))),
+            "gate_stages": len(re.findall(r'\("[a-z_]+", stage_[a-z_]+\)', read("tests/acceptance_gate.py"))),
+            "invariants": len(invariants["invariants"]),
+            "critical": severities.count("CRITICAL"),
+            "high_risk": severities.count("HIGH_RISK"),
+            "medium": severities.count("MEDIUM"),
+            "control_plane": len(invariants["control_plane"]),
+            "risk_modules": len(list((ROOT / "risk_engine").glob("*.py"))),
+            "artifact_fields": len(schema["required"]),
+            "adrs": len(list((ROOT / "docs" / "decisions").glob("*.md"))),
+            "guides": len(list((ROOT / "docs" / "guides").glob("*.md"))),
+            "reports": len(list((ROOT / "reports").glob("*"))),
+            "templates": len([
+                p for p in (ROOT / "templates").rglob("*")
+                if p.is_file() and "__pycache__" not in p.parts and p.suffix != ".pyc"
+            ]),
+            "red_files": len(list((ROOT / "verify" / "red").glob("*"))),
+            "ledger_rows": max(0, len([line for line in read("verify/ledger.tsv").splitlines() if line.strip()]) - 1),
+            "risk_patterns": len(patterns["patterns"]),
+            "risk_classes": len({item["class"] for item in patterns["patterns"]}),
+            "budget_max_warnings": budget["maxWarnings"],
+            "perm_deny": len(settings["permissions"]["deny"]),
+            "perm_ask": len(settings["permissions"]["ask"]),
+            "perm_allow": len(settings["permissions"]["allow"]),
+            "protected": len(guard["protected"]),
+            "verdict_roles": len(guard["verdict_roles"]),
+        }
+
+    def test_page_numbers_match_the_tree(self) -> None:
+        text = self.PAGE.read_text(encoding="utf-8")
+        m = self._measure()
+        expected = [
+            ("version", f"VERSION {m['version']}"),
+            ("rulebook", f"AGENTS.md — {m['rulebook_lines']} lines, {m['rulebook_sections']} sections"),
+            ("permissions", f"permissions: deny {m['perm_deny']} · ask {m['perm_ask']} · allow {m['perm_allow']}"),
+            ("hook registrations", f"{m['hooks']} hook registrations"),
+            ("claude dirs", f"agents/ {m['roles']} roles · commands/ {m['commands']} · rules/ {m['rules']}"),
+            ("hooks", f"hooks/ {m['hooks']} lifecycle hooks"),
+            ("skills", f"skills/ {m['skills']} skills ({m['skill_files']} tracked files)"),
+            ("agent-memory", f"agent-memory/ {m['agent_memory']} role memories"),
+            ("guard-config", f"guard-config: protected {m['protected']} · verdict_roles {m['verdict_roles']}"),
+            ("codex agents", f"{m['codex_agents']} TOML derivatives of the Claude roles"),
+            ("checks", f"{m['checks']} checks over tracked text"),
+            ("ritual", f"tests/precommit.py — {m['ritual_steps']} named steps"),
+            ("gate", f"tests/acceptance_gate.py — {m['gate_stages']} stages"),
+            ("invariants", f"policy/invariants.json — {m['invariants']} invariants"),
+            ("critical count", f"CRITICAL {m['critical']}:"),
+            ("high-risk count", f"HIGH_RISK {m['high_risk']}:"),
+            ("medium count", f"MEDIUM {m['medium']}:"),
+            ("control plane", f"control plane: {m['control_plane']} paths"),
+            ("risk_engine", f"risk_engine/: {m['risk_modules']} files"),
+            ("artifact fields", f"review artifact: {m['artifact_fields']} required fields"),
+            ("adrs", f"docs/decisions/ — {m['adrs']} ADR files"),
+            ("guides", f"docs/guides/ — {m['guides']} markdown files"),
+            ("guides detail", f"check 10 requires the {m['guides'] - 1} guides to be named"),
+            ("reports", f"reports/ is at the repository root ({m['reports']} files"),
+            ("scripts", f"scripts/ — {m['scripts']} tools"),
+            ("templates", f"templates/ — {m['templates']} tracked files"),
+            ("ledger", f"ledger.tsv {m['ledger_rows']} proven rows + {m['red_files']} recorded failing runs"),
+            ("budget", f"maxWarnings {m['budget_max_warnings']}"),
+            ("risk patterns", f"{m['risk_patterns']} in {m['risk_classes']} classes"),
+            ("skills detail", f"Total: {m['skills']} skills"),
+        ]
+        missing = [f"{label}: {needle!r}" for label, needle in expected if needle not in text]
+        self.assertEqual([], missing)
+
+    def test_static_svg_text_matches_the_page(self) -> None:
+        page = re.findall(r"<text[^>]*>([^<]*)</text>", self.PAGE.read_text(encoding="utf-8"))
+        static = re.findall(r"<text[^>]*>([^<]*)</text>", self.STATIC.read_text(encoding="utf-8"))
+        self.assertEqual(len(page), len(static))
+        self.assertEqual({self.CLICK_HINT}, set(page) - set(static))
+        self.assertEqual({self.STATIC_HINT}, set(static) - set(page))
+        svg = self.STATIC.read_text(encoding="utf-8")
+        self.assertTrue(svg.startswith('<svg xmlns="http://www.w3.org/2000/svg"'), svg[:80])
+        self.assertTrue(svg.rstrip().endswith("</svg>"))
+        self.assertNotIn("onclick=", svg)
+
+
 class SkillContractTest(unittest.TestCase):
     def test_manifest_is_fresh(self) -> None:
         result = subprocess.run(
