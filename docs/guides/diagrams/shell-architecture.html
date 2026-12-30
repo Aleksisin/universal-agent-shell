@@ -85,10 +85,10 @@ td:last-child{color:#94a3b8}
 <rect class="bx" x="666" y="138" width="294" height="186" rx="8" fill="rgba(76,29,149,.35)" stroke="#a78bfa" stroke-width="1.5"/>
 <text x="813.0" y="155" fill="white" font-size="10.5" font-weight="600" text-anchor="middle">.hermes-plugin/ — Hermes plugin</text>
 <text x="813.0" y="168" fill="#94a3b8" font-size="7.8" text-anchor="middle">plugin.yaml: name universal-agent-shell, version 0.2.0</text>
-<text x="813.0" y="179" fill="#94a3b8" font-size="7.8" text-anchor="middle">provides_hooks: pre_llm_call</text>
+<text x="813.0" y="179" fill="#94a3b8" font-size="7.8" text-anchor="middle">provides_hooks: pre_llm_call, post_tool_call</text>
 <text x="813.0" y="190" fill="#94a3b8" font-size="7.8" text-anchor="middle">__init__.py registers the entry skill using-universal</text>
 <text x="813.0" y="201" fill="#94a3b8" font-size="7.8" text-anchor="middle">injects the using-universal bootstrap on the first turn</text>
-<text x="813.0" y="212" fill="#94a3b8" font-size="7.8" text-anchor="middle">skipped for subagent sessions (platform == subagent)</text>
+<text x="813.0" y="212" fill="#94a3b8" font-size="7.8" text-anchor="middle">a subagent session gets the pointer, not the bootstrap</text>
 <text x="813.0" y="223" fill="#94a3b8" font-size="7.8" text-anchor="middle">reads .claude/skills; a junction is not a second source</text>
 <text x="813.0" y="234" fill="#94a3b8" font-size="7.8" text-anchor="middle">profile lives outside the repository</text>
 <text x="813.0" y="245" fill="#94a3b8" font-size="7.8" text-anchor="middle">two files only: plugin.yaml and __init__.py;</text>
@@ -248,7 +248,7 @@ td:last-child{color:#94a3b8}
 <text x="740.0" y="1274" fill="#94a3b8" font-size="7.8" text-anchor="middle">checks 13-15: frontmatter spec · personal paths · bundle imports</text>
 </g>
 <rect x="40" y="1356" width="920" height="40" rx="8" fill="rgba(30,41,59,.35)" stroke="#475569" stroke-width="1.2"/>
-<text x="500" y="1374" fill="#94a3b8" font-size="8.4" text-anchor="middle">text-only contour · no network, no external font · LF canon (.gitattributes) · English only · version 0.2.0 · AGPL-3.0-only</text>
+<text x="500" y="1374" fill="#94a3b8" font-size="8.4" text-anchor="middle">no network, no external font · LF canon (.gitattributes) · English only · version 0.2.0 · AGPL-3.0-only</text>
 <text x="500" y="1388" fill="#64748b" font-size="8.4" text-anchor="middle">click a zone for its detail table · on divergence the tree is correct, this map is a projection</text>
 </svg>
   </div>
@@ -376,11 +376,11 @@ td:last-child{color:#94a3b8}
    [
     [
      "plugin.yaml",
-     "name universal-agent-shell, version 0.2.0, provides_hooks: pre_llm_call."
+     "name universal-agent-shell, version 0.2.0, provides_hooks: pre_llm_call, post_tool_call."
     ],
     [
      "__init__.py",
-     "Registers the entry skill using-universal only (SHELL_HERMES_SKILLS names more) and injects its bootstrap on the first turn of a non-subagent session."
+     "Registers the entry skill using-universal only (SHELL_HERMES_SKILLS names more), registers two hooks - pre_llm_call for the bootstrap or the subagent pointer, post_tool_call for the repeated-call reminder after 3 identical calls - and injects the bootstrap on the first turn of a non-subagent session."
     ],
     [
      "Subagents",
