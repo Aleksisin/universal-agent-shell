@@ -86,7 +86,7 @@ td:last-child{color:#94a3b8}
 <text x="813.0" y="155" fill="white" font-size="10.5" font-weight="600" text-anchor="middle">.hermes-plugin/ — Hermes plugin</text>
 <text x="813.0" y="168" fill="#94a3b8" font-size="7.8" text-anchor="middle">plugin.yaml: name universal-agent-shell, version 0.2.0</text>
 <text x="813.0" y="179" fill="#94a3b8" font-size="7.8" text-anchor="middle">provides_hooks: pre_llm_call</text>
-<text x="813.0" y="190" fill="#94a3b8" font-size="7.8" text-anchor="middle">__init__.py registers the shell's skills</text>
+<text x="813.0" y="190" fill="#94a3b8" font-size="7.8" text-anchor="middle">__init__.py registers the entry skill using-universal</text>
 <text x="813.0" y="201" fill="#94a3b8" font-size="7.8" text-anchor="middle">injects the using-universal bootstrap on the first turn</text>
 <text x="813.0" y="212" fill="#94a3b8" font-size="7.8" text-anchor="middle">skipped for subagent sessions (platform == subagent)</text>
 <text x="813.0" y="223" fill="#94a3b8" font-size="7.8" text-anchor="middle">reads .claude/skills; a junction is not a second source</text>
@@ -100,7 +100,7 @@ td:last-child{color:#94a3b8}
 <text x="186.5" y="369" fill="white" font-size="10.5" font-weight="600" text-anchor="middle">secrets_guard.py</text>
 <text x="186.5" y="382" fill="#94a3b8" font-size="7.8" text-anchor="middle">PreToolUse Bash|Grep|Glob · 15 s</text>
 <text x="186.5" y="393" fill="#94a3b8" font-size="7.8" text-anchor="middle">refuses a protected name or a credential</text>
-<text x="186.5" y="404" fill="#94a3b8" font-size="7.8" text-anchor="middle">value in the call text; exit 2; fail-closed</text>
+<text x="186.5" y="404" fill="#94a3b8" font-size="7.8" text-anchor="middle">value; exit 2; a bad config refuses too</text>
 </g>
 <g class="zone" data-zone="hooks" onclick="toggle('hooks')">
 <rect class="bx" x="353" y="352" width="293" height="66" rx="8" fill="rgba(136,19,55,.25)" stroke="#fb7185" stroke-width="1.5"/>
@@ -157,7 +157,7 @@ td:last-child{color:#94a3b8}
 <text x="810.0" y="594" fill="#94a3b8" font-size="7.8" text-anchor="middle">written by a model: read as data</text>
 </g>
 <line x1="640" y1="579" x2="660" y2="579" stroke="#64748b" stroke-width="1.4" marker-end="url(#ah)"/>
-<text x="40" y="668" fill="#64748b" font-size="8.2" font-weight="600">MACHINE CONTOUR · text only: no product run, no database, no network</text>
+<text x="40" y="668" fill="#64748b" font-size="8.2" font-weight="600">MACHINE CONTOUR · no product run, no database, no network</text>
 <g class="zone" data-zone="contour" onclick="toggle('contour')">
 <rect class="bx" x="40" y="676" width="290" height="150" rx="8" fill="rgba(8,51,68,.4)" stroke="#22d3ee" stroke-width="1.5"/>
 <text x="185.0" y="693" fill="white" font-size="10.5" font-weight="600" text-anchor="middle">consistency · 15 checks</text>
@@ -187,8 +187,8 @@ td:last-child{color:#94a3b8}
 <text x="814.5" y="728" fill="#94a3b8" font-size="7.8" text-anchor="middle">eval tools · tooling · compileall ·</text>
 <text x="814.5" y="739" fill="#94a3b8" font-size="7.8" text-anchor="middle">secrets scan · tree clean · project tests</text>
 <text x="814.5" y="750" fill="#94a3b8" font-size="7.8" text-anchor="middle">GREEN when no stage FAILs · RED otherwise</text>
-<text x="814.5" y="761" fill="#94a3b8" font-size="7.8" text-anchor="middle">a SKIP is not a FAIL: project_tests without pytest,</text>
-<text x="814.5" y="772" fill="#94a3b8" font-size="7.8" text-anchor="middle">tree_clean with --allow-dirty</text>
+<text x="814.5" y="761" fill="#94a3b8" font-size="7.8" text-anchor="middle">a SKIP is not a FAIL: project_tests with no project tests</text>
+<text x="814.5" y="772" fill="#94a3b8" font-size="7.8" text-anchor="middle">or no pytest; tree_clean with --allow-dirty or no git</text>
 </g>
 <text x="40" y="848" fill="#64748b" font-size="8.2" font-weight="600">GOVERNANCE · the gate decides MERGE_DECISION; an artifact is evidence, never authority</text>
 <g class="zone" data-zone="governance" onclick="toggle('governance')">
@@ -380,7 +380,7 @@ td:last-child{color:#94a3b8}
     ],
     [
      "__init__.py",
-     "Registers the shell's skills and injects the using-universal bootstrap on the first turn of a non-subagent session."
+     "Registers the entry skill using-universal only (SHELL_HERMES_SKILLS names more) and injects its bootstrap on the first turn of a non-subagent session."
     ],
     [
      "Subagents",
@@ -401,7 +401,7 @@ td:last-child{color:#94a3b8}
    [
     [
      "secrets_guard.py",
-     "PreToolUse Bash|Grep|Glob, timeout 15 s: refuses a call whose text names a protected file or carries a verbatim credential value; exit 2; fail-closed."
+     "PreToolUse Bash|Grep|Glob, timeout 15 s: refuses a call whose text names a protected file or carries a verbatim credential value, exit 2; a malformed guard-config also refuses; a malformed payload is allowed (exit 0)."
     ],
     [
      "governance_pretooluse.py",
@@ -483,7 +483,7 @@ td:last-child{color:#94a3b8}
     ],
     [
      "precommit.py",
-     "6 named steps: consistency, secrets-guard, eol-canon, hybrid-scan, commit-subject, compileall. A step that cannot run fails; eol-canon and hybrid-scan skip when git does not answer."
+     "6 named steps: consistency, secrets-guard, eol-canon, hybrid-scan, commit-subject, compileall. A step that cannot run fails; eol-canon, hybrid-scan and compileall skip when git does not answer, and commit-subject skips when there is no commit message file."
     ],
     [
      ".githooks/",
@@ -499,7 +499,7 @@ td:last-child{color:#94a3b8}
     ],
     [
      "Not a proof",
-     "The verdict counts FAIL only: a SKIP stage still prints GREEN - project_tests without pytest, tree_clean with --allow-dirty or no git. A timed-out _run stage is a FAIL; tree_clean skips when git does not answer, and the secrets scan falls back to walking the working tree."
+     "The verdict counts FAIL only: a SKIP stage still prints GREEN - project_tests with no project tests beyond the shell tests, or without pytest; tree_clean with --allow-dirty or with no git. A timed-out _run stage is a FAIL; tree_clean skips when git does not answer, and the secrets scan falls back to walking the working tree."
     ]
    ]
   ],
