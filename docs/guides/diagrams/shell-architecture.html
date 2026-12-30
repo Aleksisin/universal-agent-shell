@@ -53,7 +53,7 @@ td:last-child{color:#94a3b8}
 <text x="500.0" y="54" fill="#94a3b8" font-size="7.8" text-anchor="middle">AGENTS.md — 619 lines, 21 sections; load marker SHELL-RULEBOOK-LOADED-1 on the last line</text>
 <text x="500.0" y="65" fill="#94a3b8" font-size="7.8" text-anchor="middle">.claude/CLAUDE.md imports ../AGENTS.md and names the same marker (check 1) · .codex/config.toml project_doc_max_bytes = 131072</text>
 <text x="500.0" y="76" fill="#94a3b8" font-size="7.8" text-anchor="middle">default mode ANALYZE: no tree change without explicit human permission · 16 working rules R1..R16 (core here, full text in docs/guides/coding-standards.md)</text>
-<text x="500.0" y="87" fill="#94a3b8" font-size="7.8" text-anchor="middle">VERSION 0.2.0 · English only · AGPL-3.0-only · counts below are read from the tree, not typed in</text>
+<text x="500.0" y="87" fill="#94a3b8" font-size="7.8" text-anchor="middle">VERSION 0.2.0 · English only · AGPL-3.0-only · counts are literal at the commit that wrote this page</text>
 </g>
 <text x="40" y="130" fill="#64748b" font-size="8.2" font-weight="600">THREE ENVIRONMENTS · one original, two read-only adapters, no byte mirror (ADR-0001)</text>
 <g class="zone" data-zone="claude" onclick="toggle('claude')">
@@ -91,7 +91,7 @@ td:last-child{color:#94a3b8}
 <text x="813.0" y="212" fill="#94a3b8" font-size="7.8" text-anchor="middle">skipped for subagent sessions (platform == subagent)</text>
 <text x="813.0" y="223" fill="#94a3b8" font-size="7.8" text-anchor="middle">reads .claude/skills; a junction is not a second source</text>
 <text x="813.0" y="234" fill="#94a3b8" font-size="7.8" text-anchor="middle">profile lives outside the repository</text>
-<text x="813.0" y="245" fill="#94a3b8" font-size="7.8" text-anchor="middle">no adapter files of its own in the tree</text>
+<text x="813.0" y="245" fill="#94a3b8" font-size="7.8" text-anchor="middle">two files only: plugin.yaml and __init__.py</text>
 </g>
 <text x="40" y="344" fill="#64748b" font-size="8.2" font-weight="600">LIFECYCLE HOOKS · 6 registrations in .claude/settings.json · each is a sh launcher: python3 or python, exit 2 when none is found</text>
 <g class="zone" data-zone="hooks" onclick="toggle('hooks')">
@@ -112,8 +112,8 @@ td:last-child{color:#94a3b8}
 <rect class="bx" x="666" y="352" width="293" height="66" rx="8" fill="rgba(136,19,55,.25)" stroke="#fb7185" stroke-width="1.5"/>
 <text x="812.5" y="369" fill="white" font-size="10.5" font-weight="600" text-anchor="middle">governance_stop.py</text>
 <text x="812.5" y="382" fill="#94a3b8" font-size="7.8" text-anchor="middle">Stop · 30 s</text>
-<text x="812.5" y="393" fill="#94a3b8" font-size="7.8" text-anchor="middle">blocks silent weakening: bare # noqa,</text>
-<text x="812.5" y="404" fill="#94a3b8" font-size="7.8" text-anchor="middle">empty stubs, weakened tests</text>
+<text x="812.5" y="393" fill="#94a3b8" font-size="7.8" text-anchor="middle">blocks bare # noqa, # type: ignore,</text>
+<text x="812.5" y="404" fill="#94a3b8" font-size="7.8" text-anchor="middle">empty stubs; tests/ exempt</text>
 </g>
 <g class="zone" data-zone="hooks" onclick="toggle('hooks')">
 <rect class="bx" x="40" y="426" width="293" height="66" rx="8" fill="rgba(136,19,55,.25)" stroke="#fb7185" stroke-width="1.5"/>
@@ -142,7 +142,7 @@ td:last-child{color:#94a3b8}
 <text x="340.0" y="537" fill="white" font-size="10.5" font-weight="600" text-anchor="middle">9 roles · rights by class</text>
 <text x="340.0" y="550" fill="#94a3b8" font-size="7.8" text-anchor="middle">read-only, tools exactly Read, Grep, Glob: architect · doc-guardian · maintainer · security</text>
 <text x="340.0" y="561" fill="#94a3b8" font-size="7.8" text-anchor="middle">with Bash, read-only commands only: reviewer · reviewer-delta · skeptic · release · test-engineer</text>
-<text x="340.0" y="572" fill="#94a3b8" font-size="7.8" text-anchor="middle">no agent writes to the tree · a subagent's output is not a fact (file:line + run)</text>
+<text x="340.0" y="572" fill="#94a3b8" font-size="7.8" text-anchor="middle">no agent writes to the tree: toolset for read-only roles, a rule for Bash roles</text>
 <text x="340.0" y="583" fill="#94a3b8" font-size="7.8" text-anchor="middle">a subagent is a clean context · the author does not verify its own change</text>
 <text x="340.0" y="594" fill="#94a3b8" font-size="7.8" text-anchor="middle">an environment without subagents is a declared deviation, never a silent skip</text>
 </g>
@@ -164,7 +164,7 @@ td:last-child{color:#94a3b8}
 <text x="185.0" y="717" fill="#94a3b8" font-size="7.8" text-anchor="middle">15 checks over tracked text (tests/cc/)</text>
 <text x="185.0" y="728" fill="#94a3b8" font-size="7.8" text-anchor="middle">catalog: docs/guides/consistency-checks.md</text>
 <text x="185.0" y="739" fill="#94a3b8" font-size="7.8" text-anchor="middle">numbers 1..15 are a closed list</text>
-<text x="185.0" y="750" fill="#94a3b8" font-size="7.8" text-anchor="middle">exit 0 pass · 1 failure · 2 cannot check</text>
+<text x="185.0" y="750" fill="#94a3b8" font-size="7.8" text-anchor="middle">exit 0 clean · 1 on any failure</text>
 </g>
 <line x1="330" y1="751" x2="353" y2="751" stroke="#64748b" stroke-width="1.4" marker-end="url(#ah)"/>
 <g class="zone" data-zone="contour" onclick="toggle('contour')">
@@ -185,8 +185,8 @@ td:last-child{color:#94a3b8}
 <text x="814.5" y="717" fill="#94a3b8" font-size="7.8" text-anchor="middle">consistency · guard tests · surface ·</text>
 <text x="814.5" y="728" fill="#94a3b8" font-size="7.8" text-anchor="middle">eval tools · tooling · compileall ·</text>
 <text x="814.5" y="739" fill="#94a3b8" font-size="7.8" text-anchor="middle">secrets scan · tree clean · project tests</text>
-<text x="814.5" y="750" fill="#94a3b8" font-size="7.8" text-anchor="middle">one verdict: GREEN or RED</text>
-<text x="814.5" y="761" fill="#94a3b8" font-size="7.8" text-anchor="middle">a skipped stage is not a pass</text>
+<text x="814.5" y="750" fill="#94a3b8" font-size="7.8" text-anchor="middle">GREEN when no stage FAILs · RED otherwise</text>
+<text x="814.5" y="761" fill="#94a3b8" font-size="7.8" text-anchor="middle">a SKIP is not a FAIL: project_tests skips without pytest</text>
 </g>
 <text x="40" y="848" fill="#64748b" font-size="8.2" font-weight="600">GOVERNANCE · the gate decides MERGE_DECISION; an artifact is evidence, never authority</text>
 <g class="zone" data-zone="governance" onclick="toggle('governance')">
@@ -221,7 +221,7 @@ td:last-child{color:#94a3b8}
 <text x="500.0" y="1065" fill="white" font-size="10.5" font-weight="600" text-anchor="middle">docs/ · decisions · guides · reports</text>
 <text x="500.0" y="1078" fill="#94a3b8" font-size="7.8" text-anchor="middle">docs/handoff/ — state.md snapshot (rewritten, &lt;= 500 lines, no test counts: check 9) · changelog.md journal (append on top) · rules.md · mirrors.json (0 pairs) · history/</text>
 <text x="500.0" y="1089" fill="#94a3b8" font-size="7.8" text-anchor="middle">docs/decisions/ — 6 ADR files (template + 0001..0005): added, never edited; a number is never reused (check 3)</text>
-<text x="500.0" y="1100" fill="#94a3b8" font-size="7.8" text-anchor="middle">docs/guides/ — 19 markdown guides: operator instructions, reachability by check 10; this map is a projection of them</text>
+<text x="500.0" y="1100" fill="#94a3b8" font-size="7.8" text-anchor="middle">docs/guides/ — 19 markdown files (README.md is the index): reachability by check 10; this page is a projection</text>
 <text x="500.0" y="1111" fill="#94a3b8" font-size="7.8" text-anchor="middle">reports/ — 4 files (task, report, verification, reviews), non-normative history · docs/out-of-scope/ — the bar and the register of rejected concepts</text>
 <text x="500.0" y="1122" fill="#94a3b8" font-size="7.8" text-anchor="middle">source priority: rulebook -&gt; subsystem skill -&gt; local subsystem rules; code is truth about what is, the spec about what should be</text>
 </g>
@@ -261,43 +261,6 @@ td:last-child{color:#94a3b8}
 </div>
 <script id="shell-map-data" type="application/json">
 {
- "counts": {
-  "version": "0.2.0",
-  "tracked_files": 224,
-  "rulebook_lines": 619,
-  "rulebook_sections": 21,
-  "roles": 9,
-  "codex_agents": 9,
-  "commands": 4,
-  "rules": 6,
-  "hooks": 6,
-  "skills": 33,
-  "skill_files": 62,
-  "agent_memory": 5,
-  "scripts": 14,
-  "checks": 15,
-  "ritual_steps": 6,
-  "githooks": 3,
-  "gate_stages": 9,
-  "invariants": 7,
-  "control_plane": 8,
-  "risk_modules": 7,
-  "artifact_fields": 14,
-  "adrs": 6,
-  "guides": 19,
-  "reports": 4,
-  "templates": 10,
-  "red_files": 3,
-  "ledger_rows": 3,
-  "risk_patterns": 18,
-  "risk_classes": 7,
-  "budget_max_warnings": 140,
-  "perm_deny": 17,
-  "perm_ask": 22,
-  "perm_allow": 9,
-  "protected": 5,
-  "verdict_roles": 4
- },
  "details": {
   "entry": [
    "AGENTS.md · the rulebook",
@@ -394,7 +357,7 @@ td:last-child{color:#94a3b8}
     ],
     [
      "agents/",
-     "9 TOML derivatives of the Claude role originals; check 6 compares composition."
+     "9 TOML derivatives of the Claude role originals; check 6 reads .claude/agents only - the TOML copies are not machine-compared."
     ],
     [
      "rules/shell.rules",
@@ -440,11 +403,11 @@ td:last-child{color:#94a3b8}
     ],
     [
      "governance_pretooluse.py",
-     "PreToolUse Edit|Write|NotebookEdit|Bash, 20 s: the first barrier on the control plane; warns or refuses without a review artifact."
+     "PreToolUse Edit|Write|NotebookEdit|Bash, 20 s: refuses a control-plane or secret path with exit 2; reads no review artifact."
     ],
     [
      "governance_stop.py",
-     "Stop, 30 s: blocks silent weakening - bare # noqa, # type: ignore, empty stubs, weakened tests; tests/ and hooks are excluded."
+     "Stop, 30 s: blocks bare # noqa, # type: ignore without code, # pylint: disable, empty stubs, lambda: None; tests/ and .claude/hooks/ are exempt."
     ],
     [
      "session_start.py",
@@ -464,7 +427,7 @@ td:last-child{color:#94a3b8}
     ],
     [
      "Launchers",
-     "Each hook command resolves python3 or python by running it and exits 2 when no interpreter is found."
+     "Each hook command checks python3 or python by command -v, execs it, and exits 2 when neither is on PATH; the .githooks scripts also run it to see that it starts."
     ]
    ]
   ],
@@ -481,7 +444,7 @@ td:last-child{color:#94a3b8}
     ],
     [
      "No agent writes",
-     "Findings live in working output; the main session carries them into the snapshot."
+     "Findings live in working output; the main session carries them into the snapshot. For a read-only role the toolset closes the write tools; a role with Bash carries the ban as a working rule."
     ],
     [
      "Output is not a fact",
@@ -534,7 +497,7 @@ td:last-child{color:#94a3b8}
     ],
     [
      "Not a proof",
-     "A skipped stage, an unknown or a timeout is not a pass."
+     "The verdict counts FAIL only: a SKIP stage (project_tests without pytest) still prints GREEN; a timed-out run is a FAIL."
     ]
    ]
   ],
@@ -559,7 +522,7 @@ td:last-child{color:#94a3b8}
     ],
     [
      "Severity to class",
-     "critical -> CRITICAL (2 reviews), high -> HIGH_RISK (1), medium -> MEDIUM (1), low -> ROUTINE (0); a diff over 300 lines is at least HIGH_RISK."
+     "The loader accepts MEDIUM, HIGH_RISK and CRITICAL only (policy_loader.SEVERITIES); CRITICAL needs 2 reviews, the other two 1; a diff over 300 lines is at least HIGH_RISK."
     ],
     [
      "Review artifact",
@@ -604,7 +567,7 @@ td:last-child{color:#94a3b8}
     ],
     [
      "docs/guides/",
-     "19 markdown guides: operator instructions; check 10 requires every guide to be named in README.md or AGENTS.md."
+     "19 markdown files including README.md; check 10 requires the 18 guides to be named in README.md or AGENTS.md."
     ],
     [
      "reports/",
@@ -659,8 +622,7 @@ td:last-child{color:#94a3b8}
   ]
  },
  "provenance": {
-  "source": "measured on the tree at the moment of writing",
-  "rebuild": "run the builder that wrote this file; counts come from git ls-files and the carriers"
+  "note": "counts and names in the SVG are literal text of this file, measured on the tree when it was written; no tracked generator rebuilds them - the carriers are authoritative"
  }
 }
 </script>
