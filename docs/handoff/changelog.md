@@ -4,6 +4,59 @@ Append-only journal. New entries go on top, before the previous one. Closed
 volumes move to `docs/handoff/history/` by rotation; entries there are never
 edited. One entry per task, in the template of `rules.md`.
 
+## [2026-12-30] version 0.2.0, task 9 — guard value axis, audit mode, option-like revisions, evidence ladder
+
+**Done**
+- `.claude/hooks/secrets_guard.py` — second axis matches credential-carrying
+  environment variable VALUES (8+ chars, no path separator, no `${...}`
+  placeholder); a verbatim value in the call text is refused with the variable
+  name, the value is never printed. `SHELL_GUARD_MODE=audit|simulate` records
+  what would be refused to `.governance/guard-audit.log` and lets the call pass;
+  unset, empty or unknown stays enforcing.
+- `.claude/hooks/governance_pretooluse.py` — the same `SHELL_GUARD_MODE` lever
+  and the same audit log, through the single `evaluate` path.
+- `scripts/check_test_integrity.py`, `scripts/journal_claims.py` — a revision
+  that starts with '-' is refused BEFORE any git call (measured:
+  `--base=--output=<path>` made git create `<path>..HEAD`); the git call passes
+  `GIT_NO_LAZY_FETCH=1`; the refusal names the correct example invocation.
+- `--help` Examples blocks: `tests/check_consistency.py`,
+  `scripts/verification_ledger.py`, `scripts/check_test_integrity.py`,
+  `scripts/journal_claims.py`.
+- `.claude/skills/code-review/SKILL.md` — the evidence ladder (five rungs, the
+  one fact safety rests on, do not trust your own writeup).
+- `.claude/skills/diagnosing-bugs/SKILL.md` — attack the premise before the
+  fourth attempt.
+- `.claude/skills/skills-provenance/SKILL.md` and
+  `references/revoked-sources.txt` — revoked sources: install/update/load
+  refuse; the entry names owner/repo and a reason with a date; an empty list
+  is not "everything is safe".
+- Cells: `tests/test_secrets_guard.py` (value axis, audit mode), `tests/test_tooling.py`
+  (option-like refs, help examples). Full run of the shell unit suites: 183 tests
+  OK; `tests/check_consistency.py` 15 checks, 0 failures;
+  `scripts/build_skills_index.py --check` fresh; `scripts/verification_ledger.py
+  status` 3 of 3 rows hold.
+
+**Deviations**
+- The audit log lives under `.governance/` (gitignored) by design: it is local
+  evidence, never committed.
+
+**Not done from the task**
+- none
+
+**Affected invariants**
+- Control plane (`.claude/hooks/**`, `tests/**`) is always CRITICAL; the
+  governance gate classifies the range and review artifacts carry the verdict.
+
+**Data schema**
+- not affected
+
+**Closed lists of the project**
+- unchanged in count: fifteen.
+
+**Ownership and state**
+- changed by this task — the files named above; changed before it and not by
+  its work — none.
+
 ## [2026-12-29] version 0.2.0, task 8 — strict-YAML scalar rule of check 13 (mirror of the IBF window)
 
 **Done**

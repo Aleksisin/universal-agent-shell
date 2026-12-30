@@ -30,6 +30,13 @@ is true now, never completed tasks or test protocols (those live in
   docstring and guide say so. The classes are measured against PyYAML 6.0.3.
   Check 5 compares the declared skill total of `.claude/skills/INVENTORY.md`
   with the skill directories.
+- Guards carry `SHELL_GUARD_MODE=audit|simulate` (`.governance/guard-audit.log`,
+  call passes); unset or unknown enforces. `secrets_guard.py` also refuses a
+  verbatim credential VALUE of a credential-carrying environment variable
+  (variable name named, value never printed). Revisions that start with '-' are
+  refused before git runs. `code-review` carries the evidence ladder;
+  `diagnosing-bugs` the attack-the-premise rule; `skills-provenance` the
+  revoked-sources list.
 
 ## Reservations
 
