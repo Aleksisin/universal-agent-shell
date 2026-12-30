@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -619,6 +620,16 @@ class ManifestSyncTest(unittest.TestCase):
         plugin_yaml = (ROOT / ".hermes-plugin" / "plugin.yaml").read_text(encoding="utf-8")
         self.assertIn(f"version: {version}", plugin_yaml)
         self.assertRegex(plugin_yaml, r"(?m)^name: universal-agent-shell$")
+
+    def test_provides_hooks_matches_registered_hooks(self) -> None:
+        plugin_yaml = (ROOT / ".hermes-plugin" / "plugin.yaml").read_text(encoding="utf-8")
+        block = plugin_yaml.split("provides_hooks:", 1)[1]
+        declared = set(re.findall(r"(?m)^\s+-\s+(\S+)\s*$", block))
+        source = (ROOT / ".hermes-plugin" / "__init__.py").read_text(encoding="utf-8")
+        registered = set(re.findall(r'ctx\.register_hook\("([^"]+)"', source))
+        self.assertTrue(declared, "plugin.yaml declares no hooks")
+        self.assertTrue(registered, "__init__.py registers no hooks")
+        self.assertEqual(declared, registered)
 
     def test_bootstrap_text_stays_under_the_host_limit(self) -> None:
         import importlib.util

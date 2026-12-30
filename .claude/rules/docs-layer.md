@@ -2,6 +2,7 @@
 paths:
   - "docs/**/*.md"
   - "docs/**/*.json"
+  - "docs/**/*.html"
   - "README.md"
   - "PROVENANCE.md"
 ---
