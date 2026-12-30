@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
@@ -57,7 +58,8 @@ def refuse_option_like(ref: str, flag: str) -> None:
 
 def _git(args: list[str], root: Path = ROOT) -> tuple[int, str]:
     try:
-        proc = subprocess.run(["git", *args], cwd=str(root), capture_output=True, timeout=20, check=False)
+        proc = subprocess.run(["git", *args], cwd=str(root), capture_output=True, timeout=20,
+                              check=False, env=dict(os.environ, GIT_NO_LAZY_FETCH="1"))
     except (OSError, subprocess.TimeoutExpired) as error:
         return 127, str(error)
     return proc.returncode, proc.stderr.decode("utf-8", errors="replace").strip()

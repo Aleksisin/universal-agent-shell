@@ -32,8 +32,9 @@ is true now, never completed tasks or test protocols (those live in
   with the skill directories.
 - Guards carry `SHELL_GUARD_MODE=audit|simulate` (`.governance/guard-audit.log`,
   call passes); unset or unknown enforces. `secrets_guard.py` also refuses a
-  verbatim credential VALUE of a credential-carrying environment variable
-  (variable name named, value never printed). Revisions that start with '-' are
+  verbatim credential VALUE (a digit and a letter, whole token, variable named,
+  value never printed) of a credential-carrying environment variable; word-like
+  values and `host:port` are out of scope. Revisions that start with '-' are
   refused before git runs. `code-review` carries the evidence ladder;
   `diagnosing-bugs` the attack-the-premise rule; `skills-provenance` the
   revoked-sources list.

@@ -60,7 +60,11 @@ the platforms that support it, with the domain list the project needs.
   Where a rule must hold even when the model is wrong, it is carried by a
   deny rule or a hook, not by a sentence.
 - The secrets guard matches argument text only; indirect access passes by
-  (`.claude/rules/adapters.md`). Secrets are protected by working rules.
+  (`.claude/rules/adapters.md`). Its second axis refuses a verbatim credential
+  value of a credential-carrying environment variable in a Bash, Grep or Glob
+  argument (the variable is named, the value is not printed). Secrets are
+  protected by working rules. Both hooks take `SHELL_GUARD_MODE=audit|simulate`
+  to record instead of refusing; an unknown value enforces.
 - Attribution of commits and pull requests is controlled by `attribution`
   in the settings (`"commit": ""` hides the co-author trailer); the shell
   leaves the default and lets the adopting project choose.

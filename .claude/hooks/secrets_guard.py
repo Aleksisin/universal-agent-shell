@@ -18,12 +18,16 @@ longer word is caught too (``os.environ`` contains ``.env``). The guard is a
 protection against accidents; the rules in AGENTS.md are the real boundary.
 
 A second axis matches VALUES, not names: an environment variable whose name
-carries a credential word (TOKEN, SECRET, KEY, PASSWORD, PASSWD, CRED,
-CREDENTIALS, AUTH, after splitting the name on ``_`` and ``-``) and whose
-value looks like a secret (8+ characters, no path separator, no ``${``
-placeholder) is refused when the call text contains that value verbatim. The
-refusal names the VARIABLE, never the value. Values shorter than 8
-characters, path-like values and placeholders are out of scope on purpose.
+carries a credential word (TOKEN, SECRET, SECRETS, KEY, KEYS, PASSWORD,
+PASSWD, PWD, CRED, CREDS, CREDENTIAL, CREDENTIALS, AUTH, PAT - after splitting
+the name on any non-alphanumeric character) and whose value looks like a
+secret (8+ characters, at least one digit and one letter, no path separator,
+no ``${`` placeholder, not a ``host:port`` form) is refused when an argument of
+a Bash, Grep or Glob call contains that value as a WHOLE token. The refusal
+names the VARIABLE, never the value. Values shorter than 8 characters,
+word-like values without a digit, path-like values, placeholders and
+``host:port`` values are out of scope on purpose; a value that is merely a
+prefix of a longer token does not match.
 
 Mode lever: ``SHELL_GUARD_MODE=audit`` (also ``simulate``) writes what would
 have been refused to ``.governance/guard-audit.log`` (gitignored) and lets the
@@ -169,8 +173,17 @@ def is_credential_name(name: str) -> bool:
     return any(segment in CREDENTIAL_SEGMENTS for segment in credential_segments(name))
 
 
+_HOST_PORT_RE = re.compile(r"^[\w.-]+:\d+$")
+
+
 def looks_like_secret(value: str) -> bool:
-    """A value worth matching: 8+ chars, not a path, not a placeholder."""
+    """A value worth matching: 8+ chars, a digit and a letter, not a path,
+    not a placeholder, not a host:port form.
+
+    A word-like value (``production``) and a bare hex word (``deadbeef``) are
+    out of scope: measured false refusals on ``git log --author=production``
+    and ``git show deadbeef1234``.
+    """
     if len(value) < 8:
         return False
     if value.strip() != value:
@@ -179,7 +192,17 @@ def looks_like_secret(value: str) -> bool:
         return False
     if "/" in value or "\\" in value:
         return False
-    return any(ch.isalnum() for ch in value)
+    if _HOST_PORT_RE.match(value):
+        return False
+    has_digit = any(ch.isdigit() for ch in value)
+    has_letter = any(ch.isalpha() for ch in value)
+    return has_digit and has_letter
+
+
+def _whole_token(value: str, text: str) -> bool:
+    """True when ``value`` occurs in ``text`` not embedded in a longer token."""
+    pattern = r"(?<![A-Za-z0-9])" + re.escape(value) + r"(?![A-Za-z0-9])"
+    return re.search(pattern, text) is not None
 
 
 def credential_values(environ: dict | None = None) -> dict[str, str]:
@@ -205,7 +228,7 @@ def decide_values(values: list[str], secrets: dict[str, str] | None = None) -> s
         return None
     for name, value in sorted(secrets.items()):
         for text in values:
-            if value and value in text:
+            if value and _whole_token(value, text):
                 return REASON_VALUE.format(name=name)
     return None
 
@@ -223,7 +246,7 @@ def record_audit(reason: str, root: Path | None = None) -> None:
     """Append one audit line; a failure to write must not block the call."""
     base = repo_root() if root is None else Path(root)
     path = base / AUDIT_LOG
-    entry = {"at": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "reason": reason}
+    entry = {"at": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "hook": "secrets_guard", "reason": reason}
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
         with path.open("a", encoding="utf-8") as handle:

@@ -30,15 +30,26 @@ edited. One entry per task, in the template of `rules.md`.
   `references/revoked-sources.txt` — revoked sources: install/update/load
   refuse; the entry names owner/repo and a reason with a date; an empty list
   is not "everything is safe".
-- Cells: `tests/test_secrets_guard.py` (value axis, audit mode), `tests/test_tooling.py`
-  (option-like refs, help examples). Full run of the shell unit suites: 183 tests
-  OK; `tests/check_consistency.py` 15 checks, 0 failures;
-  `scripts/build_skills_index.py --check` fresh; `scripts/verification_ledger.py
-  status` 3 of 3 rows hold.
+- Cells: `tests/test_secrets_guard.py` (value axis, audit mode, governance hook
+  mode), `tests/test_tooling.py` (option-like refs, help examples). Full run of
+  the shell unit suites: 186 tests OK; `tests/check_consistency.py` 15 checks,
+  0 failures; `scripts/build_skills_index.py --check` fresh;
+  `scripts/verification_ledger.py status` 3 of 3 rows hold.
+- The value axis excludes word-like values and bare hex words (a digit and a
+  letter are both required) and matches a value only as a WHOLE token: two
+  review passes measured false refusals on `git log --author=production`,
+  `git show deadbeef1234` and `curl http://localhost:8000/health`.
+- `SHELL_GUARD_MODE` and the value axis are described in `.claude/rules/adapters.md`,
+  `docs/guides/permissions.md`, `docs/guides/environments-map.md` and the
+  permissions section of `AGENTS.md`.
 
 **Deviations**
 - The audit log lives under `.governance/` (gitignored) by design: it is local
-  evidence, never committed.
+  evidence, never committed. `verify/ledger.tsv` was re-synced (`skill-manifest`
+  and `agent-marker` rows). Two review passes returned BLOCK on the first
+  carrier commit (false refusals of the value axis, a vacuous audit cell, a
+  one-line Examples block, a stale claim about `GIT_NO_LAZY_FETCH` in
+  `journal_claims.py`); every finding is closed in this commit with a cell.
 
 **Not done from the task**
 - none
@@ -56,6 +67,14 @@ edited. One entry per task, in the template of `rules.md`.
 **Ownership and state**
 - changed by this task — the files named above; changed before it and not by
   its work — none.
+
+**What was not verified**
+- The revoked-sources list has no consumer in code (a hub install path is
+  outside the library): the parser and the rule are in place, the refusal on an
+  install is a working rule today.
+
+**Questions for review**
+- none
 
 ## [2026-12-29] version 0.2.0, task 8 — strict-YAML scalar rule of check 13 (mirror of the IBF window)
 

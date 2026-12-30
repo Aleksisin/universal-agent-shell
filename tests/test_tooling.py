@@ -247,6 +247,11 @@ class HelpExamplesTest(unittest.TestCase):
                 self.assertEqual(0, proc.returncode, proc.stderr[-300:])
                 self.assertIn("Examples:", proc.stdout)
                 self.assertEqual(1, proc.stdout.count("Examples:"))
+                # The block must stay line-broken: all four CLIs set
+                # RawDescriptionHelpFormatter (the review pass caught
+                # tests/cc/main.py printing Examples on one line).
+                self.assertIn("Examples:\n  python ", proc.stdout, rel)
+                self.assertIn("\n  python ", proc.stdout.rsplit("Examples:", 1)[1], rel)
 
 
 class TierSchemaTest(unittest.TestCase):

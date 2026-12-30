@@ -28,6 +28,7 @@ def main(argv: list[str] | None = None) -> int:
             "  python tests/check_consistency.py\n"
             "  python tests/check_consistency.py --json"
         ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument("--json", action="store_true", help="print the verdict as JSON")
     args = parser.parse_args([] if argv is None else argv)

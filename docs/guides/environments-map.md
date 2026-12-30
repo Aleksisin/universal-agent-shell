@@ -55,7 +55,7 @@ programs: each names a role and the shape of the work it launches.
 
 | Hook | Environment | What it does |
 |---|---|---|
-| `.claude/hooks/secrets_guard.py` | Claude Code (PreToolUse) | refuses a call whose argument text names a protected file; list from `.claude/guard-config.json`, exit 2 on match |
+| `.claude/hooks/secrets_guard.py` | Claude Code (PreToolUse) | refuses a call whose argument text names a protected file or carries a credential value of a credential-carrying environment variable (variable named, value not printed); list from `.claude/guard-config.json`, exit 2 on match; `SHELL_GUARD_MODE=audit` records instead |
 | `.claude/hooks/governance_pretooluse.py` | Claude Code (PreToolUse) | the control-plane guard: warns/refuses on a call that would edit a governed path without a review artifact |
 | `.claude/hooks/governance_stop.py` | Claude Code (Stop) | the anti-cheat: suppressed checks, weakened tests, empty stubs block completion |
 | `.codex/hooks/secrets_guard.py` | Codex | delegates to the canonical guard |

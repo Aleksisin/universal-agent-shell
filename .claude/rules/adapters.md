@@ -27,13 +27,24 @@ profile (workspace write confinement, sandbox) is in
 
 A ban on reading the files named in the "Secret files" slot plus a hook
 before shell commands run and before file searches (`Bash|Grep|Glob`);
-matching is case-insensitive. Limit: only the text of a call's arguments is
-matched, so indirect reading — through `workdir`, a variable, name
-concatenation, encoding, a copy under another name — passes by. Secrets are
-protected by working rules; the guard protects against accidents. The
-sanctioned workaround for false refusals is the file tools instead of the
-shell and `Grep` for non-secret files. The protected list is
-`.claude/guard-config.json`, guarded by check 7.
+matching is case-insensitive. A second axis matches credential VALUES: an
+environment variable whose name carries a credential word (TOKEN, KEY, SECRET,
+AUTH, ...) and whose value looks like a secret (8+ characters, a digit and a
+letter, no path separator, no `${...}` placeholder, not a `host:port` form) is
+refused when an argument of a Bash, Grep or Glob call carries that value as a
+whole token; the refusal names the VARIABLE, never the value. Limit: only the
+text of a call's arguments is matched, so indirect reading — through `workdir`,
+a variable, name concatenation, encoding, a copy under another name — passes
+by; Write and Edit arguments are not matched. Secrets are protected by working
+rules; the guard protects against accidents. The sanctioned workaround for
+false refusals is the file tools instead of the shell and `Grep` for
+non-secret files. The protected list is `.claude/guard-config.json`, guarded by
+check 7.
+
+Both hooks (`secrets_guard.py`, `governance_pretooluse.py`) carry a mode lever:
+`SHELL_GUARD_MODE=audit` (also `simulate`) appends what would have been
+refused to `.governance/guard-audit.log` (gitignored) and lets the call pass;
+an unset, empty or unknown value enforces (fail-closed).
 
 ## Hooks
 

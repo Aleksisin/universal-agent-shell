@@ -175,21 +175,70 @@ class GuardValueAxisTest(unittest.TestCase):
         self.assertEqual(proc.returncode, 0)
 
     def test_audit_mode_records_and_passes(self):
-        import json as _json
+        """Non-vacuous: the appended line is counted and its marker is unique.
+
+        The earlier form compared the log size with itself (>= before) and
+        searched the whole accumulated log for ".env", so a broken
+        record_audit left it green (measured by both review passes).
+        """
         root = HOOK.parents[2]
         log = root / ".governance" / "guard-audit.log"
-        before = log.stat().st_size if log.exists() else 0
+        before_lines = log.read_text(encoding="utf-8").splitlines() if log.exists() else []
         proc = run_hook({"tool_name": "Bash", "tool_input": {"command": "cat .env"}},
                         env_extra={"SHELL_GUARD_MODE": "audit"})
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertEqual(proc.stderr.strip(), b"")
-        self.assertGreaterEqual(log.stat().st_size if log.exists() else 0, before)
-        self.assertIn(".env", log.read_text(encoding="utf-8"))
+        after_lines = log.read_text(encoding="utf-8").splitlines() if log.exists() else []
+        self.assertEqual(len(after_lines), len(before_lines) + 1)
+        added = json.loads(after_lines[-1])
+        self.assertEqual("secrets_guard", added.get("hook"))
+        self.assertIn(".env", added.get("reason", ""))
 
     def test_unknown_mode_value_stays_enforcing(self):
         proc = run_hook({"tool_name": "Bash", "tool_input": {"command": "cat .env"}},
                         env_extra={"SHELL_GUARD_MODE": "auditt"})
         self.assertEqual(proc.returncode, 2)
+
+
+class GovernanceHookModeTest(unittest.TestCase):
+    """governance_pretooluse.py carries the same SHELL_GUARD_MODE lever.
+
+    Both review passes noted the hook's audit path had no cell: a mutant
+    returning 0 without a record left every suite green.
+    """
+
+    HOOK = Path(__file__).resolve().parents[1] / ".claude" / "hooks" / "governance_pretooluse.py"
+
+    def _run(self, payload: dict, extra: dict) -> subprocess.CompletedProcess:
+        env = dict(os.environ, **extra)
+        return subprocess.run(
+            [sys.executable, str(self.HOOK)], input=json.dumps(payload).encode(),
+            capture_output=True, cwd=str(self.HOOK.parents[2]), env=env, check=False,
+        )
+
+    def test_audit_mode_appends_one_line_and_passes(self):
+        root = self.HOOK.parents[2]
+        log = root / ".governance" / "guard-audit.log"
+        before = log.read_text(encoding="utf-8").splitlines() if log.exists() else []
+        payload = {"tool_name": "Write", "tool_input": {"file_path": "risk_engine/probe_control_plane.py"}}
+        proc = self._run(payload, {"SHELL_GUARD_MODE": "audit"})
+        self.assertEqual(0, proc.returncode, proc.stderr)
+        after = log.read_text(encoding="utf-8").splitlines() if log.exists() else []
+        self.assertEqual(len(after), len(before) + 1)
+        entry = json.loads(after[-1])
+        self.assertEqual("governance_pretooluse", entry.get("hook"))
+        self.assertIn("risk_engine/probe_control_plane.py", entry.get("reason", ""))
+
+    def test_enforcing_mode_refuses_control_plane_write(self):
+        payload = {"tool_name": "Write", "tool_input": {"file_path": "risk_engine/probe_control_plane.py"}}
+        proc = self._run(payload, {})
+        self.assertEqual(2, proc.returncode)
+        self.assertIn(b"control-plane", proc.stderr)
+
+    def test_unknown_mode_value_stays_enforcing(self):
+        payload = {"tool_name": "Write", "tool_input": {"file_path": "risk_engine/probe_control_plane.py"}}
+        proc = self._run(payload, {"SHELL_GUARD_MODE": "simulat"})
+        self.assertEqual(2, proc.returncode)
 
 
 if __name__ == "__main__":

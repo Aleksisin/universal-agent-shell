@@ -423,8 +423,11 @@ The process, the entry template and the strict reporting rules are
 `.claude/settings.json` is committed and holds what is correct on every
 machine; `.claude/settings.local.json` is gitignored and widens rights for
 one installation. The secrets guard is protection against accidents, not a
-boundary: it matches argument text only, so indirect reading passes by;
-secrets are protected by working rules. The guard config is
+boundary: it matches argument text only, so indirect reading passes by; it also
+refuses a verbatim credential value of a credential-carrying environment
+variable in a shell/search argument (the variable is named, the value is not
+printed), and both hooks take `SHELL_GUARD_MODE=audit` to record instead of
+refusing. Secrets are protected by working rules. The guard config is
 `.claude/guard-config.json`. Mirrors are declared in
 `docs/handoff/mirrors.json`; a mirror not declared there is a divergence.
 Details and the optional hardening profile are
