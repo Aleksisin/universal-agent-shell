@@ -98,6 +98,15 @@ Three failed attempts to fix one cause stop the cycle: record the
 observations, reassemble the hypotheses, and analyze why the attempts
 failed. A fourth blind edit is forbidden.
 
+**Attack the premise before the fourth attempt.** When two or more fixes
+built on the same premise have failed the same gate, the premise is the
+suspect, not the fix. Write the premise down as one sentence ("X holds
+because Y"), then test THAT sentence with the cheapest probe available.
+Reordering the steps of a fix whose premise is false only produces another
+red. The write-up of the failed attempts names the shared premise explicitly.
+
+
+
 Probe pitfalls worth knowing:
 
 - a probe compares the OUTPUT with a literal - a probe that swallows the

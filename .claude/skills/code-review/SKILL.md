@@ -203,6 +203,32 @@ Numbers run F1…FN within the review cycle and are stable until closure: a
 delta refers to the same number, new findings get the next numbers, and
 reusing old ones is forbidden.
 
+## How sure are you: the evidence ladder
+
+A finding's weight follows the highest rung you actually reached, not the
+confidence of the prose that carries it:
+
+1. **You said so** - a recollection or a rule read from memory. Not a finding.
+2. **You pointed at the line** - a real `file:line` in the diff that shows the
+   problem. A real, verified reference.
+3. **You showed the bad case cannot happen** - the guard, the test, or the
+   type system that makes the scenario impossible, cited by line.
+4. **You ran it** - a command run against this tree produced the failure
+   output; the command and its output state the tree state.
+5. **You reproduced it in the running app** - the end-to-end path executed
+   and the behaviour observed.
+
+Name the rung in the finding when it is not obvious from the evidence. Do not
+promote a rung by wording: "looks like" at rung 2 is still rung 2.
+
+**Find the one fact it is safe because of.** Before accepting a change that
+looks safe, name the single fact the safety rests on. If you cannot name it,
+you have not read far enough to say it is safe.
+
+**Do not trust your own writeup.** A finding written from your own draft is
+evidence of what you intended to say, not of what the code does: re-read the
+hunk and re-run the command before the verdict.
+
 ## The review cycle and the stopping criterion
 
 The main session makes the fixes; the recheck is a delta run over the

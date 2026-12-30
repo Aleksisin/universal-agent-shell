@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
@@ -147,10 +148,28 @@ def scan_diff(diff_text: str) -> list[Finding]:
     return findings
 
 
+def _refuse_option_like(ref: str, flag: str) -> None:
+    """A revision that starts with '-' is read by git as an OPTION, not a ref.
+
+    Measured: `--base=--output=<path>` made git create the file `<path>..HEAD`
+    (out-of-tree write, exit 0). The refusal stands BEFORE any git call.
+    """
+    if not isinstance(ref, str) or not ref.strip():
+        raise ValueError(f"{flag} is empty: a revision is required")
+    if ref.lstrip().startswith("-"):
+        raise ValueError(
+            f"{flag} {ref!r} starts with '-': it would be read as a git option, not a revision. "
+            "Use a revision name, e.g. --base HEAD~1 --head HEAD"
+        )
+
+
 def _git_diff(base: str, head: str) -> str:
+    _refuse_option_like(base, "--base")
+    _refuse_option_like(head, "--head")
     proc = subprocess.run(
         ["git", "diff", "--unified=0", f"{base}..{head}"],
         cwd=str(ROOT), capture_output=True, text=True, errors="replace", check=False,
+        env=dict(os.environ, GIT_NO_LAZY_FETCH="1"),
     )
     if proc.returncode != 0:
         raise RuntimeError(proc.stderr.strip() or "git diff failed")
@@ -158,7 +177,15 @@ def _git_diff(base: str, head: str) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Diff-scoped guard against faked green tests", add_help=True)
+    parser = argparse.ArgumentParser(
+        description="Diff-scoped guard against faked green tests", add_help=True,
+        epilog=(
+            "Examples:\n"
+            "  python scripts/check_test_integrity.py --base HEAD~1 --head HEAD\n"
+            "  python scripts/check_test_integrity.py --diff-file changes.diff --json"
+        ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
     parser.add_argument("--base")
     parser.add_argument("--head", default="HEAD")
     parser.add_argument("--diff-file", type=Path)
@@ -167,7 +194,11 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if not args.base and not args.diff_file:
         parser.error("either --base or --diff-file is required")
-    diff = args.diff_file.read_text(encoding="utf-8") if args.diff_file else _git_diff(args.base, args.head)
+    try:
+        diff = args.diff_file.read_text(encoding="utf-8") if args.diff_file else _git_diff(args.base, args.head)
+    except ValueError as error:
+        print(f"REFUSED: {error}", file=sys.stderr)
+        return 2
     findings = scan_diff(diff)
     if args.json:
         print(json.dumps({"findings": [asdict(item) for item in findings]}, ensure_ascii=False, indent=2))

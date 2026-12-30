@@ -44,6 +44,17 @@ def cited_shas(text: str) -> list[str]:
     return seen
 
 
+def refuse_option_like(ref: str, flag: str) -> None:
+    """A revision that starts with '-' is read by git as an OPTION, not a ref."""
+    if not isinstance(ref, str) or not ref.strip():
+        raise ValueError(f"{flag} is empty: a revision is required")
+    if ref.lstrip().startswith("-"):
+        raise ValueError(
+            f"{flag} {ref!r} starts with '-': it would be read as a git option, not a revision. "
+            "Use a revision name, e.g. --rev HEAD"
+        )
+
+
 def _git(args: list[str], root: Path = ROOT) -> tuple[int, str]:
     try:
         proc = subprocess.run(["git", *args], cwd=str(root), capture_output=True, timeout=20, check=False)
@@ -73,7 +84,15 @@ def audit(text: str, rev: str, root: Path = ROOT) -> dict[str, list[str]]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Audit the commit SHAs cited by the handoff journal")
+    parser = argparse.ArgumentParser(
+        description="Audit the commit SHAs cited by the handoff journal",
+        epilog=(
+            "Examples:\n"
+            "  python scripts/journal_claims.py\n"
+            "  python scripts/journal_claims.py --rev HEAD --json"
+        ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
     parser.add_argument("--journal", default=str(DEFAULT_JOURNAL), help="journal file to scan")
     parser.add_argument("--rev", default="HEAD", help="revision the cited commits must be ancestors of")
     parser.add_argument("--json", action="store_true", help="print the verdict as JSON")
@@ -82,6 +101,11 @@ def main(argv: list[str] | None = None) -> int:
         text = Path(args.journal).read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError) as error:
         print(f"cannot read journal: {error}")
+        return 2
+    try:
+        refuse_option_like(args.rev, "--rev")
+    except ValueError as error:
+        print(f"REFUSED: {error}", file=sys.stderr)
         return 2
     result = audit(text, args.rev)
     if args.json:

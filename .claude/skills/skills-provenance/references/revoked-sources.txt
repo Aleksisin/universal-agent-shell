@@ -1,0 +1,15 @@
+# Revoked skill sources.
+#
+# Line form:  <ecosystem>:<owner>/<repo>   # reason and date
+#   ecosystem: github | hub | npm | pypi
+#   one line = one source; case-insensitive; matched on owner/repo as a whole.
+# The comment (# to end of line) is mandatory: the reason and the date.
+# An empty list does not mean "everything is safe": it means no source was
+# revoked yet.
+#
+# Rule: install, update and load of a skill from a revoked source REFUSE.
+# Lifting a revocation is an operator decision recorded as a separate line
+# `# lifted <date>: <reason>` next to the entry, never by deleting it.
+#
+# Lines starting with `#!` are a template, not a revocation.
+#! github:<owner>/<repo>  # template line, not in force

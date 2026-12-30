@@ -210,6 +210,45 @@ class TestIntegrityEarlyReturnTest(unittest.TestCase):
         self.assertTrue(all(f.path == "tests/test_omni.py" for f in findings))
 
 
+class OptionLikeRevisionTest(unittest.TestCase):
+    """A revision that starts with '-' is refused before git runs (measured:
+    --base=--output=<path> made git write <path>..HEAD)."""
+
+    def test_git_diff_refuses_dash_base_and_head(self):
+        module = _load("check_test_integrity")
+        with self.assertRaises(ValueError):
+            module._git_diff("--output=C:/tmp/x", "HEAD")
+        with self.assertRaises(ValueError):
+            module._git_diff("HEAD~1", "--output=C:/tmp/x")
+        with self.assertRaises(ValueError):
+            module._git_diff("", "HEAD")
+
+    def test_journal_claims_refuses_dash_rev(self):
+        module = _load("journal_claims")
+        with self.assertRaises(ValueError):
+            module.refuse_option_like("--output=C:/tmp/x", "--rev")
+        module.refuse_option_like("HEAD", "--rev")
+
+
+class HelpExamplesTest(unittest.TestCase):
+    """The shell CLIs edited by the window print an Examples block on --help."""
+
+    CLIS = ("tests/check_consistency.py", "scripts/verification_ledger.py",
+            "scripts/check_test_integrity.py", "scripts/journal_claims.py")
+
+    def test_each_cli_help_carries_examples(self):
+        import subprocess
+        import sys
+        for rel in self.CLIS:
+            with self.subTest(cli=rel):
+                proc = subprocess.run([sys.executable, rel, "--help"], capture_output=True,
+                                      text=True, encoding="utf-8", timeout=120,
+                                      cwd=str(Path(__file__).resolve().parents[1]))
+                self.assertEqual(0, proc.returncode, proc.stderr[-300:])
+                self.assertIn("Examples:", proc.stdout)
+                self.assertEqual(1, proc.stdout.count("Examples:"))
+
+
 class TierSchemaTest(unittest.TestCase):
     def test_tier_problem_detects_invalid_and_allows_valid_or_absent(self) -> None:
         sys.path.insert(0, str(ROOT))

@@ -50,12 +50,33 @@ that compares the record with current upstream, and a decision log so the same
   signals (last commit on the skill's own path, contributor count) are read
   from the source, not from the catalogue page.
 
+## Revoked sources (`references/revoked-sources.txt`)
+
+- **A revoked source refuses; it does not warn.** Install, update and load of a
+  skill from a revoked source REFUSE. The ban is on `owner/repo` as a whole,
+  not on a skill name: the name changes, the source stays.
+- **One canonical list.** `references/revoked-sources.txt` of this skill is
+  the single carrier. A consumer links to it; a second copy drifts silently.
+- **Line form:** `<ecosystem>:<owner>/<repo>` plus a mandatory `#` comment
+  with the reason and the date. Lifting a revocation adds a
+  `# lifted <date>: <reason>` line next to the entry instead of deleting it.
+- **Who revokes.** Revocation and its lifting are operator decisions; the
+  agent records reason and date on the operator's word. Stars and popularity
+  do not replace that role.
+- **An empty list is not "everything is safe".** It is "nothing revoked yet".
+  Scanning before install and before use holds while the list is empty.
+- **Check before installing** every part of the source that was named (an
+  aggregator -> its upstream, a plugin -> its repository): a match with a
+  revoked `owner/repo` stops the install even when the hub scan says `pass`.
+
 ## Installing a third-party skill
 
 1. Search and identify: `hermes skills search <name>` returns an id such as
    `skills-sh/<owner>/<repo>/<skill>`.
 2. Before installing, check name collisions in `hermes skills list`. On a
    collision one of the skills silently fails to resolve.
+   Also compare the source with `references/revoked-sources.txt`: a revoked
+   `owner/repo` stops before any scan or install.
 3. Install only through the hub with the security scan:
    `hermes skills install <id> --category <dir> --yes`.
    Never copy a foreign `SKILL.md` into the library by hand.

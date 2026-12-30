@@ -233,7 +233,18 @@ def gaps(root: Path, ledger: Path, waivers: Path) -> list[str]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Verification ledger status and maintenance")
+    parser = argparse.ArgumentParser(
+        description="Verification ledger status and maintenance",
+        epilog=(
+            "Examples:\n"
+            "  python scripts/verification_ledger.py status\n"
+            "  python scripts/verification_ledger.py sync <row-id> --note \"re-ran green\"\n"
+            "  python scripts/verification_ledger.py waive <path> --reason \"why\"\n"
+            "  python scripts/verification_ledger.py gaps"
+        ),
+        # RawDescriptionHelpFormatter keeps the Examples block line-broken.
+        formatter_class=__import__("argparse").RawDescriptionHelpFormatter,
+    )
     sub = parser.add_subparsers(dest="command", required=True)
     p_status = sub.add_parser("status")
     p_status.add_argument("--max-age-days", type=int, default=MAX_AGE_DAYS)

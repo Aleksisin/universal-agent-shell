@@ -19,6 +19,12 @@ Control-plane paths are always CRITICAL: ``risk_engine/**``, ``policy/**``,
 ``.claude/hooks/**``, ``.claude/settings.json``, ``.claude/guard-config.json``,
 ``.githooks/**``, ``tests/cc/**``, ``tests/check_consistency.py``,
 ``tests/precommit.py``, ``tests/acceptance_gate.py``.
+
+Mode lever (shared with ``secrets_guard.py``): ``SHELL_GUARD_MODE=audit``
+(also ``simulate``) writes the would-be refusal to
+``.governance/guard-audit.log`` (gitignored) and lets the call pass; anything
+else - unset, empty, unknown - enforces. Enforcement is the fail-closed
+direction, so a typo cannot weaken the guard.
 """
 
 from __future__ import annotations
@@ -28,6 +34,7 @@ import json
 import os
 import re
 import sys
+import time
 from pathlib import Path
 
 CONTROL_PLANE_PREFIXES = (
@@ -182,6 +189,40 @@ def decide_tool(tool_name: str, tool_input: dict, protected: list[str] | None = 
     return None
 
 
+MODE_ENV = "SHELL_GUARD_MODE"
+MODE_DEFAULT = "enforce"
+AUDIT_LOG = Path(".governance") / "guard-audit.log"
+
+
+def guard_mode(environ: dict | None = None) -> str:
+    """'enforce' unless the environment asks for 'audit' (a.k.a. 'simulate')."""
+    source = os.environ if environ is None else environ
+    raw = str(source.get(MODE_ENV, "")).strip().lower()
+    if raw in ("audit", "simulate"):
+        return "audit"
+    return MODE_DEFAULT
+
+
+def record_audit(reason: str, hook: str = "governance_pretooluse") -> None:
+    """Append one audit line; a write failure must not block the call."""
+    path = repo_root() / AUDIT_LOG
+    entry = {"at": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "hook": hook, "reason": reason}
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps(entry, ensure_ascii=False) + "\n")
+    except OSError:
+        pass
+
+
+def evaluate(payload: dict) -> str | None:
+    """The single decision path for a hook payload: a reason, or None."""
+    tool_input = payload.get("tool_input")
+    if not isinstance(tool_input, dict):
+        tool_input = {}
+    return decide_tool(str(payload.get("tool_name", "")), tool_input)
+
+
 def main() -> int:
     for stream in (sys.stdin, sys.stderr):
         try:
@@ -194,11 +235,11 @@ def main() -> int:
         return 0
     if not isinstance(payload, dict):
         return 0
-    tool_input = payload.get("tool_input")
-    if not isinstance(tool_input, dict):
-        tool_input = {}
-    reason = decide_tool(str(payload.get("tool_name", "")), tool_input)
+    reason = evaluate(payload)
     if reason is None:
+        return 0
+    if guard_mode() == "audit":
+        record_audit(reason)
         return 0
     print(reason, file=sys.stderr)
     return 2

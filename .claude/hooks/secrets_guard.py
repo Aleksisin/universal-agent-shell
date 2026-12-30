@@ -16,13 +16,28 @@ deliberate and has a declared limit: indirect access (a variable, a joined
 name, an encoded copy) is not caught, and a protected name embedded in a
 longer word is caught too (``os.environ`` contains ``.env``). The guard is a
 protection against accidents; the rules in AGENTS.md are the real boundary.
+
+A second axis matches VALUES, not names: an environment variable whose name
+carries a credential word (TOKEN, SECRET, KEY, PASSWORD, PASSWD, CRED,
+CREDENTIALS, AUTH, after splitting the name on ``_`` and ``-``) and whose
+value looks like a secret (8+ characters, no path separator, no ``${``
+placeholder) is refused when the call text contains that value verbatim. The
+refusal names the VARIABLE, never the value. Values shorter than 8
+characters, path-like values and placeholders are out of scope on purpose.
+
+Mode lever: ``SHELL_GUARD_MODE=audit`` (also ``simulate``) writes what would
+have been refused to ``.governance/guard-audit.log`` (gitignored) and lets the
+call pass; an unset, empty or unknown value enforces. Fail-closed direction is
+enforcement, so a typo cannot weaken the guard.
 """
 
 from __future__ import annotations
 
 import json
+import os
 import re
 import sys
+import time
 from pathlib import Path
 
 FALLBACK_PROTECTED = (
@@ -39,6 +54,21 @@ REASON = (
     "Secrets guard: the call names protected file \"{name}\". Reading, copying "
     "or searching files with secrets is forbidden (AGENTS.md, permissions section)."
 )
+
+REASON_VALUE = (
+    "Secrets guard: the call text contains the value of environment variable "
+    "\"{name}\" (value redacted as ***). A credential value must not appear in "
+    "an argument (AGENTS.md, permissions section)."
+)
+
+CREDENTIAL_SEGMENTS = frozenset({
+    "TOKEN", "SECRET", "SECRETS", "KEY", "KEYS", "PASSWORD", "PASSWD",
+    "PWD", "CRED", "CREDS", "CREDENTIAL", "CREDENTIALS", "AUTH", "PAT",
+})
+
+MODE_ENV = "SHELL_GUARD_MODE"
+MODE_DEFAULT = "enforce"
+AUDIT_LOG = Path(".governance") / "guard-audit.log"
 
 
 def repo_root() -> Path:
@@ -129,6 +159,91 @@ def decide(values: list[str], protected: list[str] | None = None) -> str | None:
     return None
 
 
+def credential_segments(name: str) -> list[str]:
+    """Upper-case words of an environment variable name, split on _ and -."""
+    return [part for part in re.split(r"[^A-Za-z0-9]+", name.upper()) if part]
+
+
+def is_credential_name(name: str) -> bool:
+    """True when a word segment of the variable name is a credential word."""
+    return any(segment in CREDENTIAL_SEGMENTS for segment in credential_segments(name))
+
+
+def looks_like_secret(value: str) -> bool:
+    """A value worth matching: 8+ chars, not a path, not a placeholder."""
+    if len(value) < 8:
+        return False
+    if value.strip() != value:
+        return False
+    if "${" in value or value.startswith("$"):
+        return False
+    if "/" in value or "\\" in value:
+        return False
+    return any(ch.isalnum() for ch in value)
+
+
+def credential_values(environ: dict | None = None) -> dict[str, str]:
+    """Credential-carrying environment variables whose values look like secrets.
+
+    Returns ``{variable_name: value}``. The value is used for matching only and
+    never printed.
+    """
+    source = os.environ if environ is None else environ
+    values: dict[str, str] = {}
+    for name, value in source.items():
+        if not isinstance(value, str) or not is_credential_name(name):
+            continue
+        if looks_like_secret(value):
+            values[name] = value
+    return values
+
+
+def decide_values(values: list[str], secrets: dict[str, str] | None = None) -> str | None:
+    """Refusal reason when an argument contains a credential VALUE verbatim."""
+    secrets = credential_values() if secrets is None else secrets
+    if not secrets:
+        return None
+    for name, value in sorted(secrets.items()):
+        for text in values:
+            if value and value in text:
+                return REASON_VALUE.format(name=name)
+    return None
+
+
+def guard_mode(environ: dict | None = None) -> str:
+    """'enforce' unless the environment says 'audit' (a.k.a. 'simulate')."""
+    source = os.environ if environ is None else environ
+    raw = str(source.get(MODE_ENV, "")).strip().lower()
+    if raw in ("audit", "simulate"):
+        return "audit"
+    return MODE_DEFAULT
+
+
+def record_audit(reason: str, root: Path | None = None) -> None:
+    """Append one audit line; a failure to write must not block the call."""
+    base = repo_root() if root is None else Path(root)
+    path = base / AUDIT_LOG
+    entry = {"at": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "reason": reason}
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps(entry, ensure_ascii=False) + "\n")
+    except OSError:
+        pass
+
+
+def evaluate(payload: dict) -> str | None:
+    """The single decision path for a hook payload: a reason, or None."""
+    tool_input = payload.get("tool_input")
+    if not isinstance(tool_input, dict):
+        tool_input = {}
+    values = arguments_for(str(payload.get("tool_name", "")), tool_input)
+    reason = decide(values)
+    if reason is not None:
+        return reason
+    return decide_values(values)
+
+
 def main() -> int:
     # Only stderr carries the refusal reason. Both streams are forced to
     # UTF-8: the process locale on this host may be cp1251, and a reader that
@@ -145,11 +260,11 @@ def main() -> int:
         return 0
     if not isinstance(payload, dict):
         return 0
-    tool_input = payload.get("tool_input")
-    if not isinstance(tool_input, dict):
-        tool_input = {}
-    reason = decide(arguments_for(str(payload.get("tool_name", "")), tool_input))
+    reason = evaluate(payload)
     if reason is None:
+        return 0
+    if guard_mode() == "audit":
+        record_audit(reason)
         return 0
     print(reason, file=sys.stderr)
     return 2

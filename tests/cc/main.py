@@ -21,7 +21,14 @@ def main(argv: list[str] | None = None) -> int:
     """``--json`` prints the machine verdict; the default prints human lines."""
     import argparse
 
-    parser = argparse.ArgumentParser(description="Consistency contour of the shell")
+    parser = argparse.ArgumentParser(
+        description="Consistency contour of the shell",
+        epilog=(
+            "Examples:\n"
+            "  python tests/check_consistency.py\n"
+            "  python tests/check_consistency.py --json"
+        ),
+    )
     parser.add_argument("--json", action="store_true", help="print the verdict as JSON")
     args = parser.parse_args([] if argv is None else argv)
 
