@@ -781,6 +781,10 @@ class ArchitectureDiagramSyncTest(unittest.TestCase):
         '{templates} tracked files: {feature_templates} feature templates and the minimal project skeleton.',
         '· CONSISTENCY_CLOSED_LISTS · HIGH_RISK {high_risk}: RITUAL_CONTROL · AGENT_ROLES',
         '· MEDIUM {medium}: DOCS_GUIDES',
+        'DOCUMENT LAYERS · one change rule each (.claude/rules/docs-layer.md)',
+        'projection of the tracked tree at VERSION {version} · click any zone for its detail table · on divergence the tree is correct, this map is a projection',
+        'self-contained: no external font, no network · LF canon · English only · AGPL-3.0-only',
+        '{hermes_plugin_files_word} files only: plugin.yaml and __init__.py;',
     ]
 
     @staticmethod
@@ -843,6 +847,14 @@ class ArchitectureDiagramSyncTest(unittest.TestCase):
         ]
         return {
             "version": cls._read("VERSION").strip(),
+            "hermes_plugin_files": len([
+                path for path in (ROOT / ".hermes-plugin").rglob("*")
+                if path.is_file() and "__pycache__" not in path.parts and path.suffix != ".pyc"
+            ]),
+            "hermes_plugin_files_word": cls.WORDS[len([
+                path for path in (ROOT / ".hermes-plugin").rglob("*")
+                if path.is_file() and "__pycache__" not in path.parts and path.suffix != ".pyc"
+            ])],
             "rulebook_lines": len(rulebook),
             "rulebook_sections": sum(1 for line in rulebook if line.startswith("## ")),
             "roles": len(agents),
@@ -1030,13 +1042,21 @@ class ArchitectureDiagramSyncTest(unittest.TestCase):
         self.assertTrue(static.startswith('<svg xmlns="http://www.w3.org/2000/svg"'), static[:80])
         self.assertNotIn("onclick=", static)
 
+    NUM_WORDS = ("one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|"
+                 "thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty")
+
+    def _claimy(self, item: str) -> bool:
+        return bool(re.search(r"\d", item)) or bool(re.search(r"\b(" + self.NUM_WORDS + r")\b", item, re.I))
+
     def test_every_number_on_the_page_matches_the_tree(self) -> None:
         text = self.PAGE.read_text(encoding="utf-8")
         details = self._payload()["details"]
-        svg_texts = re.findall(r"<text[^>]*>([^<]*)</text>", text)
+        body = re.sub(r"<script.*?</script>", "", text, flags=re.S)
+        body = re.sub(r"<style.*?</style>", "", body, flags=re.S)
+        chunks = [chunk.strip() for chunk in re.split(r"<[^>]+>", body) if chunk.strip()]
         cells = [value for _, rows in details.values() for _, value in rows]
         keys = [name for _, rows in details.values() for name, _ in rows]
-        on_page = {item for item in svg_texts + cells + keys if re.search(r"\d", item)}
+        on_page = {item for item in chunks + cells + keys if self._claimy(item)}
         expected = {template.format(**self._measure()) for template in self.CLAIMS}
         self.assertEqual(sorted(on_page - expected), [])
         self.assertEqual(sorted(expected - on_page), [])

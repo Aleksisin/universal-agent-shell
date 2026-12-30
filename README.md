@@ -15,7 +15,8 @@ the same layer share a table). Every number the page prints is checked by
 `tests/test_agent_surface.py`: counters are re-derived from the tree, fixed
 identifiers (exit codes, check numbers, the marker, the license) are pinned
 literals, and the static SVG must be the page's own SVG with the click
-handlers removed.*
+handlers removed plus an XML header, a font style block, a dark background
+and a replaced footer hint (the transform the test applies).*
 
 ## At a glance
 
@@ -25,7 +26,7 @@ handlers removed.*
 | **For** | any repository worked on by Claude Code, Codex CLI or Hermes Agent — and by humans beside them |
 | **Not** | a product, a framework, a cloud service, or a prompt collection |
 | **Runtime** | Python 3.10+; the contour is standard library only (one optional skill validator needs PyYAML); no network |
-| **Install** | `python scripts/adopt_shell.py --target /path/to/project --hooks` |
+| **Install** | `python scripts/adopt_shell.py --target /path/to/project --hooks` (preview), then the same with `--approve <digest>` |
 | **Version** | 0.2.0 (`VERSION`) |
 | **License** | AGPL-3.0-only |
 
@@ -76,10 +77,12 @@ independent of which model or environment runs today.
 
 ## Quick start
 
-Three commands from the shell's root:
+Four commands from the shell's root; adoption is two-phase — the first prints
+the approval digest, the second applies it:
 
 ```sh
 python scripts/adopt_shell.py --target /path/to/project --hooks
+python scripts/adopt_shell.py --target /path/to/project --hooks --approve <digest>
 cd /path/to/project && python tests/check_consistency.py
 python tests/acceptance_gate.py
 ```
