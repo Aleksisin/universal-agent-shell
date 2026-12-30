@@ -55,7 +55,7 @@ td:last-child{color:#94a3b8}
 <text x="500.0" y="76" fill="#94a3b8" font-size="7.8" text-anchor="middle">default mode ANALYZE: no tree change without explicit human permission · 16 working rules R1..R16 (core here, full text in docs/guides/coding-standards.md)</text>
 <text x="500.0" y="87" fill="#94a3b8" font-size="7.8" text-anchor="middle">VERSION 0.2.0 · English only · AGPL-3.0-only · counts are literal at the commit that wrote this page</text>
 </g>
-<text x="40" y="130" fill="#64748b" font-size="8.2" font-weight="600">THREE ENVIRONMENTS · one original, two read-only adapters, no byte mirror (ADR-0001)</text>
+<text x="40" y="130" fill="#64748b" font-size="8.2" font-weight="600">THREE ENVIRONMENTS · one original, one read-only adapter, one Hermes plugin · no byte mirror (ADR-0001)</text>
 <g class="zone" data-zone="claude" onclick="toggle('claude')">
 <rect class="bx" x="40" y="138" width="293" height="186" rx="8" fill="rgba(8,51,68,.4)" stroke="#22d3ee" stroke-width="1.5"/>
 <text x="186.5" y="155" fill="white" font-size="10.5" font-weight="600" text-anchor="middle">.claude/ — the ORIGINAL</text>
@@ -71,7 +71,7 @@ td:last-child{color:#94a3b8}
 </g>
 <g class="zone" data-zone="codex" onclick="toggle('codex')">
 <rect class="bx" x="353" y="138" width="293" height="186" rx="8" fill="rgba(30,41,59,.5)" stroke="#94a3b8" stroke-width="1.5"/>
-<text x="499.5" y="155" fill="white" font-size="10.5" font-weight="600" text-anchor="middle">.codex/ — Codex CLI adapter</text>
+<text x="499.5" y="155" fill="white" font-size="10.5" font-weight="600" text-anchor="middle">.codex/ — the read-only adapter</text>
 <text x="499.5" y="168" fill="#94a3b8" font-size="7.8" text-anchor="middle">config.toml: sandbox read-only, approval on-request</text>
 <text x="499.5" y="179" fill="#94a3b8" font-size="7.8" text-anchor="middle">project_doc_max_bytes = 131072</text>
 <text x="499.5" y="190" fill="#94a3b8" font-size="7.8" text-anchor="middle">hooks.json: PreToolUse -&gt; hooks/secrets_guard.py</text>
@@ -83,7 +83,7 @@ td:last-child{color:#94a3b8}
 </g>
 <g class="zone" data-zone="hermes" onclick="toggle('hermes')">
 <rect class="bx" x="666" y="138" width="294" height="186" rx="8" fill="rgba(76,29,149,.35)" stroke="#a78bfa" stroke-width="1.5"/>
-<text x="813.0" y="155" fill="white" font-size="10.5" font-weight="600" text-anchor="middle">.hermes-plugin/ — Hermes adapter</text>
+<text x="813.0" y="155" fill="white" font-size="10.5" font-weight="600" text-anchor="middle">.hermes-plugin/ — Hermes plugin</text>
 <text x="813.0" y="168" fill="#94a3b8" font-size="7.8" text-anchor="middle">plugin.yaml: name universal-agent-shell, version 0.2.0</text>
 <text x="813.0" y="179" fill="#94a3b8" font-size="7.8" text-anchor="middle">provides_hooks: pre_llm_call</text>
 <text x="813.0" y="190" fill="#94a3b8" font-size="7.8" text-anchor="middle">__init__.py registers the shell's skills</text>
@@ -91,7 +91,8 @@ td:last-child{color:#94a3b8}
 <text x="813.0" y="212" fill="#94a3b8" font-size="7.8" text-anchor="middle">skipped for subagent sessions (platform == subagent)</text>
 <text x="813.0" y="223" fill="#94a3b8" font-size="7.8" text-anchor="middle">reads .claude/skills; a junction is not a second source</text>
 <text x="813.0" y="234" fill="#94a3b8" font-size="7.8" text-anchor="middle">profile lives outside the repository</text>
-<text x="813.0" y="245" fill="#94a3b8" font-size="7.8" text-anchor="middle">two files only: plugin.yaml and __init__.py</text>
+<text x="813.0" y="245" fill="#94a3b8" font-size="7.8" text-anchor="middle">two files only: plugin.yaml and __init__.py;</text>
+<text x="813.0" y="256" fill="#94a3b8" font-size="7.8" text-anchor="middle">ADR-0001: a profile, not an adapter directory</text>
 </g>
 <text x="40" y="344" fill="#64748b" font-size="8.2" font-weight="600">LIFECYCLE HOOKS · 6 registrations in .claude/settings.json · each is a sh launcher: python3 or python, exit 2 when none is found</text>
 <g class="zone" data-zone="hooks" onclick="toggle('hooks')">
@@ -186,7 +187,8 @@ td:last-child{color:#94a3b8}
 <text x="814.5" y="728" fill="#94a3b8" font-size="7.8" text-anchor="middle">eval tools · tooling · compileall ·</text>
 <text x="814.5" y="739" fill="#94a3b8" font-size="7.8" text-anchor="middle">secrets scan · tree clean · project tests</text>
 <text x="814.5" y="750" fill="#94a3b8" font-size="7.8" text-anchor="middle">GREEN when no stage FAILs · RED otherwise</text>
-<text x="814.5" y="761" fill="#94a3b8" font-size="7.8" text-anchor="middle">a SKIP is not a FAIL: project_tests skips without pytest</text>
+<text x="814.5" y="761" fill="#94a3b8" font-size="7.8" text-anchor="middle">a SKIP is not a FAIL: project_tests without pytest,</text>
+<text x="814.5" y="772" fill="#94a3b8" font-size="7.8" text-anchor="middle">tree_clean with --allow-dirty</text>
 </g>
 <text x="40" y="848" fill="#64748b" font-size="8.2" font-weight="600">GOVERNANCE · the gate decides MERGE_DECISION; an artifact is evidence, never authority</text>
 <g class="zone" data-zone="governance" onclick="toggle('governance')">
@@ -198,8 +200,8 @@ td:last-child{color:#94a3b8}
 <text x="260.0" y="919" fill="#94a3b8" font-size="7.8" text-anchor="middle">· MEDIUM 1: DOCS_GUIDES</text>
 <text x="260.0" y="930" fill="#94a3b8" font-size="7.8" text-anchor="middle">control plane: 8 paths -&gt; automatic CRITICAL</text>
 <text x="260.0" y="941" fill="#94a3b8" font-size="7.8" text-anchor="middle">governance_version = sha256 of the registry bytes at the head</text>
-<text x="260.0" y="952" fill="#94a3b8" font-size="7.8" text-anchor="middle">risk_engine/: 7 files — risk_common, governance_check,</text>
-<text x="260.0" y="963" fill="#94a3b8" font-size="7.8" text-anchor="middle">review_artifacts, artifact_draft, policy_loader, git_io</text>
+<text x="260.0" y="952" fill="#94a3b8" font-size="7.8" text-anchor="middle">risk_engine/: 7 files — risk_common, governance_check, review_artifacts,</text>
+<text x="260.0" y="963" fill="#94a3b8" font-size="7.8" text-anchor="middle">artifact_draft, policy_loader, git_io, __init__</text>
 <text x="260.0" y="974" fill="#94a3b8" font-size="7.8" text-anchor="middle">REVIEWS_REQUIRED 0/0/1/1/2 for TRIVIAL..CRITICAL</text>
 </g>
 <line x1="480" y1="938" x2="503" y2="938" stroke="#64748b" stroke-width="1.4" marker-end="url(#ah)"/>
@@ -218,11 +220,11 @@ td:last-child{color:#94a3b8}
 <text x="40" y="1040" fill="#64748b" font-size="8.2" font-weight="600">DOCUMENT LAYERS · one change rule each (.claude/rules/docs-layer.md)</text>
 <g class="zone" data-zone="docs" onclick="toggle('docs')">
 <rect class="bx" x="40" y="1048" width="920" height="124" rx="8" fill="rgba(30,41,59,.5)" stroke="#64748b" stroke-width="1.5"/>
-<text x="500.0" y="1065" fill="white" font-size="10.5" font-weight="600" text-anchor="middle">docs/ · decisions · guides · reports</text>
+<text x="500.0" y="1065" fill="white" font-size="10.5" font-weight="600" text-anchor="middle">docs/ · handoff · decisions · guides · out-of-scope</text>
 <text x="500.0" y="1078" fill="#94a3b8" font-size="7.8" text-anchor="middle">docs/handoff/ — state.md snapshot (rewritten, &lt;= 500 lines, no test counts: check 9) · changelog.md journal (append on top) · rules.md · mirrors.json (0 pairs) · history/</text>
 <text x="500.0" y="1089" fill="#94a3b8" font-size="7.8" text-anchor="middle">docs/decisions/ — 6 ADR files (template + 0001..0005): added, never edited; a number is never reused (check 3)</text>
 <text x="500.0" y="1100" fill="#94a3b8" font-size="7.8" text-anchor="middle">docs/guides/ — 19 markdown files (README.md is the index): reachability by check 10; this page is a projection</text>
-<text x="500.0" y="1111" fill="#94a3b8" font-size="7.8" text-anchor="middle">reports/ — 4 files (task, report, verification, reviews), non-normative history · docs/out-of-scope/ — the bar and the register of rejected concepts</text>
+<text x="500.0" y="1111" fill="#94a3b8" font-size="7.8" text-anchor="middle">reports/ is at the repository root (4 files: task, report, verification, reviews) · docs/out-of-scope/ — the bar and the register of rejected concepts</text>
 <text x="500.0" y="1122" fill="#94a3b8" font-size="7.8" text-anchor="middle">source priority: rulebook -&gt; subsystem skill -&gt; local subsystem rules; code is truth about what is, the spec about what should be</text>
 </g>
 <text x="40" y="1192" fill="#64748b" font-size="8.2" font-weight="600">TOOLS AND CARRIERS · scripts, skills, templates, the verification ledger</text>
@@ -267,7 +269,7 @@ td:last-child{color:#94a3b8}
    [
     [
      "What it is",
-     "The rules every session needs: 619 lines in 21 sections; the one carrier loaded at the repository root beside the spec."
+     "The rules every session needs: 619 lines in 21 sections; the one carrier loaded at the repository root beside the project spec, if the project has one (the shell ships no spec)."
     ],
     [
      "Load marker",
@@ -370,7 +372,7 @@ td:last-child{color:#94a3b8}
    ]
   ],
   "hermes": [
-   ".hermes-plugin/ - the Hermes Agent adapter",
+   ".hermes-plugin/ - the Hermes Agent plugin",
    [
     [
      "plugin.yaml",
@@ -481,7 +483,7 @@ td:last-child{color:#94a3b8}
     ],
     [
      "precommit.py",
-     "6 named steps: consistency, secrets-guard, eol-canon, hybrid-scan, commit-subject, compileall; fail-closed."
+     "6 named steps: consistency, secrets-guard, eol-canon, hybrid-scan, commit-subject, compileall. A step that cannot run fails; eol-canon and hybrid-scan skip when git does not answer."
     ],
     [
      ".githooks/",
@@ -497,7 +499,7 @@ td:last-child{color:#94a3b8}
     ],
     [
      "Not a proof",
-     "The verdict counts FAIL only: a SKIP stage (project_tests without pytest) still prints GREEN; a timed-out run is a FAIL."
+     "The verdict counts FAIL only: a SKIP stage still prints GREEN - project_tests without pytest, tree_clean with --allow-dirty or no git. A timed-out _run stage is a FAIL; tree_clean skips when git does not answer, and the secrets scan falls back to walking the working tree."
     ]
    ]
   ],
@@ -570,8 +572,8 @@ td:last-child{color:#94a3b8}
      "19 markdown files including README.md; check 10 requires the 18 guides to be named in README.md or AGENTS.md."
     ],
     [
-     "reports/",
-     "4 files: task, report, verification record and review rounds - non-normative history."
+     "reports/ (repository root)",
+     "4 files: task, report, verification record and review rounds - non-normative history; not under docs/."
     ],
     [
      "docs/out-of-scope/",
