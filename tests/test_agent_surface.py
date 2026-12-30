@@ -661,6 +661,127 @@ class ArchitectureDiagramSyncTest(unittest.TestCase):
         13: "thirteen", 14: "fourteen", 15: "fifteen", 16: "sixteen",
         17: "seventeen", 18: "eighteen", 19: "nineteen", 20: "twenty",
     }
+    CLAIMS = [
+        '.claude/CLAUDE.md imports ../AGENTS.md and names the same marker (check 1) · .codex/config.toml project_doc_max_bytes = {codex_doc_max}',
+        '.claude/CLAUDE.md imports ../AGENTS.md and names the same marker - check 1 reddens when either is missing.',
+        '.claude/agent-memory/<role>/MEMORY.md for {agent_memory} roles - written by a model, read as data.',
+        '.codex/config.toml raises project_doc_max_bytes to {codex_doc_max} so the whole rulebook chain fits.',
+        '.githooks/ {githooks} hooks call it',
+        'ADR-0001: a profile, not an adapter directory',
+        'AGENTS.md — {rulebook_lines} lines, {rulebook_sections} sections; load marker SHELL-RULEBOOK-LOADED-1 on the last line',
+        'ALLOWED exit 0 · BLOCKED exit 1 · cannot check exit 2',
+        'CRITICAL needs {critical_reviews} valid artifacts differing in review_id,',
+        'CRITICAL {critical}: RULEBOOK_MARKER · SECRETS_GUARD · GOVERNANCE_ENGINE',
+        'Checks {checks_minus_two}-{checks}',
+        'Committed permissions: deny {perm_deny}, ask {perm_ask}, allow {perm_allow}; six hook registrations; disableBypassPermissionsMode.',
+        'Each hook command checks python3 or python by command -v, execs it, and exits 2 when neither is on PATH; the .githooks scripts also run it to see that it starts.',
+        'LIFECYCLE HOOKS · {hooks} registrations in .claude/settings.json · each is a sh launcher: python3 or python, exit 2 when none is found',
+        'Mirror manifest: {mirror_pairs} pairs declared; a declared pair must match, an undeclared one is a divergence (ADR-0002).',
+        'Needs {critical_reviews} valid artifacts differing in review_id, review_session_id and review_scope.',
+        'No byte mirror between environments (ADR-0001); mirrors.json declares {mirror_pairs} pairs and an undeclared mirror is a divergence.',
+        'PreCompact · {t_pre_compact} s',
+        'PreCompact, {t_pre_compact} s: writes a bounded snapshot to .governance/compaction-snapshots/ before compaction.',
+        'PreToolUse Bash|Grep|Glob · {t_secrets_guard} s',
+        'PreToolUse Bash|Grep|Glob, timeout {t_secrets_guard} s: refuses a call whose text names a protected file or carries a verbatim credential value, exit 2; a malformed guard-config also refuses; a malformed payload is allowed (exit 0).',
+        'PreToolUse Edit|Write|NotebookEdit|Bash · {t_governance_pretooluse} s',
+        'PreToolUse Edit|Write|NotebookEdit|Bash, {t_governance_pretooluse} s: refuses a control-plane or secret path with exit 2; reads no review artifact.',
+        'Project-scope memory for {agent_memory} roles: doc-guardian, maintainer, reviewer, reviewer-delta, test-engineer.',
+        'REVIEWS_REQUIRED {reviews_required} for TRIVIAL..CRITICAL',
+        'ROLES · {roles} carriers in .claude/agents/ (+ {codex_agents} TOML derivatives) · a role is a reader, the main session carries findings',
+        'Read-only, {read_only_roles}',
+        'Registers the entry skill using-universal only (SHELL_HERMES_SKILLS names more), registers two hooks - pre_llm_call for the bootstrap or the subagent pointer, post_tool_call for the repeated-call reminder after {repeat_limit} identical calls - and injects the bootstrap on the first turn of a non-subagent session.',
+        'SHELL-RULEBOOK-LOADED-1 on the last non-empty line; a session confirms it as its first action, else reads the rulebook as a file.',
+        'SHELL_SKIP_RITUAL_HOOK=1 with a non-empty SHELL_RITUAL_SKIP_REASON; the flag alone is refused; the log is .governance/ritual-skip-log.json.',
+        'SessionStart · {t_session_start} s',
+        'SessionStart, {t_session_start} s: prints the snapshot header and whether the rulebook marker is present.',
+        'Snapshot: rewritten entirely on handoff, only current state, under {state_limit} lines, no test counts (check 9).',
+        'Stop · {t_governance_stop} s',
+        'Stop, {t_governance_stop} s: blocks bare # noqa, # type: ignore without code, # pylint: disable, empty stubs, lambda: None; tests/ and .claude/hooks/ are exempt.',
+        'SubagentStop · {t_subagent_stop} s',
+        'SubagentStop, {t_subagent_stop} s: review roles (verdict_roles) must end with VERDICT: PASS or VERDICT: BLOCK.',
+        'THREE ENVIRONMENTS · one original, one read-only adapter, one Hermes plugin · no byte mirror (ADR-0001)',
+        'The loader accepts MEDIUM, HIGH_RISK and CRITICAL only (policy_loader.SEVERITIES); CRITICAL needs {critical_reviews} reviews, the other two {medium_reviews}; a diff over {large_diff} lines is at least HIGH_RISK.',
+        'The numbers 1..{checks} are external addresses; a check is never renumbered.',
+        'The rules every session needs: {rulebook_lines} lines in {rulebook_sections} sections; the one carrier loaded at the repository root beside the project spec, if the project has one (the shell ships no spec).',
+        'VERSION {version} · English only · AGPL-3.0-only · counts are checked against the tree by tests/test_agent_surface.py',
+        'With Bash, {bash_roles}',
+        'acceptance gate · {gate_stages} stages',
+        'agent-memory · {agent_memory} roles',
+        'agent-memory/ {agent_memory} role memories',
+        'agents/ {codex_agents} TOML derivatives of the Claude roles',
+        'agents/ {roles} roles · commands/ {commands} · rules/ {rules}',
+        'bypass: SHELL_SKIP_RITUAL_HOOK=1 +',
+        'checks {checks_minus_two}-{checks}: frontmatter spec · personal paths · bundle imports',
+        'consistency · {checks} checks',
+        'control plane: {control_plane} paths -&gt; automatic CRITICAL',
+        'default mode ANALYZE: no tree change without explicit human permission · {rules_count} working rules R1..R{rules_max} (core here, full text in docs/guides/coding-standards.md)',
+        'docs/decisions/ — {adrs} ADR files (template + {adr_lo_4}..{adr_hi_4}): added, never edited; a number is never reused (check 3)',
+        'docs/guides/ — {guides} markdown files (README.md is the index): reachability by check 10; this page is a projection',
+        'docs/handoff/ — state.md snapshot (rewritten, &lt;= {state_limit} lines, no test counts: check 9) · changelog.md journal (append on top) · rules.md · mirrors.json ({mirror_pairs} pairs) · history/',
+        'exit 0 clean · 1 on any failure',
+        'governance_version = sha256 of the registry bytes at the head',
+        'guard-config: protected {protected} · verdict_roles {verdict_roles}',
+        'hooks/ {hook_files} lifecycle hooks',
+        'ledger.tsv with {ledger_rows} proven rows, each backed by a recorded failing run in verify/red/ ({red_files} files).',
+        'name universal-agent-shell, version {version}, provides_hooks: pre_llm_call, post_tool_call.',
+        'no network, no external font · LF canon (.gitattributes) · English only · version {version} · AGPL-3.0-only',
+        'numbers 1..{checks} are a closed list',
+        'permissions: deny {perm_deny} · ask {perm_ask} · allow {perm_allow}',
+        'plugin.yaml: name universal-agent-shell, version {version}',
+        'policy/ + risk_engine/ · {invariants} invariants',
+        'policy/invariants.json — {invariants} invariants',
+        'project_doc_max_bytes = {codex_doc_max}',
+        'python3 -m risk_engine.artifact_draft &lt;head&gt; &lt;base&gt; prints the skeleton',
+        "python3 -m risk_engine.artifact_draft <head> <base> prints the machine fields; the REVIEWER_FILL fields are the reviewer's.",
+        'python3 -m risk_engine.governance_check &lt;tip&gt; &lt;against&gt;',
+        'python3 -m risk_engine.governance_check <tip> <against>: ALLOWED exit 0, BLOCKED exit 1, cannot check exit 2.',
+        'reports/ is at the repository root ({reports} files: task, report, verification, reviews) · docs/out-of-scope/ — the bar and the register of rejected concepts',
+        'review artifact: {artifact_fields} required fields, .governance/reviews/&lt;id&gt;.json (gitignored)',
+        'risk_engine/: {risk_modules} files — risk_common, governance_check, review_artifacts,',
+        'risky documentation patterns: {risk_patterns} in {risk_classes} classes; a hit fails unless allowlisted',
+        'ritual · {ritual_steps} steps',
+        'sandbox_mode = read-only, approval_policy = on-request, project_doc_max_bytes = {codex_doc_max}.',
+        'scripts/ — {scripts} tools',
+        'sha256 of the registry bytes at the checked head - derived by the engine, never supplied by the executor.',
+        'skills — {skills} canonical skills, {skill_files} tracked files; INVENTORY.md declares Total: {skills} skills',
+        'skills/ {skills} skills ({skill_files} tracked files)',
+        'skills_index.json + data/ mirror are generated (check 11); schemas/ holds the v1 schema',
+        'skills_index.json and its data/ mirror are generated by scripts/build_skills_index.py and checked fresh by check 11; schemas/ holds the v1 schema.',
+        'templates/ — {templates} tracked files: {feature_templates} feature templates + minimal project skeleton',
+        'tests/acceptance_gate.py — {gate_stages} stages',
+        'tests/precommit.py — {ritual_steps} named steps',
+        'tests/validation-budget.json maxWarnings {budget_max_warnings} - the measured debt plus headroom; a stale breakdown fails check 5.',
+        'validation budget: maxWarnings {budget_max_warnings} — measured debt plus headroom',
+        'value; exit 2; a bad config refuses too',
+        'verify/ — ledger.tsv {ledger_rows} proven rows + {red_files} recorded failing runs (verify/red/)',
+        '{adrs} ADR files: the template and ADR-{adr_lo_4}..{adr_hi_4}; added, never edited; a number is never reused (check 3).',
+        '{artifact_fields} required fields, .governance/reviews/<id>.json (gitignored), verdict PASS only, bound to the exact commit_sha and governance_version.',
+        '{checks} checks over the text of tracked files: no product run, no database, no network.',
+        '{checks} checks over tracked text (tests/cc/)',
+        '{codex_agents} TOML derivatives of the Claude role originals; check 6 reads .claude/agents only - the TOML copies are not machine-compared.',
+        '{commands} operator prompts: analyze, express, scaffold, sync - prompts, not programs.',
+        '{control_plane} paths (risk_engine/**, policy/**, .claude/hooks/**, .claude/settings.json, .githooks/**, tests/check_consistency.py, tests/precommit.py, tests/acceptance_gate.py) are automatic CRITICAL.',
+        '{gate_stages} stages ending in one verdict: GREEN (exit 0) or RED (exit 1); a dirty tree fails tree_clean unless --allow-dirty.',
+        '{githooks} hooks (pre-commit, pre-merge-commit, prepare-commit-msg) call the ritual.',
+        '{guides} markdown files including README.md; check 10 requires the {guides_minus_one} guides to be named in README.md or AGENTS.md.',
+        '{hook_files} lifecycle hooks - see the hooks zone.',
+        '{hooks} hook registrations · disableBypassPermissionsMode',
+        '{invariants} invariants: RULEBOOK_MARKER, SECRETS_GUARD, GOVERNANCE_ENGINE, CONSISTENCY_CLOSED_LISTS (CRITICAL); RITUAL_CONTROL, AGENT_ROLES (HIGH_RISK); DOCS_GUIDES (MEDIUM).',
+        '{reports} files: task, report, verification record and review rounds - non-normative history; not under docs/.',
+        '{risk_modules} files: risk_common, governance_check, review_artifacts, artifact_draft, policy_loader, git_io, __init__.',
+        '{risk_patterns} risky documentation patterns in {risk_classes} classes; a hit fails outright unless a security-allowlist comment names the reason.',
+        '{ritual_steps} named steps: consistency, secrets-guard, eol-canon, hybrid-scan, commit-subject, compileall. A step that cannot run fails; eol-canon, hybrid-scan and compileall skip when git does not answer, and commit-subject skips when there is no commit message file.',
+        '{roles} role carriers with frontmatter name, description, tools, maxTurns and disallowedTools.',
+        '{roles} roles · rights by class',
+        '{rules_count} rules R1..R{rules_max}: the condensed core is always loaded here, the full text is docs/guides/coding-standards.md.',
+        '{rules} path-scoped rules loaded by their paths: frontmatter: adapters, contour, docs-layer, governance, parallel, skills.',
+        '{scripts} tools: adopt_shell, new_project, new_feature, build_skills_index, workflow_contract, check_test_integrity, corpus_census, journal_claims, metric_packs, mutation_run, route_eval, skill_usage_report, validate_findings, verification_ledger.',
+        '{skills} canonical skills in {skill_files} tracked files; INVENTORY.md declares the total and check 5 compares it.',
+        '{skills} canonical skills in {skill_files} tracked files; frontmatter name matches the directory; INVENTORY.md declares Total: {skills} skills.',
+        '{templates} tracked files: {feature_templates} feature templates and the minimal project skeleton.',
+        '· CONSISTENCY_CLOSED_LISTS · HIGH_RISK {high_risk}: RITUAL_CONTROL · AGENT_ROLES',
+        '· MEDIUM {medium}: DOCS_GUIDES',
+    ]
 
     @staticmethod
     def _read(rel: str) -> str:
@@ -778,6 +899,11 @@ class ArchitectureDiagramSyncTest(unittest.TestCase):
             "rules_count": len(rule_numbers),
             "rules_max": max(rule_numbers),
             "repeat_limit": int(re.search(r"STOP_REPEAT_LIMIT = (\d+)", cls._read(".hermes-plugin/__init__.py")).group(1)),
+            "adr_lo_4": "%04d" % min(adr_numbers),
+            "adr_hi_4": "%04d" % max(adr_numbers),
+            "checks_minus_two": len(checks.CHECKS) - 2,
+            "guides_minus_one": len(list((ROOT / "docs" / "guides").glob("*.md"))) - 1,
+            **{"t_" + script.replace(".py", ""): timeout for _, _, timeout, script in hooks if script},
         }
 
     def test_page_numbers_match_the_tree(self) -> None:
@@ -879,16 +1005,41 @@ class ArchitectureDiagramSyncTest(unittest.TestCase):
         missing = [f"{label}: {needle!r}" for label, needle in expected if needle not in text]
         self.assertEqual([], missing + problems)
 
-    def test_static_svg_text_matches_the_page(self) -> None:
-        page = re.findall(r"<text[^>]*>([^<]*)</text>", self.PAGE.read_text(encoding="utf-8"))
-        static = re.findall(r"<text[^>]*>([^<]*)</text>", self.STATIC.read_text(encoding="utf-8"))
-        self.assertEqual(len(page), len(static))
-        self.assertEqual({self.CLICK_HINT}, set(page) - set(static))
-        self.assertEqual({self.STATIC_HINT}, set(static) - set(page))
-        svg = self.STATIC.read_text(encoding="utf-8")
-        self.assertTrue(svg.startswith('<svg xmlns="http://www.w3.org/2000/svg"'), svg[:80])
-        self.assertTrue(svg.rstrip().endswith("</svg>"))
-        self.assertNotIn("onclick=", svg)
+    def test_static_svg_is_the_page_svg_without_onclick(self) -> None:
+        page = self.PAGE.read_text(encoding="utf-8")
+        block = re.search(r"(<svg .*?</svg>)", page, re.S)
+        self.assertIsNotNone(block)
+        expected = block.group(1).replace(
+            '<svg viewBox="0 0 1000 1410" role="img" aria-label="Map of the universal agent shell">',
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1410" width="1000" height="1410" '
+            'role="img" aria-label="Map of the universal agent shell">' + chr(10)
+            + '<style>text{font-family:ui-monospace,SFMono-Regular,"Cascadia Mono",Consolas,"Liberation Mono",Menlo,monospace}</style>',
+            1,
+        )
+        for zone in sorted(set(self._zones())):
+            expected = expected.replace(" onclick=\"toggle('" + zone + "')\"", "")
+        expected = expected.replace(
+            '<rect width="100%" height="100%" fill="url(#grid)"/>',
+            '<rect width="100%" height="100%" fill="#020617"/>' + chr(10)
+            + '<rect width="100%" height="100%" fill="url(#grid)"/>',
+            1,
+        )
+        expected = expected.replace(self.CLICK_HINT, self.STATIC_HINT, 1)
+        static = self.STATIC.read_text(encoding="utf-8")
+        self.assertEqual(expected.strip(), static.strip())
+        self.assertTrue(static.startswith('<svg xmlns="http://www.w3.org/2000/svg"'), static[:80])
+        self.assertNotIn("onclick=", static)
+
+    def test_every_number_on_the_page_matches_the_tree(self) -> None:
+        text = self.PAGE.read_text(encoding="utf-8")
+        details = self._payload()["details"]
+        svg_texts = re.findall(r"<text[^>]*>([^<]*)</text>", text)
+        cells = [value for _, rows in details.values() for _, value in rows]
+        keys = [name for _, rows in details.values() for name, _ in rows]
+        on_page = {item for item in svg_texts + cells + keys if re.search(r"\d", item)}
+        expected = {template.format(**self._measure()) for template in self.CLAIMS}
+        self.assertEqual(sorted(on_page - expected), [])
+        self.assertEqual(sorted(expected - on_page), [])
 
     def test_every_zone_has_a_detail_table(self) -> None:
         zones = self._zones()

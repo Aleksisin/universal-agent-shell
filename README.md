@@ -8,12 +8,14 @@ session today.
 
 ![universal-agent-shell — the whole structure](docs/guides/diagrams/shell-architecture.svg)
 
-*The structure map, rendered above as a static SVG. The interactive version is
+*The structure map, shown above as a static SVG. The interactive version is
 [`shell-architecture.html`](docs/guides/diagrams/shell-architecture.html):
 nineteen clickable zones that open ten detail tables, one per layer (zones of
-the same layer share a table). Every number the page prints is re-derived from
-the tree and must match `tests/test_agent_surface.py`, which also requires the
-static SVG below to carry the same text.*
+the same layer share a table). Every number the page prints is checked by
+`tests/test_agent_surface.py`: counters are re-derived from the tree, fixed
+identifiers (exit codes, check numbers, the marker, the license) are pinned
+literals, and the static SVG must be the page's own SVG with the click
+handlers removed.*
 
 ## At a glance
 
