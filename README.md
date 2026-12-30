@@ -15,7 +15,7 @@ the same layer share a table). Every number the page prints is checked by
 `tests/test_agent_surface.py`: counters are re-derived from the tree, fixed
 identifiers (exit codes, check numbers, the marker, the license) are pinned
 literals, and the static SVG must be the page's own SVG with the click
-handlers removed plus an XML header, a font style block, a dark background
+handlers removed plus an XML header with width and height, a font style block, a dark background
 and a replaced footer hint (the transform the test applies).*
 
 ## At a glance

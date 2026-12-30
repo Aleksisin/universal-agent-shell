@@ -785,7 +785,17 @@ class ArchitectureDiagramSyncTest(unittest.TestCase):
         'projection of the tracked tree at VERSION {version} · click any zone for its detail table · on divergence the tree is correct, this map is a projection',
         'self-contained: no external font, no network · LF canon · English only · AGPL-3.0-only',
         '{hermes_plugin_files_word} files only: plugin.yaml and __init__.py;',
+        'A wrapper that delegates to .claude/hooks/secrets_guard.py, so the protected token set stays single-sourced.',
     ]
+
+    def setUp(self) -> None:
+        missing = [marker for marker in self.SHELL_REPO_MARKERS if not (ROOT / marker).exists()]
+        if missing:
+            self.skipTest(
+                "the structure map projects the shell repository itself; this tree lacks "
+                + ", ".join(missing)
+                + " (an adopted project drops reports/ and templates/project-min)"
+            )
 
     @staticmethod
     def _read(rel: str) -> str:
@@ -1043,7 +1053,9 @@ class ArchitectureDiagramSyncTest(unittest.TestCase):
         self.assertNotIn("onclick=", static)
 
     NUM_WORDS = ("one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|"
-                 "thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty")
+                 "thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|"
+                 "dozen|dozens|several|couple|few|single|half|hundred|thousand|million|zero")
+    SHELL_REPO_MARKERS = ("reports", "templates/project-min")
 
     def _claimy(self, item: str) -> bool:
         return bool(re.search(r"\d", item)) or bool(re.search(r"\b(" + self.NUM_WORDS + r")\b", item, re.I))
@@ -1054,9 +1066,10 @@ class ArchitectureDiagramSyncTest(unittest.TestCase):
         body = re.sub(r"<script.*?</script>", "", text, flags=re.S)
         body = re.sub(r"<style.*?</style>", "", body, flags=re.S)
         chunks = [chunk.strip() for chunk in re.split(r"<[^>]+>", body) if chunk.strip()]
+        titles = [title for title, _ in details.values()]
         cells = [value for _, rows in details.values() for _, value in rows]
         keys = [name for _, rows in details.values() for name, _ in rows]
-        on_page = {item for item in chunks + cells + keys if self._claimy(item)}
+        on_page = {item for item in chunks + titles + cells + keys if self._claimy(item)}
         expected = {template.format(**self._measure()) for template in self.CLAIMS}
         self.assertEqual(sorted(on_page - expected), [])
         self.assertEqual(sorted(expected - on_page), [])
