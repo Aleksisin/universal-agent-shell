@@ -27,7 +27,8 @@ a Bash, Grep or Glob call contains that value as a WHOLE token. The refusal
 names the VARIABLE, never the value. Values shorter than 8 characters,
 word-like values without a digit, path-like values, placeholders and
 ``host:port`` values are out of scope on purpose; a value that is merely a
-prefix of a longer token does not match.
+prefix or suffix of a longer token does not match. A hex-looking value that
+carries digits still refuses (it has both a digit and a letter).
 
 Mode lever: ``SHELL_GUARD_MODE=audit`` (also ``simulate``) writes what would
 have been refused to ``.governance/guard-audit.log`` (gitignored) and lets the

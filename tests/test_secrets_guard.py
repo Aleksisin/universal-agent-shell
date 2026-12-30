@@ -200,6 +200,30 @@ class GuardValueAxisTest(unittest.TestCase):
         self.assertEqual(proc.returncode, 2)
 
 
+class ValueAxisPrecisionCellTest(unittest.TestCase):
+    """The digit+letter and whole-token rules have cells (review pass B2:
+    reverting either kept every suite green)."""
+
+    def test_word_like_and_host_port_values_are_excluded(self):
+        cases = (("AUTH_MODE", "production", "git log --author=production"),
+                 ("API_KEY", "localhost:8000", "curl http://localhost:8000/health"),
+                 ("SHORT_KEY", "abc123", "echo abc123"))
+        for name, value, command in cases:
+            with self.subTest(name=name):
+                proc = run_hook({"tool_name": "Bash", "tool_input": {"command": command}},
+                                env_extra={name: value})
+                self.assertEqual(0, proc.returncode, proc.stderr)
+
+    def test_whole_token_only(self):
+        secret = "sk-live-0123456789abcdef"
+        embedded = run_hook({"tool_name": "Bash", "tool_input": {"command": f"echo x{secret}x"}},
+                            env_extra={"DEMO_API_TOKEN": secret})
+        self.assertEqual(0, embedded.returncode, embedded.stderr)
+        exact = run_hook({"tool_name": "Bash", "tool_input": {"command": f"echo {secret}"}},
+                         env_extra={"DEMO_API_TOKEN": secret})
+        self.assertEqual(2, exact.returncode)
+
+
 class GovernanceHookModeTest(unittest.TestCase):
     """governance_pretooluse.py carries the same SHELL_GUARD_MODE lever.
 

@@ -35,10 +35,11 @@ edited. One entry per task, in the template of `rules.md`.
   the shell unit suites: 186 tests OK; `tests/check_consistency.py` 15 checks,
   0 failures; `scripts/build_skills_index.py --check` fresh;
   `scripts/verification_ledger.py status` 3 of 3 rows hold.
-- The value axis excludes word-like values and bare hex words (a digit and a
-  letter are both required) and matches a value only as a WHOLE token: two
-  review passes measured false refusals on `git log --author=production`,
-  `git show deadbeef1234` and `curl http://localhost:8000/health`.
+- The value axis requires a digit AND a letter (so a word-like value does not
+  refuse), excludes `host:port`, and matches a value only as a WHOLE token: two
+  review passes measured false refusals on `git log --author=production` and
+  `curl http://localhost:8000/health`. A hex-looking value that carries digits
+  still refuses (it has both a digit and a letter).
 - `SHELL_GUARD_MODE` and the value axis are described in `.claude/rules/adapters.md`,
   `docs/guides/permissions.md`, `docs/guides/environments-map.md` and the
   permissions section of `AGENTS.md`.
