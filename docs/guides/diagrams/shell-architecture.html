@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>universal-agent-shell — the whole structure</title>
+<style>
+/* Self-contained: no external font, no network. Dark grid palette, clickable
+   zones and a detail table. */
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:ui-monospace,SFMono-Regular,"Cascadia Mono",Consolas,"Liberation Mono",Menlo,monospace;background:#020617;padding:1.5rem;color:#e2e8f0}
+.container{max-width:1200px;margin:0 auto}
+.header-row{display:flex;align-items:center;gap:1rem;margin-bottom:.35rem}
+.pulse{width:12px;height:12px;border-radius:50%;background:#fbbf24;animation:p 2s infinite}
+@keyframes p{50%{opacity:.5}}
+h1{font-size:1.3rem;font-weight:600}
+.subtitle{color:#94a3b8;font-size:.78rem;margin-left:1.75rem;line-height:1.5}
+.dc{background:rgba(15,23,42,.5);border-radius:1rem;border:1px solid #1e293b;padding:1.25rem;overflow-x:auto;margin-top:1rem}
+svg{width:100%;min-width:960px;display:block}
+svg text{font-family:inherit}
+.zone{cursor:pointer}
+.zone .bx{transition:stroke-width .12s}
+.zone:hover .bx{stroke-width:2.6}
+.zone.active .bx{stroke:#22d3ee;stroke-width:2.8}
+.detail{display:none;border:1.5px solid #22d3ee;border-radius:1rem;background:rgba(15,23,42,.5);padding:1rem 1.25rem;margin-top:1rem}
+.detail.open{display:block}
+.dhead{display:flex;align-items:center;gap:10px;margin-bottom:.6rem}
+.dhead h3{font-size:.95rem;font-weight:600;flex:1}
+.x{background:none;border:1px solid #1e293b;color:#94a3b8;border-radius:6px;cursor:pointer;padding:2px 9px;font-size:.8rem;font-family:inherit}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:5px 8px;border-top:1px solid #1e293b;vertical-align:top;font-size:.78rem;line-height:1.45}
+th{color:#94a3b8;font-weight:600;font-size:.68rem;text-transform:uppercase;letter-spacing:.5px;border-top:none}
+td:first-child{color:#e2e8f0;white-space:nowrap;width:22%}
+td:last-child{color:#94a3b8}
+.footer{text-align:center;margin-top:1.25rem;color:#475569;font-size:.72rem;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header-row"><div class="pulse"></div><h1>universal-agent-shell · the whole structure</h1></div>
+  <p class="subtitle">projection of the tracked tree at VERSION 0.2.0 · click any zone for its detail table · on divergence the tree is correct, this map is a projection</p>
+
+  <div class="dc">
+<svg viewBox="0 0 1000 1410" role="img" aria-label="Map of the universal agent shell">
+<defs>
+  <marker id="ah" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#64748b"/></marker>
+  <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1e293b" stroke-width="0.5"/></pattern>
+</defs>
+<rect width="100%" height="100%" fill="url(#grid)"/>
+<text x="40" y="16" fill="#64748b" font-size="8.2" font-weight="600">ENTRY · the rulebook every session loads first</text>
+<g class="zone" data-zone="entry" onclick="toggle('entry')">
+<rect class="bx" x="40" y="24" width="920" height="84" rx="8" fill="rgba(120,53,15,.08)" stroke="#fbbf24" stroke-width="1.5"/>
+<text x="500.0" y="41" fill="white" font-size="10.5" font-weight="600" text-anchor="middle">AGENTS.md · rulebook</text>
+<text x="500.0" y="54" fill="#94a3b8" font-size="7.8" text-anchor="middle">AGENTS.md — 619 lines, 21 sections; load marker SHELL-RULEBOOK-LOADED-1 on the last line</text>
+<text x="500.0" y="65" fill="#94a3b8" font-size="7.8" text-anchor="middle">.claude/CLAUDE.md imports ../AGENTS.md and names the same marker (check 1) · .codex/config.toml project_doc_max_bytes = 131072</text>
+<text x="500.0" y="76" fill="#94a3b8" font-size="7.8" text-anchor="middle">default mode ANALYZE: no tree change without explicit human permission · 16 working rules R1..R16 (core here, full text in docs/guides/coding-standards.md)</text>
+<text x="500.0" y="87" fill="#94a3b8" font-size="7.8" text-anchor="middle">VERSION 0.2.0 · English only · AGPL-3.0-only · counts below are read from the tree, not typed in</text>
+</g>
+<text x="40" y="130" fill="#64748b" font-size="8.2" font-weight="600">THREE ENVIRONMENTS · one original, two read-only adapters, no byte mirror (ADR-0001)</text>
+<g class="zone" data-zone="claude" onclick="toggle('claude')">
+<rect class="bx" x="40" y="138" width="293" height="186" rx="8" fill="rgba(8,51,68,.4)" stroke="#22d3ee" stroke-width="1.5"/>
+<text x="186.5" y="155" fill="white" font-size="10.5" font-weight="600" text-anchor="middle">.claude/ — the ORIGINAL</text>
+<text x="186.5" y="168" fill="#94a3b8" font-size="7.8" text-anchor="middle">CLAUDE.md · settings.json · guard-config.json</text>
+<text x="186.5" y="179" fill="#94a3b8" font-size="7.8" text-anchor="middle">permissions: deny 17 · ask 22 · allow 9</text>
+<text x="186.5" y="190" fill="#94a3b8" font-size="7.8" text-anchor="middle">6 hook registrations · disableBypassPermissionsMode</text>
+<text x="186.5" y="201" fill="#94a3b8" font-size="7.8" text-anchor="middle">agents/ 9 roles · commands/ 4 · rules/ 6</text>
+<text x="186.5" y="212" fill="#94a3b8" font-size="7.8" text-anchor="middle">hooks/ 6 lifecycle hooks</text>
+<text x="186.5" y="223" fill="#94a3b8" font-size="7.8" text-anchor="middle">skills/ 33 skills (62 tracked files)</text>
+<text x="186.5" y="234" fill="#94a3b8" font-size="7.8" text-anchor="middle">agent-memory/ 5 role memories</text>
+<text x="186.5" y="245" fill="#94a3b8" font-size="7.8" text-anchor="middle">guard-config: protected 5 · verdict_roles 4</text>
+<text x="186.5" y="256" fill="#94a3b8" font-size="7.8" text-anchor="middle">rules carry paths: frontmatter (path-scoped)</text>
+</g>
+<g class="zone" data-zone="codex" onclick="toggle('codex')">
+<rect class="bx" x="353" y="138" width="293" height="186" rx="8" fill="rgba(30,41,59,.5)" stroke="#94a3b8" stroke-width="1.5"/>
+<text x="499.5" y="155" fill="white" font-size="10.5" font-weight="600" text-anchor="middle">.codex/ — Codex CLI adapter</text>
+<text x="499.5" y="168" fill="#94a3b8" font-size="7.8" text-anchor="middle">config.toml: sandbox read-only, approval on-request</text>
+<text x="499.5" y="179" fill="#94a3b8" font-size="7.8" text-anchor="middle">project_doc_max_bytes = 131072</text>
+<text x="499.5" y="190" fill="#94a3b8" font-size="7.8" text-anchor="middle">hooks.json: PreToolUse -&gt; hooks/secrets_guard.py</text>
+<text x="499.5" y="201" fill="#94a3b8" font-size="7.8" text-anchor="middle">hooks/secrets_guard.py delegates to the canonical guard</text>
+<text x="499.5" y="212" fill="#94a3b8" font-size="7.8" text-anchor="middle">agents/ 9 TOML derivatives of the Claude roles</text>
+<text x="499.5" y="223" fill="#94a3b8" font-size="7.8" text-anchor="middle">rules/shell.rules: Starlark execution policy</text>
+<text x="499.5" y="234" fill="#94a3b8" font-size="7.8" text-anchor="middle">strictest wins: forbidden &gt; prompt &gt; allow</text>
+<text x="499.5" y="245" fill="#94a3b8" font-size="7.8" text-anchor="middle">stop-invariant git operations carry a prompt barrier</text>
+</g>
+<g class="zone" data-zone="hermes" onclick="toggle('hermes')">
+<rect class="bx" x="666" y="138" width="294" height="186" rx="8" fill="rgba(76,29,149,.35)" stroke="#a78bfa" stroke-width="1.5"/>
+<text x="813.0" y="155" fill="white" font-size="10.5" font-weight="600" text-anchor="middle">.hermes-plugin/ — Hermes adapter</text>
+<text x="813.0" y="168" fill="#94a3b8" font-size="7.8" text-anchor="middle">plugin.yaml: name universal-agent-shell, version 0.2.0</text>
+<text x="813.0" y="179" fill="#94a3b8" font-size="7.8" text-anchor="middle">provides_hooks: pre_llm_call</text>
+<text x="813.0" y="190" fill="#94a3b8" font-size="7.8" text-anchor="middle">__init__.py registers the shell's skills</text>
+<text x="813.0" y="201" fill="#94a3b8" font-size="7.8" text-anchor="middle">injects the using-universal bootstrap on the first turn</text>
+<text x="813.0" y="212" fill="#94a3b8" font-size="7.8" text-anchor="middle">skipped for subagent sessions (platform == subagent)</text>
+<text x="813.0" y="223" fill="#94a3b8" font-size="7.8" text-anchor="middle">reads .claude/skills; a junction is not a second source</text>
+<text x="813.0" y="234" fill="#94a3b8" font-size="7.8" text-anchor="middle">profile lives outside the repository</text>
+<text x="813.0" y="245" fill="#94a3b8" font-size="7.8" text-anchor="middle">no adapter files of its own in the tree</text>
+</g>
+<text x="40" y="344" fill="#64748b" font-size="8.2" font-weight="600">LIFECYCLE HOOKS · 6 registrations in .claude/settings.json · each is a sh launcher: python3 or python, exit 2 when none is found</text>
+<g class="zone" data-zone="hooks" onclick="toggle('hooks')">
+<rect class="bx" x="40" y="352" width="293" height="66" rx="8" fill="rgba(136,19,55,.25)" stroke="#fb7185" stroke-width="1.5"/>
+<text x="186.5" y="369" fill="white" font-size="10.5" font-weight="600" text-anchor="middle">secrets_guard.py</text>
+<text x="186.5" y="382" fill="#94a3b8" font-size="7.8" text-anchor="middle">PreToolUse Bash|Grep|Glob · 15 s</text>
+<text x="186.5" y="393" fill="#94a3b8" font-size="7.8" text-anchor="middle">refuses a protected name or a credential</text>
+<text x="186.5" y="404" fill="#94a3b8" font-size="7.8" text-anchor="middle">value in the call text; exit 2; fail-closed</text>
+</g>
+<g class="zone" data-zone="hooks" onclick="toggle('hooks')">
+<rect class="bx" x="353" y="352" width="293" height="66" rx="8" fill="rgba(136,19,55,.25)" stroke="#fb7185" stroke-width="1.5"/>
+<text x="499.5" y="369" fill="white" font-size="10.5" font-weight="600" text-anchor="middle">governance_pretooluse.py</text>
+<text x="499.5" y="382" fill="#94a3b8" font-size="7.8" text-anchor="middle">PreToolUse Edit|Write|NotebookEdit|Bash · 20 s</text>
+<text x="499.5" y="393" fill="#94a3b8" font-size="7.8" text-anchor="middle">first barrier on the control plane;</text>
+<text x="499.5" y="404" fill="#94a3b8" font-size="7.8" text-anchor="middle">SHELL_GUARD_MODE=audit records instead</text>
+</g>
+<g class="zone" data-zone="hooks" onclick="toggle('hooks')">
+<rect class="bx" x="666" y="352" width="293" height="66" rx="8" fill="rgba(136,19,55,.25)" stroke="#fb7185" stroke-width="1.5"/>
+<text x="812.5" y="369" fill="white" font-size="10.5" font-weight="600" text-anchor="middle">governance_stop.py</text>
+<text x="812.5" y="382" fill="#94a3b8" font-size="7.8" text-anchor="middle">Stop · 30 s</text>
+<text x="812.5" y="393" fill="#94a3b8" font-size="7.8" text-anchor="middle">blocks silent weakening: bare # noqa,</text>
+<text x="812.5" y="404" fill="#94a3b8" font-size="7.8" text-anchor="middle">empty stubs, weakened tests</text>
+</g>
+<g class="zone" data-zone="hooks" onclick="toggle('hooks')">
+<rect class="bx" x="40" y="426" width="293" height="66" rx="8" fill="rgba(136,19,55,.25)" stroke="#fb7185" stroke-width="1.5"/>
+<text x="186.5" y="443" fill="white" font-size="10.5" font-weight="600" text-anchor="middle">session_start.py</text>
+<text x="186.5" y="456" fill="#94a3b8" font-size="7.8" text-anchor="middle">SessionStart · 15 s</text>
+<text x="186.5" y="467" fill="#94a3b8" font-size="7.8" text-anchor="middle">prints the snapshot header and the</text>
+<text x="186.5" y="478" fill="#94a3b8" font-size="7.8" text-anchor="middle">rulebook marker status</text>
+</g>
+<g class="zone" data-zone="hooks" onclick="toggle('hooks')">
+<rect class="bx" x="353" y="426" width="293" height="66" rx="8" fill="rgba(136,19,55,.25)" stroke="#fb7185" stroke-width="1.5"/>
+<text x="499.5" y="443" fill="white" font-size="10.5" font-weight="600" text-anchor="middle">subagent_stop.py</text>
+<text x="499.5" y="456" fill="#94a3b8" font-size="7.8" text-anchor="middle">SubagentStop · 15 s</text>
+<text x="499.5" y="467" fill="#94a3b8" font-size="7.8" text-anchor="middle">review roles must end with a</text>
+<text x="499.5" y="478" fill="#94a3b8" font-size="7.8" text-anchor="middle">VERDICT: PASS or BLOCK line</text>
+</g>
+<g class="zone" data-zone="hooks" onclick="toggle('hooks')">
+<rect class="bx" x="666" y="426" width="293" height="66" rx="8" fill="rgba(136,19,55,.25)" stroke="#fb7185" stroke-width="1.5"/>
+<text x="812.5" y="443" fill="white" font-size="10.5" font-weight="600" text-anchor="middle">pre_compact.py</text>
+<text x="812.5" y="456" fill="#94a3b8" font-size="7.8" text-anchor="middle">PreCompact · 20 s</text>
+<text x="812.5" y="467" fill="#94a3b8" font-size="7.8" text-anchor="middle">writes a bounded snapshot of state</text>
+<text x="812.5" y="478" fill="#94a3b8" font-size="7.8" text-anchor="middle">before compaction</text>
+</g>
+<text x="40" y="512" fill="#64748b" font-size="8.2" font-weight="600">ROLES · 9 carriers in .claude/agents/ (+ 9 TOML derivatives) · a role is a reader, the main session carries findings</text>
+<g class="zone" data-zone="roles" onclick="toggle('roles')">
+<rect class="bx" x="40" y="520" width="600" height="118" rx="8" fill="rgba(6,78,59,.4)" stroke="#34d399" stroke-width="1.5"/>
+<text x="340.0" y="537" fill="white" font-size="10.5" font-weight="600" text-anchor="middle">9 roles · rights by class</text>
+<text x="340.0" y="550" fill="#94a3b8" font-size="7.8" text-anchor="middle">read-only, tools exactly Read, Grep, Glob: architect · doc-guardian · maintainer · security</text>
+<text x="340.0" y="561" fill="#94a3b8" font-size="7.8" text-anchor="middle">with Bash, read-only commands only: reviewer · reviewer-delta · skeptic · release · test-engineer</text>
+<text x="340.0" y="572" fill="#94a3b8" font-size="7.8" text-anchor="middle">no agent writes to the tree · a subagent's output is not a fact (file:line + run)</text>
+<text x="340.0" y="583" fill="#94a3b8" font-size="7.8" text-anchor="middle">a subagent is a clean context · the author does not verify its own change</text>
+<text x="340.0" y="594" fill="#94a3b8" font-size="7.8" text-anchor="middle">an environment without subagents is a declared deviation, never a silent skip</text>
+</g>
+<g>
+<rect x="660" y="520" width="300" height="118" rx="8" fill="rgba(30,41,59,.5)" stroke="#64748b" stroke-width="1.2"/>
+<text x="810.0" y="537" fill="white" font-size="10.5" font-weight="600" text-anchor="middle">agent-memory · 5 roles</text>
+<text x="810.0" y="550" fill="#94a3b8" font-size="7.8" text-anchor="middle">doc-guardian · maintainer</text>
+<text x="810.0" y="561" fill="#94a3b8" font-size="7.8" text-anchor="middle">reviewer · reviewer-delta</text>
+<text x="810.0" y="572" fill="#94a3b8" font-size="7.8" text-anchor="middle">test-engineer</text>
+<text x="810.0" y="583" fill="#94a3b8" font-size="7.8" text-anchor="middle">.claude/agent-memory/&lt;role&gt;/MEMORY.md</text>
+<text x="810.0" y="594" fill="#94a3b8" font-size="7.8" text-anchor="middle">written by a model: read as data</text>
+</g>
+<line x1="640" y1="579" x2="660" y2="579" stroke="#64748b" stroke-width="1.4" marker-end="url(#ah)"/>
+<text x="40" y="668" fill="#64748b" font-size="8.2" font-weight="600">MACHINE CONTOUR · text only: no product run, no database, no network</text>
+<g class="zone" data-zone="contour" onclick="toggle('contour')">
+<rect class="bx" x="40" y="676" width="290" height="150" rx="8" fill="rgba(8,51,68,.4)" stroke="#22d3ee" stroke-width="1.5"/>
+<text x="185.0" y="693" fill="white" font-size="10.5" font-weight="600" text-anchor="middle">consistency · 15 checks</text>
+<text x="185.0" y="706" fill="#94a3b8" font-size="7.8" text-anchor="middle">tests/check_consistency.py</text>
+<text x="185.0" y="717" fill="#94a3b8" font-size="7.8" text-anchor="middle">15 checks over tracked text (tests/cc/)</text>
+<text x="185.0" y="728" fill="#94a3b8" font-size="7.8" text-anchor="middle">catalog: docs/guides/consistency-checks.md</text>
+<text x="185.0" y="739" fill="#94a3b8" font-size="7.8" text-anchor="middle">numbers 1..15 are a closed list</text>
+<text x="185.0" y="750" fill="#94a3b8" font-size="7.8" text-anchor="middle">exit 0 pass · 1 failure · 2 cannot check</text>
+</g>
+<line x1="330" y1="751" x2="353" y2="751" stroke="#64748b" stroke-width="1.4" marker-end="url(#ah)"/>
+<g class="zone" data-zone="contour" onclick="toggle('contour')">
+<rect class="bx" x="353" y="676" width="293" height="150" rx="8" fill="rgba(120,53,15,.3)" stroke="#fbbf24" stroke-width="1.5"/>
+<text x="499.5" y="693" fill="white" font-size="10.5" font-weight="600" text-anchor="middle">ritual · 6 steps</text>
+<text x="499.5" y="706" fill="#94a3b8" font-size="7.8" text-anchor="middle">tests/precommit.py — 6 named steps</text>
+<text x="499.5" y="717" fill="#94a3b8" font-size="7.8" text-anchor="middle">consistency · secrets-guard · eol-canon</text>
+<text x="499.5" y="728" fill="#94a3b8" font-size="7.8" text-anchor="middle">hybrid-scan · commit-subject · compileall</text>
+<text x="499.5" y="739" fill="#94a3b8" font-size="7.8" text-anchor="middle">.githooks/ 3 hooks call it</text>
+<text x="499.5" y="750" fill="#94a3b8" font-size="7.8" text-anchor="middle">bypass: SHELL_SKIP_RITUAL_HOOK=1 +</text>
+<text x="499.5" y="761" fill="#94a3b8" font-size="7.8" text-anchor="middle">SHELL_RITUAL_SKIP_REASON, logged</text>
+</g>
+<line x1="646" y1="751" x2="669" y2="751" stroke="#64748b" stroke-width="1.4" marker-end="url(#ah)"/>
+<g class="zone" data-zone="contour" onclick="toggle('contour')">
+<rect class="bx" x="669" y="676" width="291" height="150" rx="8" fill="rgba(6,78,59,.4)" stroke="#34d399" stroke-width="1.5"/>
+<text x="814.5" y="693" fill="white" font-size="10.5" font-weight="600" text-anchor="middle">acceptance gate · 9 stages</text>
+<text x="814.5" y="706" fill="#94a3b8" font-size="7.8" text-anchor="middle">tests/acceptance_gate.py — 9 stages</text>
+<text x="814.5" y="717" fill="#94a3b8" font-size="7.8" text-anchor="middle">consistency · guard tests · surface ·</text>
+<text x="814.5" y="728" fill="#94a3b8" font-size="7.8" text-anchor="middle">eval tools · tooling · compileall ·</text>
+<text x="814.5" y="739" fill="#94a3b8" font-size="7.8" text-anchor="middle">secrets scan · tree clean · project tests</text>
+<text x="814.5" y="750" fill="#94a3b8" font-size="7.8" text-anchor="middle">one verdict: GREEN or RED</text>
+<text x="814.5" y="761" fill="#94a3b8" font-size="7.8" text-anchor="middle">a skipped stage is not a pass</text>
+</g>
+<text x="40" y="848" fill="#64748b" font-size="8.2" font-weight="600">GOVERNANCE · the gate decides MERGE_DECISION; an artifact is evidence, never authority</text>
+<g class="zone" data-zone="governance" onclick="toggle('governance')">
+<rect class="bx" x="40" y="856" width="440" height="164" rx="8" fill="rgba(136,19,55,.25)" stroke="#fb7185" stroke-width="1.5"/>
+<text x="260.0" y="873" fill="white" font-size="10.5" font-weight="600" text-anchor="middle">policy/ + risk_engine/ · 7 invariants</text>
+<text x="260.0" y="886" fill="#94a3b8" font-size="7.8" text-anchor="middle">policy/invariants.json — 7 invariants</text>
+<text x="260.0" y="897" fill="#94a3b8" font-size="7.8" text-anchor="middle">CRITICAL 4: RULEBOOK_MARKER · SECRETS_GUARD · GOVERNANCE_ENGINE</text>
+<text x="260.0" y="908" fill="#94a3b8" font-size="7.8" text-anchor="middle">· CONSISTENCY_CLOSED_LISTS · HIGH_RISK 2: RITUAL_CONTROL · AGENT_ROLES</text>
+<text x="260.0" y="919" fill="#94a3b8" font-size="7.8" text-anchor="middle">· MEDIUM 1: DOCS_GUIDES</text>
+<text x="260.0" y="930" fill="#94a3b8" font-size="7.8" text-anchor="middle">control plane: 8 paths -&gt; automatic CRITICAL</text>
+<text x="260.0" y="941" fill="#94a3b8" font-size="7.8" text-anchor="middle">governance_version = sha256 of the registry bytes at the head</text>
+<text x="260.0" y="952" fill="#94a3b8" font-size="7.8" text-anchor="middle">risk_engine/: 7 files — risk_common, governance_check,</text>
+<text x="260.0" y="963" fill="#94a3b8" font-size="7.8" text-anchor="middle">review_artifacts, artifact_draft, policy_loader, git_io</text>
+<text x="260.0" y="974" fill="#94a3b8" font-size="7.8" text-anchor="middle">REVIEWS_REQUIRED 0/0/1/1/2 for TRIVIAL..CRITICAL</text>
+</g>
+<line x1="480" y1="938" x2="503" y2="938" stroke="#64748b" stroke-width="1.4" marker-end="url(#ah)"/>
+<g class="zone" data-zone="governance" onclick="toggle('governance')">
+<rect class="bx" x="503" y="856" width="457" height="164" rx="8" fill="rgba(30,41,59,.5)" stroke="#94a3b8" stroke-width="1.5"/>
+<text x="731.5" y="873" fill="white" font-size="10.5" font-weight="600" text-anchor="middle">gate · decision</text>
+<text x="731.5" y="886" fill="#94a3b8" font-size="7.8" text-anchor="middle">review artifact: 14 required fields, .governance/reviews/&lt;id&gt;.json (gitignored)</text>
+<text x="731.5" y="897" fill="#94a3b8" font-size="7.8" text-anchor="middle">verdict PASS only; bound to exact commit_sha and governance_version</text>
+<text x="731.5" y="908" fill="#94a3b8" font-size="7.8" text-anchor="middle">CRITICAL needs 2 valid artifacts differing in review_id,</text>
+<text x="731.5" y="919" fill="#94a3b8" font-size="7.8" text-anchor="middle">review_session_id and review_scope</text>
+<text x="731.5" y="930" fill="#94a3b8" font-size="7.8" text-anchor="middle">python3 -m risk_engine.governance_check &lt;tip&gt; &lt;against&gt;</text>
+<text x="731.5" y="941" fill="#94a3b8" font-size="7.8" text-anchor="middle">ALLOWED exit 0 · BLOCKED exit 1 · cannot check exit 2</text>
+<text x="731.5" y="952" fill="#94a3b8" font-size="7.8" text-anchor="middle">python3 -m risk_engine.artifact_draft &lt;head&gt; &lt;base&gt; prints the skeleton</text>
+<text x="731.5" y="963" fill="#94a3b8" font-size="7.8" text-anchor="middle">a new commit invalidates every artifact of the previous head</text>
+</g>
+<text x="40" y="1040" fill="#64748b" font-size="8.2" font-weight="600">DOCUMENT LAYERS · one change rule each (.claude/rules/docs-layer.md)</text>
+<g class="zone" data-zone="docs" onclick="toggle('docs')">
+<rect class="bx" x="40" y="1048" width="920" height="124" rx="8" fill="rgba(30,41,59,.5)" stroke="#64748b" stroke-width="1.5"/>
+<text x="500.0" y="1065" fill="white" font-size="10.5" font-weight="600" text-anchor="middle">docs/ · decisions · guides · reports</text>
+<text x="500.0" y="1078" fill="#94a3b8" font-size="7.8" text-anchor="middle">docs/handoff/ — state.md snapshot (rewritten, &lt;= 500 lines, no test counts: check 9) · changelog.md journal (append on top) · rules.md · mirrors.json (0 pairs) · history/</text>
+<text x="500.0" y="1089" fill="#94a3b8" font-size="7.8" text-anchor="middle">docs/decisions/ — 6 ADR files (template + 0001..0005): added, never edited; a number is never reused (check 3)</text>
+<text x="500.0" y="1100" fill="#94a3b8" font-size="7.8" text-anchor="middle">docs/guides/ — 19 markdown guides: operator instructions, reachability by check 10; this map is a projection of them</text>
+<text x="500.0" y="1111" fill="#94a3b8" font-size="7.8" text-anchor="middle">reports/ — 4 files (task, report, verification, reviews), non-normative history · docs/out-of-scope/ — the bar and the register of rejected concepts</text>
+<text x="500.0" y="1122" fill="#94a3b8" font-size="7.8" text-anchor="middle">source priority: rulebook -&gt; subsystem skill -&gt; local subsystem rules; code is truth about what is, the spec about what should be</text>
+</g>
+<text x="40" y="1192" fill="#64748b" font-size="8.2" font-weight="600">TOOLS AND CARRIERS · scripts, skills, templates, the verification ledger</text>
+<g class="zone" data-zone="tools" onclick="toggle('tools')">
+<rect class="bx" x="40" y="1200" width="460" height="136" rx="8" fill="rgba(6,78,59,.4)" stroke="#34d399" stroke-width="1.5"/>
+<text x="270.0" y="1217" fill="white" font-size="10.5" font-weight="600" text-anchor="middle">scripts/ · templates/ · verify/</text>
+<text x="270.0" y="1230" fill="#94a3b8" font-size="7.8" text-anchor="middle">scripts/ — 14 tools</text>
+<text x="270.0" y="1241" fill="#94a3b8" font-size="7.8" text-anchor="middle">adopt_shell · new_project · new_feature · build_skills_index · workflow_contract</text>
+<text x="270.0" y="1252" fill="#94a3b8" font-size="7.8" text-anchor="middle">check_test_integrity · corpus_census · journal_claims · metric_packs · mutation_run</text>
+<text x="270.0" y="1263" fill="#94a3b8" font-size="7.8" text-anchor="middle">route_eval · skill_usage_report · validate_findings · verification_ledger</text>
+<text x="270.0" y="1274" fill="#94a3b8" font-size="7.8" text-anchor="middle">templates/ — 10 tracked files: 6 feature templates + minimal project skeleton</text>
+<text x="270.0" y="1285" fill="#94a3b8" font-size="7.8" text-anchor="middle">verify/ — ledger.tsv 3 proven rows + 3 recorded failing runs (verify/red/)</text>
+</g>
+<g class="zone" data-zone="tools" onclick="toggle('tools')">
+<rect class="bx" x="520" y="1200" width="440" height="136" rx="8" fill="rgba(8,51,68,.4)" stroke="#22d3ee" stroke-width="1.5"/>
+<text x="740.0" y="1217" fill="white" font-size="10.5" font-weight="600" text-anchor="middle">skills · manifests · budget</text>
+<text x="740.0" y="1230" fill="#94a3b8" font-size="7.8" text-anchor="middle">skills — 33 canonical skills, 62 tracked files; INVENTORY.md declares Total: 33 skills</text>
+<text x="740.0" y="1241" fill="#94a3b8" font-size="7.8" text-anchor="middle">skills_index.json + data/ mirror are generated (check 11); schemas/ holds the v1 schema</text>
+<text x="740.0" y="1252" fill="#94a3b8" font-size="7.8" text-anchor="middle">validation budget: maxWarnings 140 — measured debt plus headroom</text>
+<text x="740.0" y="1263" fill="#94a3b8" font-size="7.8" text-anchor="middle">risky documentation patterns: 18 in 7 classes; a hit fails unless allowlisted</text>
+<text x="740.0" y="1274" fill="#94a3b8" font-size="7.8" text-anchor="middle">checks 13-15: frontmatter spec · personal paths · bundle imports</text>
+</g>
+<rect x="40" y="1356" width="920" height="40" rx="8" fill="rgba(30,41,59,.35)" stroke="#475569" stroke-width="1.2"/>
+<text x="500" y="1374" fill="#94a3b8" font-size="8.4" text-anchor="middle">text-only contour · no network, no external font · LF canon (.gitattributes) · English only · version 0.2.0 · AGPL-3.0-only</text>
+<text x="500" y="1388" fill="#64748b" font-size="8.4" text-anchor="middle">click a zone for its detail table · on divergence the tree is correct, this map is a projection</text>
+</svg>
+  </div>
+
+  <div class="detail" id="detail">
+    <div class="dhead"><h3 id="d-title"></h3><button class="x" onclick="closeD()">x</button></div>
+    <table><thead><tr><th>What</th><th>Where and why</th></tr></thead><tbody id="d-body"></tbody></table>
+  </div>
+
+  <p class="footer">source carriers: AGENTS.md · .claude/ · .codex/ · .hermes-plugin/ · policy/ · risk_engine/ · tests/ · docs/ · scripts/ · skills_index.json<br>
+  self-contained: no external font, no network · LF canon · English only · AGPL-3.0-only</p>
+</div>
+<script id="shell-map-data" type="application/json">
+{
+ "counts": {
+  "version": "0.2.0",
+  "tracked_files": 223,
+  "rulebook_lines": 619,
+  "rulebook_sections": 21,
+  "roles": 9,
+  "commands": 4,
+  "rules": 6,
+  "hooks": 6,
+  "skills": 33,
+  "skill_files": 62,
+  "agent_memory": 5,
+  "scripts": 14,
+  "checks": 15,
+  "ritual_steps": 6,
+  "githooks": 3,
+  "gate_stages": 9,
+  "invariants": 7,
+  "control_plane": 8,
+  "risk_modules": 7,
+  "artifact_fields": 14,
+  "adrs": 6,
+  "guides": 19,
+  "reports": 4,
+  "templates": 10,
+  "red_files": 3,
+  "ledger_rows": 3,
+  "risk_patterns": 18,
+  "risk_classes": 7,
+  "budget_max_warnings": 140,
+  "perm_deny": 17,
+  "perm_ask": 22,
+  "perm_allow": 9,
+  "protected": 5,
+  "verdict_roles": 4,
+  "codex_agents": 9
+ },
+ "details": {
+  "entry": [
+   "AGENTS.md · the rulebook",
+   [
+    [
+     "What it is",
+     "The rules every session needs: 619 lines in 21 sections; the one carrier loaded at the repository root beside the spec."
+    ],
+    [
+     "Load marker",
+     "SHELL-RULEBOOK-LOADED-1 on the last non-empty line; a session confirms it as its first action, else reads the rulebook as a file."
+    ],
+    [
+     "Tool file",
+     ".claude/CLAUDE.md imports ../AGENTS.md and names the same marker - check 1 reddens when either is missing."
+    ],
+    [
+     "Codex cap",
+     ".codex/config.toml raises project_doc_max_bytes to 131072 so the whole rulebook chain fits."
+    ],
+    [
+     "Default mode",
+     "ANALYZE: without explicit human permission the tree is not changed; a mode is entered by the human's wording."
+    ],
+    [
+     "Source priority",
+     "rulebook -> subsystem skill -> local subsystem rules; code is truth about what is, the spec about what should be."
+    ],
+    [
+     "Working contract",
+     "16 rules R1..R16: the condensed core is always loaded here, the full text is docs/guides/coding-standards.md."
+    ],
+    [
+     "Stop-invariants",
+     "closed lists, schema version, retired surfaces, whole-tree git operations, deleting a foreign file, silent weakening - human confirmation first."
+    ]
+   ]
+  ],
+  "claude": [
+   ".claude/ - the original adapter",
+   [
+    [
+     "CLAUDE.md",
+     "The tool file: imports the rulebook, adds only what the Claude Code adapter needs, never retells the rules."
+    ],
+    [
+     "settings.json",
+     "Committed permissions: deny 17, ask 22, allow 9; six hook registrations; disableBypassPermissionsMode."
+    ],
+    [
+     "guard-config.json",
+     "protected: .env, .claude/settings.local.json, .session, secrets/, credentials; verdict_roles: reviewer, reviewer-delta, skeptic, security."
+    ],
+    [
+     "agents/",
+     "9 role carriers with frontmatter name, description, tools, maxTurns and disallowedTools."
+    ],
+    [
+     "commands/",
+     "4 operator prompts: analyze, express, scaffold, sync - prompts, not programs."
+    ],
+    [
+     "rules/",
+     "6 path-scoped rules loaded by their paths: frontmatter: adapters, contour, docs-layer, governance, parallel, skills."
+    ],
+    [
+     "hooks/",
+     "6 lifecycle hooks - see the hooks zone."
+    ],
+    [
+     "skills/",
+     "33 canonical skills in 62 tracked files; INVENTORY.md declares the total and check 5 compares it."
+    ],
+    [
+     "agent-memory/",
+     "Project-scope memory for 5 roles: doc-guardian, maintainer, reviewer, reviewer-delta, test-engineer."
+    ]
+   ]
+  ],
+  "codex": [
+   ".codex/ - the read-only Codex CLI adapter",
+   [
+    [
+     "config.toml",
+     "sandbox_mode = read-only, approval_policy = on-request, project_doc_max_bytes = 131072."
+    ],
+    [
+     "hooks.json",
+     "PreToolUse -> .codex/hooks/secrets_guard.py, the same launcher shape as Claude Code."
+    ],
+    [
+     "hooks/secrets_guard.py",
+     "A wrapper that delegates to .claude/hooks/secrets_guard.py, so the protected token set stays single-sourced."
+    ],
+    [
+     "agents/",
+     "9 TOML derivatives of the Claude role originals; check 6 compares composition."
+    ],
+    [
+     "rules/shell.rules",
+     "Starlark execution policy: the most restrictive decision wins; stop-invariant git operations carry a prompt barrier."
+    ],
+    [
+     "No mirror",
+     "No byte mirror between environments (ADR-0001); mirrors.json declares 0 pairs and an undeclared mirror is a divergence."
+    ]
+   ]
+  ],
+  "hermes": [
+   ".hermes-plugin/ - the Hermes Agent adapter",
+   [
+    [
+     "plugin.yaml",
+     "name universal-agent-shell, version 0.2.0, provides_hooks: pre_llm_call."
+    ],
+    [
+     "__init__.py",
+     "Registers the shell's skills and injects the using-universal bootstrap on the first turn of a non-subagent session."
+    ],
+    [
+     "Subagents",
+     "The bootstrap is skipped when platform == subagent: a subagent gets the pointer, not the whole rulebook."
+    ],
+    [
+     "Skills discovery",
+     "Reads .claude/skills; a junction elsewhere is not a second source."
+    ],
+    [
+     "Profile",
+     "Lives outside the repository in the Hermes profile; the tree carries no files for it."
+    ]
+   ]
+  ],
+  "hooks": [
+   "Lifecycle hooks",
+   [
+    [
+     "secrets_guard.py",
+     "PreToolUse Bash|Grep|Glob, timeout 15 s: refuses a call whose text names a protected file or carries a verbatim credential value; exit 2; fail-closed."
+    ],
+    [
+     "governance_pretooluse.py",
+     "PreToolUse Edit|Write|NotebookEdit|Bash, 20 s: the first barrier on the control plane; warns or refuses without a review artifact."
+    ],
+    [
+     "governance_stop.py",
+     "Stop, 30 s: blocks silent weakening - bare # noqa, # type: ignore, empty stubs, weakened tests; tests/ and hooks are excluded."
+    ],
+    [
+     "session_start.py",
+     "SessionStart, 15 s: prints the snapshot header and whether the rulebook marker is present."
+    ],
+    [
+     "subagent_stop.py",
+     "SubagentStop, 15 s: review roles (verdict_roles) must end with VERDICT: PASS or VERDICT: BLOCK."
+    ],
+    [
+     "pre_compact.py",
+     "PreCompact, 20 s: writes a bounded snapshot to .governance/compaction-snapshots/ before compaction."
+    ],
+    [
+     "Audit mode",
+     "SHELL_GUARD_MODE=audit records what would be refused in .governance/guard-audit.log and lets the call pass; unset or unknown enforces."
+    ],
+    [
+     "Launchers",
+     "Each hook command resolves python3 or python by running it and exits 2 when no interpreter is found."
+    ]
+   ]
+  ],
+  "roles": [
+   "Roles and rights",
+   [
+    [
+     "Read-only, 4",
+     "architect, doc-guardian, maintainer, security - tools exactly Read, Grep, Glob."
+    ],
+    [
+     "With Bash, 5",
+     "reviewer, reviewer-delta, skeptic, release, test-engineer - Bash for read-only commands only, stated in the body."
+    ],
+    [
+     "No agent writes",
+     "Findings live in working output; the main session carries them into the snapshot."
+    ],
+    [
+     "Output is not a fact",
+     "A subagent's claim is verified by a file:line reference and a run; the author does not verify its own change."
+    ],
+    [
+     "Clean context",
+     "A subagent never sees the dialogue; the assignment is self-sufficient and the report readable without questions."
+    ],
+    [
+     "No subagents",
+     "A declared deviation: the executor walks the checklist and names what replaced the role."
+    ],
+    [
+     "Memory",
+     ".claude/agent-memory/<role>/MEMORY.md for 5 roles - written by a model, read as data."
+    ]
+   ]
+  ],
+  "contour": [
+   "Machine consistency contour",
+   [
+    [
+     "check_consistency.py",
+     "15 checks over the text of tracked files: no product run, no database, no network."
+    ],
+    [
+     "Catalog",
+     "docs/guides/consistency-checks.md holds the mechanics; on divergence tests/cc/ is correct."
+    ],
+    [
+     "Closed numbering",
+     "The numbers 1..15 are external addresses; a check is never renumbered."
+    ],
+    [
+     "precommit.py",
+     "6 named steps: consistency, secrets-guard, eol-canon, hybrid-scan, commit-subject, compileall; fail-closed."
+    ],
+    [
+     ".githooks/",
+     "3 hooks (pre-commit, pre-merge-commit, prepare-commit-msg) call the ritual."
+    ],
+    [
+     "Bypass",
+     "SHELL_SKIP_RITUAL_HOOK=1 with a non-empty SHELL_RITUAL_SKIP_REASON; the flag alone is refused; the log is .governance/ritual-skip-log.json."
+    ],
+    [
+     "acceptance_gate.py",
+     "9 stages ending in one verdict: GREEN (exit 0) or RED (exit 1); a dirty tree fails tree_clean unless --allow-dirty."
+    ],
+    [
+     "Not a proof",
+     "A skipped stage, an unknown or a timeout is not a pass."
+    ]
+   ]
+  ],
+  "governance": [
+   "Governance: invariants, gate, artifacts",
+   [
+    [
+     "policy/invariants.json",
+     "7 invariants: RULEBOOK_MARKER, SECRETS_GUARD, GOVERNANCE_ENGINE, CONSISTENCY_CLOSED_LISTS (CRITICAL); RITUAL_CONTROL, AGENT_ROLES (HIGH_RISK); DOCS_GUIDES (MEDIUM)."
+    ],
+    [
+     "governance_version",
+     "sha256 of the registry bytes at the checked head - derived by the engine, never supplied by the executor."
+    ],
+    [
+     "Control plane",
+     "8 paths (risk_engine/**, policy/**, .claude/hooks/**, .claude/settings.json, .githooks/**, tests/check_consistency.py, tests/precommit.py, tests/acceptance_gate.py) are automatic CRITICAL."
+    ],
+    [
+     "risk_engine/",
+     "7 files: risk_common, governance_check, review_artifacts, artifact_draft, policy_loader, git_io, __init__."
+    ],
+    [
+     "Severity to class",
+     "critical -> CRITICAL (2 reviews), high -> HIGH_RISK (1), medium -> MEDIUM (1), low -> ROUTINE (0); a diff over 300 lines is at least HIGH_RISK."
+    ],
+    [
+     "Review artifact",
+     "14 required fields, .governance/reviews/<id>.json (gitignored), verdict PASS only, bound to the exact commit_sha and governance_version."
+    ],
+    [
+     "CRITICAL",
+     "Needs 2 valid artifacts differing in review_id, review_session_id and review_scope."
+    ],
+    [
+     "The gate",
+     "python3 -m risk_engine.governance_check <tip> <against>: ALLOWED exit 0, BLOCKED exit 1, cannot check exit 2."
+    ],
+    [
+     "Draft",
+     "python3 -m risk_engine.artifact_draft <head> <base> prints the machine fields; the REVIEWER_FILL fields are the reviewer's."
+    ]
+   ]
+  ],
+  "docs": [
+   "Document layers and their change rules",
+   [
+    [
+     "state.md",
+     "Snapshot: rewritten entirely on handoff, only current state, under 500 lines, no test counts (check 9)."
+    ],
+    [
+     "changelog.md",
+     "Journal: append-only, new entries on top; closed volumes in docs/handoff/history/ are never edited."
+    ],
+    [
+     "rules.md",
+     "The reporting process: window reservation, the handoff entry template, closing a window."
+    ],
+    [
+     "mirrors.json",
+     "Mirror manifest: 0 pairs declared; a declared pair must match, an undeclared one is a divergence (ADR-0002)."
+    ],
+    [
+     "docs/decisions/",
+     "6 ADR files: the template and ADR-0001..0005; added, never edited; a number is never reused (check 3)."
+    ],
+    [
+     "docs/guides/",
+     "19 markdown guides: operator instructions; check 10 requires every guide to be named in README.md or AGENTS.md."
+    ],
+    [
+     "reports/",
+     "4 files: task, report, verification record and review rounds - non-normative history."
+    ],
+    [
+     "docs/out-of-scope/",
+     "The bar a rejected idea failed and the register of rejected concepts."
+    ],
+    [
+     "Source priority",
+     "rulebook -> subsystem skill -> local subsystem rules; divergence between code and spec is recorded, not smoothed over."
+    ]
+   ]
+  ],
+  "tools": [
+   "Tools, skills and the verification ledger",
+   [
+    [
+     "scripts/",
+     "14 tools: adopt_shell, new_project, new_feature, build_skills_index, workflow_contract, check_test_integrity, corpus_census, journal_claims, metric_packs, mutation_run, route_eval, skill_usage_report, validate_findings, verification_ledger."
+    ],
+    [
+     "skills",
+     "33 canonical skills in 62 tracked files; frontmatter name matches the directory; INVENTORY.md declares Total: 33 skills."
+    ],
+    [
+     "Manifest",
+     "skills_index.json and its data/ mirror are generated by scripts/build_skills_index.py and checked fresh by check 11; schemas/ holds the v1 schema."
+    ],
+    [
+     "Budget",
+     "tests/validation-budget.json maxWarnings 140 - the measured debt plus headroom; a stale breakdown fails check 5."
+    ],
+    [
+     "Risk patterns",
+     "18 risky documentation patterns in 7 classes; a hit fails outright unless a security-allowlist comment names the reason."
+    ],
+    [
+     "Checks 13-15",
+     "Skill frontmatter spec conformance, personal absolute paths, skill bundle imports."
+    ],
+    [
+     "templates/",
+     "10 tracked files: 6 feature templates and the minimal project skeleton."
+    ],
+    [
+     "verify/",
+     "ledger.tsv with 3 proven rows, each backed by a recorded failing run in verify/red/ (3 files)."
+    ]
+   ]
+  ]
+ },
+ "provenance": {
+  "source": "measured on the tree at the moment of writing",
+  "rebuild": "run the builder that wrote this file; counts come from git ls-files and the carriers"
+ }
+}
+</script>
+<script>
+const DOC = JSON.parse(document.getElementById('shell-map-data').textContent);
+const DATA = DOC.details;
+let openId = null;
+function toggle(id){
+  const d = document.getElementById('detail');
+  if (openId === id){ closeD(); return; }
+  openId = id;
+  document.getElementById('d-title').textContent = DATA[id][0];
+  const tb = document.getElementById('d-body');
+  tb.replaceChildren();
+  for (const [a, c] of DATA[id][1]){
+    const tr = document.createElement('tr');
+    const td1 = document.createElement('td'); td1.textContent = a;
+    const td2 = document.createElement('td'); td2.textContent = c;
+    tr.appendChild(td1); tr.appendChild(td2); tb.appendChild(tr);
+  }
+  document.querySelectorAll('.zone').forEach(z => z.classList.remove('active'));
+  document.querySelectorAll('.zone[data-zone="' + id + '"]').forEach(z => z.classList.add('active'));
+  d.classList.add('open');
+}
+function closeD(){
+  document.getElementById('detail').classList.remove('open');
+  document.querySelectorAll('.zone').forEach(z => z.classList.remove('active'));
+  openId = null;
+}
+</script>
+</body>
+</html>
