@@ -4,6 +4,54 @@ Append-only journal. New entries go on top, before the previous one. Closed
 volumes move to `docs/handoff/history/` by rotation; entries there are never
 edited. One entry per task, in the template of `rules.md`.
 
+## [2026-12-31] version 0.2.0, task 11 follow-up — erratum: the singular wording covers four carriers only; the invariant that fired is RITUAL_CONTROL
+
+**Done**
+- the `fefbdc2` entry, its title — it said "the remaining plural-on-one spots
+  are fixed": false. The changes at `254a874`
+  touch only `scripts/render_architecture_map.py:525`, `:634`, `:660`
+  (githooks, provides_hooks); every other counted carrier prints plural at one
+  item (a one-item sweep of `measure()` shows e.g. `1 roles`, `1 skills`,
+  `1 invariants`, `1 markdown files`, `1 pairs`, `one feature folder
+  templates`). Withdrawn here.
+- the `fefbdc2` entry, its `What was not verified` bullet — the parenthetical
+  list of carriers is withdrawn as partial; the class statement stands: carriers other than the
+  four (hooks, hook files, githooks, provides_hooks) read plural at one item.
+- the `fefbdc2` entry, its `Affected invariants` bullet — "none triggered" is
+  false: `python -m risk_engine.governance_check 254a874 4159ba7` prints
+  TRIGGERED_INVARIANTS: RITUAL_CONTROL and
+  `REASON: invariant RITUAL_CONTROL triggered (symbol)`, because the added line
+  `scripts/render_architecture_map.py:525` carries the ritual-skip flag name as
+  text; the range is HIGH_RISK by RITUAL_CONTROL and the sensitive-path floor.
+  Refuted by the window review `readme-map-window-final-A14`.
+
+**Deviations**
+- none
+
+**Not done from the task**
+- none
+
+**Affected invariants**
+- none triggered by this commit; it touches `docs/handoff/changelog.md` only.
+
+**Data schema**
+- not affected
+
+**Closed lists of the project**
+- unchanged in count: fifteen checks, 33 skills.
+
+**Ownership and state**
+- changed by this task — `docs/handoff/changelog.md`
+- changed before it and not by its work — none
+- will reach a clean clone — this erratum commit
+
+**What was not verified**
+- The four carriers read singular at one item; no other counted carrier was
+  changed, and none was tested at one item.
+
+**Questions for review**
+- none
+
 ## [2026-12-31] version 0.2.0, task 11 follow-up — erratum: the remaining plural-on-one spots are fixed, the line cite corrected
 
 **Done**
