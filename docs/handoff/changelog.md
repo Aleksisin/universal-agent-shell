@@ -4,6 +4,61 @@ Append-only journal. New entries go on top, before the previous one. Closed
 volumes move to `docs/handoff/history/` by rotation; entries there are never
 edited. One entry per task, in the template of `rules.md`.
 
+## [2026-12-31] version 0.2.0, task 11 follow-up — zero provides_hooks wording, the quoted title in ADR-0005, the red proof path
+
+**Done**
+- `scripts/render_architecture_map.py:205` — `provides_hooks` reads `none`
+  when the list is empty: the hermes zone line and the plugin.yaml detail row
+  no longer print `provides_hooks: .` or a line ending right after the colon.
+- `tests/test_agent_surface.py:1070` — the zero-item cell asserts
+  `provides_hooks: none` and rejects `provides_hooks: .` and
+  `provides_hooks: <`.
+- `docs/decisions/ADR-0005-working-contract.md:9` — the quoted Russian prompt
+  title is rendered in English ("The Soul of an AI Agent"); the decision text
+  is unchanged.
+- `verify/red/bootstrap-hook.txt` — re-recorded from a copy at
+  `C:\Temp\redproof-bootstrap` (a path without a user name), same planted
+  defect (the bootstrap not injected on the first turn): the traceback now
+  reads `C:\Temp\redproof-bootstrap\tests\test_agent_surface.py`, line 1249.
+- `verify/ledger.tsv` — the `bootstrap-hook` row re-synced 2026-12-31 with the
+  note naming the re-recorded red proof; `status` prints 3 of 3 rows hold.
+
+**Deviations**
+- The docs-layer rule says ADRs are added, not edited. The edit of
+  `docs/decisions/ADR-0005-working-contract.md` is a quotation fix only (the
+  decision text is unchanged), made on the human directive of 2026-12-31 to
+  fix the two remaining review remarks.
+
+**Not done from the task**
+- none
+
+**Affected invariants**
+- none triggered by the fix commit: the added lines of
+  `scripts/render_architecture_map.py` and `tests/test_agent_surface.py` carry
+  no policy symbol literal; the sensitive-path floor puts the range at
+  HIGH_RISK.
+
+**Data schema**
+- not affected
+
+**Closed lists of the project**
+- unchanged in count: fifteen checks, 33 skills.
+
+**Ownership and state**
+- changed by this task — `scripts/render_architecture_map.py`,
+  `tests/test_agent_surface.py`, `docs/decisions/ADR-0005-working-contract.md`,
+  `verify/red/bootstrap-hook.txt`, `verify/ledger.tsv`,
+  `docs/handoff/changelog.md`
+- changed before it and not by its work — none
+- will reach a clean clone — the fix commit and this journal commit
+
+**What was not verified**
+- the zero-provides wording is covered for the hermes zone line and the
+  plugin.yaml row only; other carriers were not changed.
+
+**Questions for review**
+- none
+
 ## [2026-12-31] version 0.2.0, task 11 follow-up — erratum: the `e9a0afd` wording, zero-item wording and the fixture name
 
 **Done**
