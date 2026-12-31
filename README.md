@@ -16,9 +16,9 @@ the same layer share a table). Every number the page prints is checked by
 identifiers (exit codes, check numbers, the marker, the license) are pinned
 literals, and the static SVG must be the page's own SVG with the click
 handlers removed plus an XML header with width and height, a font style block, a dark background
-and a replaced footer hint (the transform the test applies). In an adopted project the map
-page is rewritten to say it is a copy of the shell repository and the cell skips, because
-adoption drops `reports/` and `templates/project-min/`.*
+and a replaced footer hint (the transform the test applies). Counters that would differ in an
+adopted copy are not printed: `reports/` and the minimal project skeleton are named, not
+counted, so the same cell holds in the shell repository and in any adopted project.*
 
 ## At a glance
 

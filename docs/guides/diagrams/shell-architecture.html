@@ -224,7 +224,7 @@ td:last-child{color:#94a3b8}
 <text x="500.0" y="1078" fill="#94a3b8" font-size="7.8" text-anchor="middle">docs/handoff/ — state.md snapshot (rewritten, &lt;= 500 lines, no test counts: check 9) · changelog.md journal (append on top) · rules.md · mirrors.json (0 pairs) · history/</text>
 <text x="500.0" y="1089" fill="#94a3b8" font-size="7.8" text-anchor="middle">docs/decisions/ — 6 ADR files (template + 0001..0005): added, never edited; a number is never reused (check 3)</text>
 <text x="500.0" y="1100" fill="#94a3b8" font-size="7.8" text-anchor="middle">docs/guides/ — 19 markdown files (README.md is the index): reachability by check 10; this page is a projection</text>
-<text x="500.0" y="1111" fill="#94a3b8" font-size="7.8" text-anchor="middle">reports/ is at the repository root (4 files: task, report, verification, reviews) · docs/out-of-scope/ — the bar and the register of rejected concepts</text>
+<text x="500.0" y="1111" fill="#94a3b8" font-size="7.8" text-anchor="middle">reports/ — shell repository build history; not copied on adoption · docs/out-of-scope/ — the bar and the register of rejected concepts</text>
 <text x="500.0" y="1122" fill="#94a3b8" font-size="7.8" text-anchor="middle">source priority: rulebook -&gt; subsystem skill -&gt; local subsystem rules; code is truth about what is, the spec about what should be</text>
 </g>
 <text x="40" y="1192" fill="#64748b" font-size="8.2" font-weight="600">TOOLS AND CARRIERS · scripts, skills, templates, the verification ledger</text>
@@ -235,7 +235,7 @@ td:last-child{color:#94a3b8}
 <text x="270.0" y="1241" fill="#94a3b8" font-size="7.8" text-anchor="middle">adopt_shell · new_project · new_feature · build_skills_index · workflow_contract</text>
 <text x="270.0" y="1252" fill="#94a3b8" font-size="7.8" text-anchor="middle">check_test_integrity · corpus_census · journal_claims · metric_packs · mutation_run</text>
 <text x="270.0" y="1263" fill="#94a3b8" font-size="7.8" text-anchor="middle">route_eval · skill_usage_report · validate_findings · verification_ledger</text>
-<text x="270.0" y="1274" fill="#94a3b8" font-size="7.8" text-anchor="middle">templates/ — 10 tracked files: 6 feature templates + minimal project skeleton</text>
+<text x="270.0" y="1274" fill="#94a3b8" font-size="7.8" text-anchor="middle">templates/ — 6 feature templates; the minimal project skeleton stays in the shell repository</text>
 <text x="270.0" y="1285" fill="#94a3b8" font-size="7.8" text-anchor="middle">verify/ — ledger.tsv 3 proven rows + 3 recorded failing runs (verify/red/)</text>
 </g>
 <g class="zone" data-zone="tools" onclick="toggle('tools')">
@@ -573,7 +573,7 @@ td:last-child{color:#94a3b8}
     ],
     [
      "reports/ (repository root)",
-     "4 files: task, report, verification record and review rounds - non-normative history; not under docs/."
+     "task, report, verification record and review rounds - non-normative history; not under docs/; kept in the shell repository, not copied on adoption."
     ],
     [
      "docs/out-of-scope/",
@@ -614,7 +614,7 @@ td:last-child{color:#94a3b8}
     ],
     [
      "templates/",
-     "10 tracked files: 6 feature templates and the minimal project skeleton."
+     "6 feature templates; the minimal project skeleton stays in the shell repository."
     ],
     [
      "verify/",
@@ -623,7 +623,7 @@ td:last-child{color:#94a3b8}
    ]
   ]
  },
- "provenance": { "tree": "shell-repository",
+ "provenance": {
   "note": "every number on this page (counters and fixed identifiers) is literal text of this file, no tracked generator; ArchitectureDiagramSyncTest in tests/test_agent_surface.py compares every counter with the tree and pins the fixed identifiers (exit codes, check numbers, the marker, the license) as literals; the static SVG is this page's SVG with the click handlers removed plus a standalone XML header, font style, dark background and a replaced footer hint - on divergence the carriers are authoritative"
  }
 }
