@@ -37,6 +37,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -203,6 +204,76 @@ def _backup_overwritten(target: Path, plan: dict) -> Path | None:
     return backup
 
 
+
+PAGE_REL = Path("docs/guides/diagrams/shell-architecture.html")
+
+ADOPTED_COUNTERS = (
+    (
+        "(4 files: task, report, verification, reviews)",
+        "(build history of the shell repository; not copied here)",
+    ),
+    (
+        "4 files: task, report, verification record and review rounds - non-normative history; not under docs/.",
+        "build history of the shell repository; adopt_shell does not copy reports/.",
+    ),
+    (
+        "templates/ — 10 tracked files: 6 feature templates + minimal project skeleton",
+        "templates/ — feature folder templates (the minimal project skeleton is not copied)",
+    ),
+    (
+        "10 tracked files: 6 feature templates and the minimal project skeleton.",
+        "feature folder templates; the minimal project skeleton is not copied.",
+    ),
+)
+ADOPTED_README_ROWS = (
+    (
+        "| `templates/` | `project-min/`: a minimal project skeleton; `feature/`: six feature folder templates (REQUEST, RESEARCH, MAP, TICKET, PLAN, IMPLEMENT) |",
+        "| `templates/` | `feature/`: six feature folder templates (REQUEST, RESEARCH, MAP, TICKET, PLAN, IMPLEMENT); `project-min/` is not copied |",
+    ),
+    (
+        "| `reports/` | shell-build history only (not copied on adoption): the ratified task, the report, the verification record and the review rounds |",
+        "| `reports/` | shell-build history only — not copied into adopted projects |",
+    ),
+)
+
+ADOPTED_TREE = "adopted-copy"
+ADOPTED_TREE_LINE = (
+    "projection of the tree this project adopted at VERSION {version}"
+    " · click any zone for its detail table"
+    " · on divergence the tree is correct, this map is a projection"
+)
+
+
+def _mark_adopted_map(target: Path) -> None:
+    """The structure map counts the shell repository's own tree.
+
+    adopt_shell drops reports/ and templates/project-min, so the counters on
+    the copied page no longer describe the target. Rewrite the page's tree
+    claim (subtitle and provenance) and the two shell-only counters, and the
+    README rows that name the dropped paths, so the copy does not assert what
+    it no longer has.
+    """
+    page = target / PAGE_REL
+    version = (target / "VERSION").read_text(encoding="utf-8").strip() if (target / "VERSION").is_file() else ""
+    if page.is_file():
+        text = page.read_text(encoding="utf-8")
+        text = re.sub(
+            r'<p class="subtitle">projection of the tracked tree at VERSION [^<]*</p>',
+            '<p class="subtitle">' + ADOPTED_TREE_LINE.format(version=version) + "</p>",
+            text,
+            count=1,
+        )
+        text = text.replace('"tree": "shell-repository"', '"tree": "' + ADOPTED_TREE + '"', 1)
+        for old, new in ADOPTED_COUNTERS:
+            text = text.replace(old, new)
+        page.write_bytes(text.encode("utf-8"))
+    readme = target / "README.md"
+    if readme.is_file():
+        text = readme.read_text(encoding="utf-8")
+        for old, new in ADOPTED_README_ROWS:
+            text = text.replace(old, new)
+        readme.write_bytes(text.encode("utf-8"))
+
 def adopt(target: Path, force: bool = False, junction_skills: bool = False,
           hooks: bool = False, name: str | None = None) -> dict:
     target = Path(target).resolve()
@@ -225,6 +296,7 @@ def adopt(target: Path, force: bool = False, junction_skills: bool = False,
     (target / "project.json").write_bytes(
         (json.dumps(manifest, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
     )
+    _mark_adopted_map(target)
     print(f"adopted shell into {target} (shell_version {manifest['shell_version']})")
 
     if junction_skills:
