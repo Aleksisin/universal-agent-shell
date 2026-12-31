@@ -55,7 +55,7 @@ td:last-child{color:#94a3b8}
 <text x="500.0" y="76" fill="#94a3b8" font-size="7.8" text-anchor="middle">default mode ANALYZE: no tree change without explicit human permission · 16 working rules R1..R16 (core here, full text in docs/guides/coding-standards.md)</text>
 <text x="500.0" y="87" fill="#94a3b8" font-size="7.8" text-anchor="middle">VERSION 0.2.0 · English only · AGPL-3.0-only · generated from the tree by scripts/render_architecture_map.py</text>
 </g>
-<text x="40" y="130" fill="#64748b" font-size="8.2" font-weight="600">THREE ENVIRONMENTS · one original, one read-only adapter, one Hermes plugin · no byte mirror (ADR-0001)</text>
+<text x="40" y="130" fill="#64748b" font-size="8.2" font-weight="600">THREE ENVIRONMENTS · .claude/ the original, .codex/ the read-only adapter, .hermes-plugin/ the Hermes plugin · no byte mirror (ADR-0001)</text>
 <g class="zone" data-zone="claude" onclick="toggle('claude')">
 <rect class="bx" x="40" y="138" width="293" height="186" rx="8" fill="rgba(8,51,68,.4)" stroke="#22d3ee" stroke-width="1.5"/>
 <text x="186.5" y="155" fill="white" font-size="10.5" font-weight="600" text-anchor="middle">.claude/ — the ORIGINAL</text>
@@ -91,7 +91,7 @@ td:last-child{color:#94a3b8}
 <text x="813.0" y="212" fill="#94a3b8" font-size="7.8" text-anchor="middle">a subagent session gets the pointer, not the bootstrap</text>
 <text x="813.0" y="223" fill="#94a3b8" font-size="7.8" text-anchor="middle">reads .claude/skills; a junction is not a second source</text>
 <text x="813.0" y="234" fill="#94a3b8" font-size="7.8" text-anchor="middle">profile lives outside the repository</text>
-<text x="813.0" y="245" fill="#94a3b8" font-size="7.8" text-anchor="middle">two files only: plugin.yaml and __init__.py;</text>
+<text x="813.0" y="245" fill="#94a3b8" font-size="7.8" text-anchor="middle">two files only: __init__.py, plugin.yaml;</text>
 <text x="813.0" y="256" fill="#94a3b8" font-size="7.8" text-anchor="middle">ADR-0001: a profile, not an adapter directory</text>
 </g>
 <text x="40" y="344" fill="#64748b" font-size="8.2" font-weight="600">LIFECYCLE HOOKS · 6 registrations in .claude/settings.json · each is a sh launcher: python3 or python, exit 2 when none is found</text>
@@ -526,7 +526,7 @@ td:last-child{color:#94a3b8}
     ],
     [
      "Severity to class",
-     "The loader accepts MEDIUM, HIGH_RISK, CRITICAL only (policy_loader.SEVERITIES); CRITICAL needs 2 reviews, the other 4 reviews 0 / 1; a diff over 300 lines is at least HIGH_RISK."
+     "The loader accepts MEDIUM, HIGH_RISK, CRITICAL only (policy_loader.SEVERITIES); required reviews per class: TRIVIAL 0, ROUTINE 0, MEDIUM 1, HIGH_RISK 1, CRITICAL 2; a diff over 300 lines is at least HIGH_RISK."
     ],
     [
      "Review artifact",
@@ -626,7 +626,7 @@ td:last-child{color:#94a3b8}
   ]
  },
  "provenance": {
-  "note": "every number on this page is measured from the tree at render time by scripts/render_architecture_map.py; the static SVG and README.md come from the same script; no hand-typed count; on divergence the tree and this script are authoritative"
+  "note": "every count of a tree carrier on this page is measured at render time by scripts/render_architecture_map.py; the static SVG and README.md come from the same script; on divergence the tree and this script are authoritative"
  }
 }
 </script>

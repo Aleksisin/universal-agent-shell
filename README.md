@@ -12,13 +12,14 @@ session today.
 [`shell-architecture.html`](docs/guides/diagrams/shell-architecture.html):
 nineteen clickable zones that open ten detail tables, one per layer (zones of
 the same layer share a table). The map, the static SVG and this README are
-rendered from the tree by `scripts/render_architecture_map.py`: every count
-they print is measured at run time, never typed by hand, and
-`ArchitectureDiagramSyncTest` in `tests/test_agent_surface.py` fails when any
-of the three files differs from a fresh render. After changing the tree or the
-script, re-run `python scripts/render_architecture_map.py`; in an adopted
-project the same command renders the page for that project's own guides,
-decisions, skills and roles, and adoption runs it once for the copied tree.*
+rendered from the tree by `scripts/render_architecture_map.py`: every count of
+a tree carrier they print (roles, hooks, checks, guides, ADRs, skills, the
+Python floor...) is measured at run time, and `ArchitectureDiagramSyncTest` in
+`tests/test_agent_surface.py` fails when any of the three files differs from a
+fresh render. After changing the tree or the script, re-run
+`python scripts/render_architecture_map.py`; in an adopted project the same
+command renders the page for that project's own guides, decisions, skills and
+roles, and adoption runs it once for the copied tree.*
 
 ## At a glance
 
@@ -39,7 +40,7 @@ the process, not the product: a rulebook, per-environment adapters, role
 definitions, guards, a consistency contour, a governance gate and a reporting
 layer. Nothing in it knows a domain.
 
-The shell answers four questions every repository with an agent keeps
+The shell answers the questions every repository with an agent keeps
 re-inventing:
 
 1. **What are the rules?** One rulebook, `AGENTS.md`, loaded by every session
@@ -74,12 +75,12 @@ independent of which model or environment runs today.
 | `risk_engine/`, `policy/` | governance: risk classification, review artifacts, `governance_check`, `artifact_draft`, the invariant registry and the artifact schema |
 | `docs/` | `handoff/` (state, changelog, rules, mirrors), `decisions/` (ADR template + ADR-0001..0005), `guides/` (index in `docs/guides/README.md`), `guides/diagrams/` (the structure map), `out-of-scope/` |
 | `scripts/` | `adopt_shell.py` (install into a project), `new_project.py` (a new project with the shell), `new_feature.py` (create a feature folder), plus the verification and audit tools |
-| `templates/` | `project-min/`: a minimal project skeleton; `feature/`: six feature folder templates (REQUEST, RESEARCH, MAP, TICKET, PLAN, IMPLEMENT) |
+| `templates/` | `project-min/`: a minimal project skeleton; `feature/`: six feature folder templates (IMPLEMENT, MAP, PLAN, REQUEST, RESEARCH, TICKET) |
 | `reports/` | shell-build history only (not copied on adoption): the ratified task, the report, the verification record and the review rounds |
 
 ## Quick start
 
-Four commands from the shell's root; adoption is two-phase — the first prints
+Run these from the shell's root; adoption is two-phase — the first prints
 the approval digest, the second applies it:
 
 ```sh

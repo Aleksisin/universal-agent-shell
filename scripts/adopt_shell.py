@@ -212,7 +212,7 @@ def adopt(target: Path, force: bool = False, junction_skills: bool = False,
 
     shutil.copytree(SOURCE, target, ignore=_ignore, dirs_exist_ok=True)
 
-    rendered = _render_map(target)
+    _render_map(target)
 
     if os.name != "nt":
         for hook in (target / ".githooks").glob("*"):

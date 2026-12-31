@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1410" width="1000" height="1410" role="img" aria-label="Map of the universal agent shell">
-<style>text{font-family:ui-monospace,SFMono-Regular,"Cascadia Mono",Consolas,"Liberation Mono",Menlo,monospace}</style><svg viewBox="0 0 1000 1410" role="img" aria-label="Map of the universal agent shell">
+<style>text{font-family:ui-monospace,SFMono-Regular,"Cascadia Mono",Consolas,"Liberation Mono",Menlo,monospace}</style>
 <defs>
   <marker id="ah" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#64748b"/></marker>
   <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1e293b" stroke-width="0.5"/></pattern>
@@ -15,7 +15,7 @@
 <text x="500.0" y="76" fill="#94a3b8" font-size="7.8" text-anchor="middle">default mode ANALYZE: no tree change without explicit human permission · 16 working rules R1..R16 (core here, full text in docs/guides/coding-standards.md)</text>
 <text x="500.0" y="87" fill="#94a3b8" font-size="7.8" text-anchor="middle">VERSION 0.2.0 · English only · AGPL-3.0-only · generated from the tree by scripts/render_architecture_map.py</text>
 </g>
-<text x="40" y="130" fill="#64748b" font-size="8.2" font-weight="600">THREE ENVIRONMENTS · one original, one read-only adapter, one Hermes plugin · no byte mirror (ADR-0001)</text>
+<text x="40" y="130" fill="#64748b" font-size="8.2" font-weight="600">THREE ENVIRONMENTS · .claude/ the original, .codex/ the read-only adapter, .hermes-plugin/ the Hermes plugin · no byte mirror (ADR-0001)</text>
 <g class="zone" data-zone="claude" >
 <rect class="bx" x="40" y="138" width="293" height="186" rx="8" fill="rgba(8,51,68,.4)" stroke="#22d3ee" stroke-width="1.5"/>
 <text x="186.5" y="155" fill="white" font-size="10.5" font-weight="600" text-anchor="middle">.claude/ — the ORIGINAL</text>
@@ -51,7 +51,7 @@
 <text x="813.0" y="212" fill="#94a3b8" font-size="7.8" text-anchor="middle">a subagent session gets the pointer, not the bootstrap</text>
 <text x="813.0" y="223" fill="#94a3b8" font-size="7.8" text-anchor="middle">reads .claude/skills; a junction is not a second source</text>
 <text x="813.0" y="234" fill="#94a3b8" font-size="7.8" text-anchor="middle">profile lives outside the repository</text>
-<text x="813.0" y="245" fill="#94a3b8" font-size="7.8" text-anchor="middle">two files only: plugin.yaml and __init__.py;</text>
+<text x="813.0" y="245" fill="#94a3b8" font-size="7.8" text-anchor="middle">two files only: __init__.py, plugin.yaml;</text>
 <text x="813.0" y="256" fill="#94a3b8" font-size="7.8" text-anchor="middle">ADR-0001: a profile, not an adapter directory</text>
 </g>
 <text x="40" y="344" fill="#64748b" font-size="8.2" font-weight="600">LIFECYCLE HOOKS · 6 registrations in .claude/settings.json · each is a sh launcher: python3 or python, exit 2 when none is found</text>
@@ -212,4 +212,4 @@
 <rect x="40" y="1356" width="920" height="40" rx="8" fill="rgba(30,41,59,.35)" stroke="#475569" stroke-width="1.2"/>
 <text x="500" y="1374" fill="#94a3b8" font-size="8.4" text-anchor="middle">no network, no external font · LF canon (.gitattributes) · English only · version 0.2.0 · AGPL-3.0-only</text>
 <text x="500" y="1388" fill="#64748b" font-size="8.4" text-anchor="middle">interactive detail tables live in docs/guides/diagrams/shell-architecture.html · on divergence the tree is correct, this map is a projection</text>
-</svg></svg>
+</svg>

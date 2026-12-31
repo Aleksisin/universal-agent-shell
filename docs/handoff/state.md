@@ -24,8 +24,10 @@ is true now, never completed tasks or test protocols (those live in
   `ArchitectureDiagramSyncTest` compares all three with a fresh render and
   checks the non-vacuous cases (a new guide makes the page stale; a hand edit
   of any output is caught; an adopted copy renders its own page because
-  adoption re-runs the script). No consistency check reads the html (checks 2,
-  10 and 12 scan `*.md`); the docs-layer rule matches `docs/**/*.html`.
+  adoption re-runs the script). Checks 2, 10 and 12 read `*.md` only; checks 8
+  (EOL canon) and 14 (personal paths) also read the tracked html because
+  the html extension is in TEXT_EXTS, the svg extension is not; the docs-layer rule matches
+  `docs/**/*.html`.
 - `.hermes-plugin/plugin.yaml` `provides_hooks` lists `pre_llm_call` and
   `post_tool_call`; `ManifestSyncTest` pins name, version and the
   `provides_hooks` list against the registered hooks.

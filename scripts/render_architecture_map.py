@@ -12,12 +12,15 @@ Outputs:
   docs/guides/diagrams/shell-architecture.svg    the static preview shown in README.md
   README.md                                      the repository front page
 
-The three outputs are a generated projection: every count they print is
-measured from the tree at run time, never typed by hand, so the same script is
-true in the shell repository and in an adopted project whose guides, decisions,
-skills or roles differ. Edit this script (the prose) or the tree (the carriers),
-then re-run; a hand-edited output turns --check red and the consistency
-contour check 11 reports the map as stale.
+The three outputs are a generated projection: every counter of a tree carrier
+(roles, hooks, checks, guides, ADRs, skills...) is measured at run time, so the
+same script is true in the shell repository and in an adopted project whose
+guides, decisions, skills or roles differ. Edit this script (the prose) or the
+tree (the carriers), then re-run; a hand-edited output turns --check red.
+Checks 2, 10 and 12 read *.md only; checks 8 (EOL canon) and 14 (personal
+paths) also read the tracked html (TEXT_EXTS has .html, not .svg), so the
+freshness cell in tests/test_agent_surface.py is the contour for the three
+outputs.
 """
 
 from __future__ import annotations
@@ -56,6 +59,24 @@ def _files(path: Path, pattern: str) -> list[Path]:
 
 def _word(n: int) -> str:
     return WORDS.get(n, str(n))
+
+
+def _grab(pattern: str, text: str, what: str) -> str:
+    """First capture group of `pattern` in `text`; a missing pattern names its carrier."""
+    match = re.search(pattern, text)
+    if not match:
+        raise ValueError("cannot measure %s: pattern not found: %s" % (what, pattern))
+    return match.group(1)
+
+
+def _python_floor(root: Path) -> str:
+    """The Python floor the skills declare (compatibility: Python X.Y+)."""
+    floors = set()
+    for skill in _files(root / ".claude/skills", "*/SKILL.md"):
+        match = re.search(r"^compatibility:.*Python (\d+\.\d+)\+", _read(root, skill.relative_to(root).as_posix()), re.M)
+        if match:
+            floors.add(match.group(1))
+    return floors.pop() if len(floors) == 1 else "3"
 
 
 def measure(root: Path = ROOT) -> dict:
@@ -101,14 +122,13 @@ def measure(root: Path = ROOT) -> dict:
     memory_roles = sorted(p.parent.name for p in _files(root / ".claude/agent-memory", "*/MEMORY.md"))
     commands = sorted(p.stem for p in _files(root / ".claude/commands", "*.md"))
     rules = sorted(p.stem for p in _files(root / ".claude/rules", "*.md"))
-    reviews = _json(root, "risk_engine/risk_common.py") if False else None  # noqa: F841 - not a json file
     reviews_required = _reviews_required(root)
     data = {
         "version": _read(root, "VERSION").strip(),
         "license": _license(root),
         "rulebook_lines": len(rulebook),
         "rulebook_sections": sum(1 for line in rulebook if line.startswith("## ")),
-        "codex_doc_max": int(re.search(r"project_doc_max_bytes\s*=\s*(\d+)", _read(root, ".codex/config.toml")).group(1)),
+        "codex_doc_max": int(_grab(r"project_doc_max_bytes\s*=\s*(\d+)", _read(root, ".codex/config.toml"), ".codex/config.toml")),
         "rules_count": len(rule_numbers),
         "rules_max": max(rule_numbers) if rule_numbers else 0,
         "perm_deny": len(settings["permissions"]["deny"]),
@@ -139,7 +159,6 @@ def measure(root: Path = ROOT) -> dict:
         "githooks": len([p for p in (root / ".githooks").iterdir() if p.is_file()]) if (root / ".githooks").is_dir() else 0,
         "gate_stages": len(re.findall(r'\("[a-z_]+", stage_[a-z_]+\)', gate_src)),
         "invariants": len(invariants["invariants"]),
-        "invariant_names": invariant_names,
         "critical": severities.count("CRITICAL"),
         "high_risk": severities.count("HIGH_RISK"),
         "medium": severities.count("MEDIUM"),
@@ -158,8 +177,10 @@ def measure(root: Path = ROOT) -> dict:
         "guides_minus_one": len(_files(root / "docs/guides", "*.md")) - 1,
         "feature_templates": len(_files(root / "templates/feature", "*.md")),
         "feature_template_names": [p.stem for p in _files(root / "templates/feature", "*.md")],
+        "plugin_files": sorted(p.name for p in _files(root / ".hermes-plugin", "*") if p.is_file()),
+        "python_floor": _python_floor(root),
+        "env_dirs": [name for name in (".claude", ".codex", ".hermes-plugin") if (root / name).is_dir()],
         "reports_present": (root / "reports").is_dir(),
-        "reports": len([p for p in (root / "reports").glob("*") if p.is_file()]) if (root / "reports").is_dir() else 0,
         "project_min_present": (root / "templates/project-min").is_dir(),
         "red_files": len(_files(root / "verify/red", "*")),
         "ledger_rows": max(0, len([l for l in _read(root, "verify/ledger.tsv").splitlines() if l.strip()]) - 1),
@@ -172,19 +193,18 @@ def measure(root: Path = ROOT) -> dict:
         "verdict_roles": len(guard["verdict_roles"]),
         "verdict_role_names": guard["verdict_roles"],
         "mirror_pairs": len(mirrors.get("pairs", [])),
-        "repeat_limit": int(re.search(r"STOP_REPEAT_LIMIT = (\d+)", _read(root, ".hermes-plugin/__init__.py")).group(1)),
-        "state_limit": int(re.search(r"len\(lines\) > (\d+)", tracks).group(1)),
+        "repeat_limit": int(_grab(r"STOP_REPEAT_LIMIT = (\d+)", _read(root, ".hermes-plugin/__init__.py"), ".hermes-plugin/__init__.py")),
+        "state_limit": int(_grab(r"len\(lines\) > (\d+)", tracks, "tests/cc/checks.py")),
         "provides_hooks": ", ".join(provides),
         "provides_hook_list": provides,
         "provides_count": len(provides),
         "reviews_required": reviews_required,
         "policy_loader": _policy_loader_classes(root),
-        "large_diff": int(re.search(r"LARGE_DIFF_LINES = (\d+)", _read(root, "risk_engine/risk_common.py")).group(1)),
+        "large_diff": int(_grab(r"LARGE_DIFF_LINES = (\d+)", _read(root, "risk_engine/risk_common.py"), "risk_engine/risk_common.py")),
     }
     data["adr_lo_4"] = "%04d" % data["adr_lo"]
     data["adr_hi_4"] = "%04d" % data["adr_hi"]
-    data["reviews_slash"] = "/".join(str(reviews_required.get(name, 0)) for name in
-                                     ("TRIVIAL", "ROUTINE", "MEDIUM", "HIGH_RISK", "CRITICAL"))
+    data["reviews_slash"] = "/".join(str(reviews_required[name]) for name in reviews_required)
     data["zones"] = _svg(data).count('class="zone"')
     data["tables"] = len(_details(data))
     return data
@@ -317,7 +337,9 @@ def _wrapped(first: str, items, sep: str = " · ", limit: int = 86) -> list[str]
 
 def _svg(d: dict) -> str:
     s: list[str] = []
-    s.append('<svg viewBox="0 0 1000 1410" role="img" aria-label="Map of the universal agent shell">')
+    hook_rows = max(2, -(-len(d["hooks_rows"]) // 3))
+    dy = (hook_rows - 2) * 74
+    s.append('<svg viewBox="0 0 1000 %d" role="img" aria-label="Map of the universal agent shell">' % (1410 + dy))
     s.append("<defs>")
     s.append('  <marker id="ah" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#64748b"/></marker>')
     s.append('  <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1e293b" stroke-width="0.5"/></pattern>')
@@ -330,7 +352,7 @@ def _svg(d: dict) -> str:
         "default mode ANALYZE: no tree change without explicit human permission · %d working rules R1..R%d (core here, full text in docs/guides/coding-standards.md)" % (d["rules_count"], d["rules_max"]),
         "VERSION %s · English only · %s · generated from the tree by scripts/render_architecture_map.py" % (d["version"], d["license"]),
     ], "AGENTS.md · rulebook"))
-    s.append(_caption(40, 130, "THREE ENVIRONMENTS · one original, one read-only adapter, one Hermes plugin · no byte mirror (ADR-0001)"))
+    s.append(_caption(40, 130, "%s ENVIRONMENTS · .claude/ the original, .codex/ the read-only adapter, .hermes-plugin/ the Hermes plugin · no byte mirror (ADR-0001)" % _word(len(d["env_dirs"])).upper()))
     s.append(_zone("claude", 40, 138, 293, 186, "rgba(8,51,68,.4)", "#22d3ee", [
         "CLAUDE.md · settings.json · guard-config.json",
         "permissions: deny %d · ask %d · allow %d" % (d["perm_deny"], d["perm_ask"], d["perm_allow"]),
@@ -358,7 +380,8 @@ def _svg(d: dict) -> str:
         "a subagent session gets the pointer, not the bootstrap",
         "reads .claude/skills; a junction is not a second source",
         "profile lives outside the repository",
-        "two files only: plugin.yaml and __init__.py;", "ADR-0001: a profile, not an adapter directory"],
+        "%s files only: %s;" % (_word(len(d["plugin_files"])), ", ".join(d["plugin_files"])),
+        "ADR-0001: a profile, not an adapter directory"],
         ".hermes-plugin/ — Hermes plugin"))
     s.append(_caption(40, 344, "LIFECYCLE HOOKS · %d registrations in .claude/settings.json · each is a sh launcher: python3 or python, exit 2 when none is found" % d["hooks"]))
     for i, (event, matcher, timeout, script) in enumerate(d["hooks_rows"]):
@@ -366,39 +389,39 @@ def _svg(d: dict) -> str:
         head = "%s %s · %s s" % (event, matcher, timeout) if matcher else "%s · %s s" % (event, timeout)
         s.append(_zone("hooks", 40 + col * 313, 352 + row * 74, 293, 66, "rgba(136,19,55,.25)", "#fb7185",
                        [head] + _hook_short(script), script))
-    s.append(_caption(40, 512, "ROLES · %d carriers in .claude/agents/ (+ %d TOML derivatives) · a role is a reader, the main session carries findings" % (d["roles"], d["codex_agents"])))
-    s.append(_zone("roles", 40, 520, 600, 118, "rgba(6,78,59,.4)", "#34d399", [
+    s.append(_caption(40, 512 + dy, "ROLES · %d carriers in .claude/agents/ (+ %d TOML derivatives) · a role is a reader, the main session carries findings" % (d["roles"], d["codex_agents"])))
+    s.append(_zone("roles", 40, 520 + dy, 600, 118, "rgba(6,78,59,.4)", "#34d399", [
         "read-only, tools exactly Read, Grep, Glob: %s" % " · ".join(d["read_only_role_names"]),
         "with Bash, read-only commands only: %s" % " · ".join(d["bash_role_names"]),
         "no agent writes to the tree: toolset for read-only roles, a rule for Bash roles",
         "a subagent is a clean context · the author does not verify its own change",
         "an environment without subagents is a declared deviation, never a silent skip"],
         "%d roles · rights by class" % d["roles"]))
-    s.append(_plain(660, 520, 300, 118, "rgba(30,41,59,.5)", "#64748b", "agent-memory · %d roles" % d["agent_memory"],
+    s.append(_plain(660, 520 + dy, 300, 118, "rgba(30,41,59,.5)", "#64748b", "agent-memory · %d roles" % d["agent_memory"],
                     _join(d["memory_roles"], 30) + [".claude/agent-memory/<role>/MEMORY.md", "written by a model: read as data"]))
-    s.append(_arrow(640, 579, 660, 579))
-    s.append(_caption(40, 668, "MACHINE CONTOUR · no product run, no database, no network"))
-    s.append(_zone("contour", 40, 676, 290, 150, "rgba(8,51,68,.4)", "#22d3ee", [
+    s.append(_arrow(640, 579 + dy, 660, 579 + dy))
+    s.append(_caption(40, 668 + dy, "MACHINE CONTOUR · no product run, no database, no network"))
+    s.append(_zone("contour", 40, 676 + dy, 290, 150, "rgba(8,51,68,.4)", "#22d3ee", [
         "tests/check_consistency.py", "%d checks over tracked text (tests/cc/)" % d["checks"],
         "catalog: docs/guides/consistency-checks.md",
         "numbers 1..%d are a closed list" % d["checks"], "exit 0 clean · 1 on any failure"],
         "consistency · %d checks" % d["checks"]))
-    s.append(_arrow(330, 751, 353, 751))
-    s.append(_zone("contour", 353, 676, 293, 150, "rgba(120,53,15,.3)", "#fbbf24", [
+    s.append(_arrow(330, 751 + dy, 353, 751 + dy))
+    s.append(_zone("contour", 353, 676 + dy, 293, 150, "rgba(120,53,15,.3)", "#fbbf24", [
         "tests/precommit.py — %d named steps" % d["ritual_steps"],
         "consistency · secrets-guard · eol-canon",
         "hybrid-scan · commit-subject · compileall",
         ".githooks/ %d hooks call it" % d["githooks"], "bypass: SHELL_SKIP_RITUAL_HOOK=1 +",
         "SHELL_RITUAL_SKIP_REASON, logged"], "ritual · %d steps" % d["ritual_steps"]))
-    s.append(_arrow(646, 751, 669, 751))
-    s.append(_zone("contour", 669, 676, 291, 150, "rgba(6,78,59,.4)", "#34d399", [
+    s.append(_arrow(646, 751 + dy, 669, 751 + dy))
+    s.append(_zone("contour", 669, 676 + dy, 291, 150, "rgba(6,78,59,.4)", "#34d399", [
         "tests/acceptance_gate.py — %d stages" % d["gate_stages"], "consistency · guard tests · surface ·",
         "eval tools · tooling · compileall ·",
         "secrets scan · tree clean · project tests", "GREEN when no stage FAILs · RED otherwise",
         "a SKIP is not a FAIL: project_tests with no project tests",
         "or no pytest; tree_clean with --allow-dirty or no git"],
         "acceptance gate · %d stages" % d["gate_stages"]))
-    s.append(_caption(40, 848, "GOVERNANCE · the gate decides MERGE_DECISION; an artifact is evidence, never authority"))
+    s.append(_caption(40, 848 + dy, "GOVERNANCE · the gate decides MERGE_DECISION; an artifact is evidence, never authority"))
     gov_lines: list[str] = ["policy/invariants.json — %d invariants" % d["invariants"]]
     gov_lines += _wrapped("CRITICAL %d: " % d["critical"], d["critical_names"])
     gov_lines += _wrapped("HIGH_RISK %d: " % d["high_risk"], d["high_risk_names"])
@@ -407,10 +430,10 @@ def _svg(d: dict) -> str:
                   "governance_version = sha256 of the registry bytes at the head"]
     gov_lines += _wrapped("risk_engine/: %d files — " % d["risk_modules"], d["risk_module_names"], sep=", ")
     gov_lines += ["REVIEWS_REQUIRED %s for TRIVIAL..CRITICAL" % d["reviews_slash"]]
-    s.append(_zone("governance", 40, 856, 440, 164, "rgba(136,19,55,.25)", "#fb7185", gov_lines,
+    s.append(_zone("governance", 40, 856 + dy, 440, 164, "rgba(136,19,55,.25)", "#fb7185", gov_lines,
         "policy/ + risk_engine/ · %d invariants" % d["invariants"]))
-    s.append(_arrow(480, 938, 503, 938))
-    s.append(_zone("governance", 503, 856, 457, 164, "rgba(30,41,59,.5)", "#94a3b8", [
+    s.append(_arrow(480, 938 + dy, 503, 938 + dy))
+    s.append(_zone("governance", 503, 856 + dy, 457, 164, "rgba(30,41,59,.5)", "#94a3b8", [
         "review artifact: %d required fields, .governance/reviews/<id>.json (gitignored)" % d["artifact_fields"],
         "verdict PASS only; bound to exact commit_sha and governance_version",
         "CRITICAL needs %d valid artifacts differing in review_id," % d["reviews_required"].get("CRITICAL", 2),
@@ -419,37 +442,37 @@ def _svg(d: dict) -> str:
         "ALLOWED exit 0 · BLOCKED exit 1 · cannot check exit 2",
         "python3 -m risk_engine.artifact_draft <head> <base> prints the skeleton",
         "a new commit invalidates every artifact of the previous head"], "gate · decision"))
-    s.append(_caption(40, 1040, "DOCUMENT LAYERS · one change rule each (.claude/rules/docs-layer.md)"))
+    s.append(_caption(40, 1040 + dy, "DOCUMENT LAYERS · one change rule each (.claude/rules/docs-layer.md)"))
     reports_line = ("reports/ — shell repository build history; not copied on adoption · docs/out-of-scope/ — the bar and the register of rejected concepts"
                     if d["reports_present"] else
                     "reports/ is not in this tree (adoption skips it) · docs/out-of-scope/ — the bar and the register of rejected concepts")
-    s.append(_zone("docs", 40, 1048, 920, 124, "rgba(30,41,59,.5)", "#64748b", [
+    s.append(_zone("docs", 40, 1048 + dy, 920, 124, "rgba(30,41,59,.5)", "#64748b", [
         "docs/handoff/ — state.md snapshot (rewritten, <= %d lines, no test counts: check 9) · changelog.md journal (append on top) · rules.md · mirrors.json (%d pairs) · history/" % (d["state_limit"], d["mirror_pairs"]),
         "docs/decisions/ — %d ADR files (template + %s..%s): added, never edited; a number is never reused (check 3)" % (d["adrs"], d["adr_lo_4"], d["adr_hi_4"]),
         "docs/guides/ — %d markdown files (README.md is the index): reachability by check 10; this page is a projection" % d["guides"],
         reports_line,
         "source priority: rulebook -> subsystem skill -> local subsystem rules; code is truth about what is, the spec about what should be"],
         "docs/ · handoff · decisions · guides · out-of-scope"))
-    s.append(_caption(40, 1192, "TOOLS AND CARRIERS · scripts, skills, templates, the verification ledger"))
+    s.append(_caption(40, 1192 + dy, "TOOLS AND CARRIERS · scripts, skills, templates, the verification ledger"))
     templates_line = ("templates/ — %d feature templates; the minimal project skeleton stays in the shell repository" % d["feature_templates"]
                       if d["project_min_present"] else
                       "templates/ — %d feature templates" % d["feature_templates"])
-    s.append(_zone("tools", 40, 1200, 460, 136, "rgba(6,78,59,.4)", "#34d399", [
+    s.append(_zone("tools", 40, 1200 + dy, 460, 136, "rgba(6,78,59,.4)", "#34d399", [
         "scripts/ — %d tools" % d["scripts"]]
         + _join(d["script_names"], 78) + [
         templates_line,
         "verify/ — ledger.tsv %d proven rows + %d recorded failing runs (verify/red/)" % (d["ledger_rows"], d["red_files"])],
         "scripts/ · templates/ · verify/"))
-    s.append(_zone("tools", 520, 1200, 440, 136, "rgba(8,51,68,.4)", "#22d3ee", [
+    s.append(_zone("tools", 520, 1200 + dy, 440, 136, "rgba(8,51,68,.4)", "#22d3ee", [
         "skills — %d canonical skills, %d tracked files; INVENTORY.md declares Total: %d skills" % (d["skills"], d["skill_files"], d["skills"]),
         "skills_index.json + data/ mirror are generated (check 11); schemas/ holds the v1 schema",
         "validation budget: maxWarnings %d — measured debt plus headroom" % d["budget_max_warnings"],
         "risky documentation patterns: %d in %d classes; a hit fails unless allowlisted" % (d["risk_patterns"], d["risk_classes"]),
         "checks %d-%d: frontmatter spec · personal paths · bundle imports" % (d["checks"] - 2, d["checks"])],
         "skills · manifests · budget"))
-    s.append('<rect x="40" y="1356" width="920" height="40" rx="8" fill="rgba(30,41,59,.35)" stroke="#475569" stroke-width="1.2"/>')
-    s.append('<text x="500" y="1374" fill="#94a3b8" font-size="8.4" text-anchor="middle">no network, no external font · LF canon (.gitattributes) · English only · version %s · %s</text>' % (d["version"], d["license"]))
-    s.append('<text x="500" y="1388" fill="#64748b" font-size="8.4" text-anchor="middle">%s</text>' % CLICK_HINT)
+    s.append('<rect x="40" y="%d" width="920" height="40" rx="8" fill="rgba(30,41,59,.35)" stroke="#475569" stroke-width="1.2"/>' % (1356 + dy))
+    s.append('<text x="500" y="%d" fill="#94a3b8" font-size="8.4" text-anchor="middle">no network, no external font · LF canon (.gitattributes) · English only · version %s · %s</text>' % (1374 + dy, d["version"], d["license"]))
+    s.append('<text x="500" y="%d" fill="#64748b" font-size="8.4" text-anchor="middle">%s</text>' % (1388 + dy, CLICK_HINT))
     s.append("</svg>")
     return "\n".join(s)
 
@@ -463,10 +486,8 @@ def _details(d: dict) -> dict:
                       "%d feature templates." % d["feature_templates"])
     steps = ", ".join(name for _, name in d["step_names"])
     githooks = ", ".join(d["githook_names"])
-    classes = [n for n in ("TRIVIAL", "ROUTINE", "MEDIUM", "HIGH_RISK", "CRITICAL")]
     reviews = d["reviews_required"]
-    other_reviews = sorted({reviews.get(n, 0) for n in classes if n != "CRITICAL"})
-    other_word = " / ".join(str(v) for v in other_reviews)
+    reviews_text = ", ".join("%s %d" % (name, reviews[name]) for name in reviews)
     detail = {
         "entry": ("AGENTS.md · the rulebook", [
             ("What it is", "The rules every session needs: %d lines in %d sections; the one carrier loaded at the repository root beside the project spec, if the project has one (the shell ships no spec)." % (d["rulebook_lines"], d["rulebook_sections"])),
@@ -535,7 +556,7 @@ def _details(d: dict) -> dict:
             ("governance_version", "sha256 of the registry bytes at the checked head - derived by the engine, never supplied by the executor."),
             ("Control plane", "%d paths (%s) are automatic CRITICAL." % (d["control_plane"], ", ".join(d["control_plane_paths"]))),
             ("risk_engine/", "%d files: %s." % (d["risk_modules"], ", ".join(d["risk_module_names"]))),
-            ("Severity to class", "The loader accepts %s only (policy_loader.SEVERITIES); CRITICAL needs %d reviews, the other %d reviews %s; a diff over %d lines is at least HIGH_RISK." % (d["policy_loader"], reviews.get("CRITICAL", 2), len(classes) - 1, other_word, d["large_diff"])),
+            ("Severity to class", "The loader accepts %s only (policy_loader.SEVERITIES); required reviews per class: %s; a diff over %d lines is at least HIGH_RISK." % (d["policy_loader"], reviews_text, d["large_diff"])),
             ("Review artifact", "%d required fields, .governance/reviews/<id>.json (gitignored), verdict PASS only, bound to the exact commit_sha and governance_version." % d["artifact_fields"]),
             ("CRITICAL", "Needs %d valid artifacts differing in review_id, review_session_id and review_scope." % reviews.get("CRITICAL", 2)),
             ("The gate", "python3 -m risk_engine.governance_check <tip> <against>: ALLOWED exit 0, BLOCKED exit 1, cannot check exit 2."),
@@ -665,13 +686,14 @@ session today.
 [`shell-architecture.html`](docs/guides/diagrams/shell-architecture.html):
 {zones_word} clickable zones that open {tables_word} detail tables, one per layer (zones of
 the same layer share a table). The map, the static SVG and this README are
-rendered from the tree by `scripts/render_architecture_map.py`: every count
-they print is measured at run time, never typed by hand, and
-`ArchitectureDiagramSyncTest` in `tests/test_agent_surface.py` fails when any
-of the three files differs from a fresh render. After changing the tree or the
-script, re-run `python scripts/render_architecture_map.py`; in an adopted
-project the same command renders the page for that project's own guides,
-decisions, skills and roles, and adoption runs it once for the copied tree.*
+rendered from the tree by `scripts/render_architecture_map.py`: every count of
+a tree carrier they print (roles, hooks, checks, guides, ADRs, skills, the
+Python floor...) is measured at run time, and `ArchitectureDiagramSyncTest` in
+`tests/test_agent_surface.py` fails when any of the three files differs from a
+fresh render. After changing the tree or the script, re-run
+`python scripts/render_architecture_map.py`; in an adopted project the same
+command renders the page for that project's own guides, decisions, skills and
+roles, and adoption runs it once for the copied tree.*
 
 ## At a glance
 
@@ -680,7 +702,7 @@ decisions, skills and roles, and adoption runs it once for the copied tree.*
 | **What** | a process layer for AI coding agents: rulebook, adapters, guards, checks, gate, reporting |
 | **For** | any repository worked on by Claude Code, Codex CLI or Hermes Agent — and by humans beside them |
 | **Not** | a product, a framework, a cloud service, or a prompt collection |
-| **Runtime** | Python 3.10+; the contour is standard library only (one optional skill validator needs PyYAML); no network |
+| **Runtime** | Python {python_floor}+; the contour is standard library only (one optional skill validator needs PyYAML); no network |
 | **Install** | `python scripts/adopt_shell.py --target /path/to/project --hooks` (preview), then the same with `--approve <digest>` |
 | **Version** | {version} (`VERSION`) |
 | **License** | {license} |
@@ -692,7 +714,7 @@ the process, not the product: a rulebook, per-environment adapters, role
 definitions, guards, a consistency contour, a governance gate and a reporting
 layer. Nothing in it knows a domain.
 
-The shell answers four questions every repository with an agent keeps
+The shell answers the questions every repository with an agent keeps
 re-inventing:
 
 1. **What are the rules?** One rulebook, `AGENTS.md`, loaded by every session
@@ -721,17 +743,17 @@ independent of which model or environment runs today.
 | `AGENTS.md` | the rulebook: project slots, layers, roles and rights, parallel work, stop-invariants, reporting, untrusted input, context rules. Ends with the marker `SHELL-RULEBOOK-LOADED-1` |
 | `.claude/` | the original adapter: `CLAUDE.md` (imports the rulebook), `settings.json`, commands, hooks (guards + lifecycle), {roles} agent roles, the canonical skills, `rules/` (path-scoped rules loaded on matching paths), `agent-memory/` (project-scope role memory) |
 | `.codex/` | the read-only Codex adapter: `config.toml`, `hooks.json`, agents in TOML, Starlark rules |
-| `.hermes-plugin/` | the Hermes Agent plugin: `plugin.yaml` plus `__init__.py` that registers the `using-universal` entry skill, injects the session bootstrap, and adds a repeated-call reminder after three identical tool calls |
+| `.hermes-plugin/` | the Hermes Agent plugin: `plugin.yaml` plus `__init__.py` that registers the `using-universal` entry skill, injects the session bootstrap, and adds a repeated-call reminder after {repeat_word} identical tool calls |
 | `.githooks/` | `pre-commit`, `pre-merge-commit`, `prepare-commit-msg` → `tests/precommit.py`; fail-closed |
 | `tests/` | the contour: `check_consistency.py` + `cc/` ({checks_word} checks), `precommit.py`, `acceptance_gate.py`, the guard tests |
 | `risk_engine/`, `policy/` | governance: risk classification, review artifacts, `governance_check`, `artifact_draft`, the invariant registry and the artifact schema |
 | `docs/` | `handoff/` (state, changelog, rules, mirrors), `decisions/` (ADR template + ADR-{adr_lo_4}..{adr_hi_4}), `guides/` (index in `docs/guides/README.md`), `guides/diagrams/` (the structure map), `out-of-scope/` |
 | `scripts/` | `adopt_shell.py` (install into a project), `new_project.py` (a new project with the shell), `new_feature.py` (create a feature folder), plus the verification and audit tools |
-| `templates/` | {project_min_row}`feature/`: {feature_word} feature folder templates (REQUEST, RESEARCH, MAP, TICKET, PLAN, IMPLEMENT) |
+| `templates/` | {project_min_row}`feature/`: {feature_word} feature folder templates ({feature_names}) |
 {reports_row}
 ## Quick start
 
-Four commands from the shell's root; adoption is two-phase — the first prints
+Run these from the shell's root; adoption is two-phase — the first prints
 the approval digest, the second applies it:
 
 ```sh
@@ -826,7 +848,9 @@ def _readme(d: dict, root: Path = ROOT) -> str:
         "adr_lo_4": d["adr_lo_4"],
         "adr_hi_4": d["adr_hi_4"],
         "feature_word": _word(d["feature_templates"]),
-        "four_word": _word(4),
+        "feature_names": ", ".join(d["feature_template_names"]),
+        "repeat_word": _word(d["repeat_limit"]),
+        "python_floor": d["python_floor"],
         "hooks_word": _word(d["hooks"]),
         "pretool_word": _word(sum(1 for e, *_ in d["hooks_rows"] if e == "PreToolUse")),
     }
@@ -849,9 +873,9 @@ def render(d: dict, root: Path = ROOT) -> tuple[bytes, bytes, bytes]:
         "details": {k: [v[0], [list(pair) for pair in v[1]]] for k, v in detail.items()},
         "provenance": {
             "note": (
-                "every number on this page is measured from the tree at render time by "
+                "every count of a tree carrier on this page is measured at render time by "
                 "scripts/render_architecture_map.py; the static SVG and README.md come from the "
-                "same script; no hand-typed count; on divergence the tree and this script are authoritative"
+                "same script; on divergence the tree and this script are authoritative"
             )
         },
     }
@@ -860,21 +884,21 @@ def render(d: dict, root: Path = ROOT) -> tuple[bytes, bytes, bytes]:
             .replace("__DATA__", data_json.replace("</", "<\\/"))
             .replace("__VERSION__", d["version"])
             .replace("__LICENSE__", d["license"]))
-    static = _static_svg(SVG_OPEN + svg + SVG_CLOSE)
+    static = _static_svg(svg)
     readme = _readme(d, root)
     return html.replace("\r\n", "\n").encode("utf-8"), (static + "\n").encode("utf-8"), readme.encode("utf-8")
 
 
-SVG_OPEN = '<svg viewBox="0 0 1000 1410" role="img" aria-label="Map of the universal agent shell">'
-SVG_CLOSE = '</svg>'
-
-
 def _static_svg(svg: str) -> str:
     nl = chr(10)
+    head = re.match(r'<svg viewBox="0 0 (\d+) (\d+)" role="img" aria-label="([^"]*)">', svg)
+    if not head:
+        raise ValueError("the page svg does not open with the expected tag")
+    width, height, label = head.group(1), head.group(2), head.group(3)
     out = svg.replace(
-        '<svg viewBox="0 0 1000 1410" role="img" aria-label="Map of the universal agent shell">',
-        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1410" width="1000" height="1410" '
-        'role="img" aria-label="Map of the universal agent shell">' + nl
+        head.group(0),
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %s %s" width="%s" height="%s" '
+        'role="img" aria-label="%s">' % (width, height, width, height, label) + nl
         + '<style>text{font-family:ui-monospace,SFMono-Regular,"Cascadia Mono",Consolas,"Liberation Mono",Menlo,monospace}</style>',
         1)
     out = re.sub(r""" onclick="toggle\('[^']+'\)" """.strip(), "", out)
@@ -917,12 +941,20 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--check", action="store_true", help="verify the outputs are fresh; write nothing")
     parser.add_argument("--json", action="store_true", help="print the measured data")
     args = parser.parse_args(argv)
-    d = measure()
+    try:
+        d = measure()
+    except (OSError, KeyError, ValueError, AttributeError, IndexError) as error:
+        print(f"cannot measure the tree: {error}", file=sys.stderr)
+        return 2
     if args.json:
         print(json.dumps({k: v for k, v in d.items() if k != "hooks_rows"}, ensure_ascii=False, indent=2))
         return 0
     if args.check:
-        problems = _fresh()
+        try:
+            problems = _fresh()
+        except (OSError, KeyError, ValueError, AttributeError, IndexError) as error:
+            print(f"cannot measure the tree: {error}", file=sys.stderr)
+            return 2
         for problem in problems:
             print(f"STALE: {problem}")
         if problems:

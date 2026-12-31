@@ -657,8 +657,9 @@ class ArchitectureDiagramSyncTest(unittest.TestCase):
     the tracked tree; the three outputs (map html, static svg, README.md) are
     compared byte-for-byte with a fresh render, so a hand edit of any output and
     any tree change the page prints both turn the cell red until the script is
-    re-run. Checks 2, 10 and 12 read *.md only, so the html page sits outside
-    the consistency contour; this cell is that contour for the page.
+    re-run. Checks 2, 10 and 12 read *.md only; checks 8 (EOL) and 14 (personal
+    paths) read the tracked html too (.html is in TEXT_EXTS, .svg is not), so
+    this cell is the contour for all three outputs.
     """
 
     PAGE = ROOT / "docs" / "guides" / "diagrams" / "shell-architecture.html"
@@ -793,6 +794,44 @@ class ArchitectureDiagramSyncTest(unittest.TestCase):
             page = (target / "docs" / "guides" / "diagrams" / "shell-architecture.html").read_text(encoding="utf-8")
             self.assertIn("reports/ is not in this tree", page)
             self.assertNotIn("reports/ — shell repository build history", page)
+
+    def test_more_hooks_grow_the_page(self) -> None:
+        """A 7th hook moves the sections below it instead of overlapping them."""
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import render_architecture_map as renderer  # noqa: E402
+        data = renderer.measure(ROOT)
+        extra = [("PreToolUse", "Bash", "20", "extra_hook.py")]
+        grown = dict(data)
+        grown["hooks_rows"] = list(data["hooks_rows"]) + extra
+        svg = renderer._svg(grown)
+        self.assertIn('<svg viewBox="0 0 1000 1484"', svg)
+        self.assertIn('y="586"', svg)  # the ROLES caption moves by one hook row
+        bare = renderer._svg(data)
+        self.assertIn('<svg viewBox="0 0 1000 1410"', bare)
+
+    def test_a_measured_carrier_change_moves_the_printed_value(self) -> None:
+        """The values the page prints are taken from the carriers, not typed."""
+        with tempfile.TemporaryDirectory() as tmp:
+            tree = self._copy(tmp)
+            plugin = tree / ".hermes-plugin" / "__init__.py"
+            text = plugin.read_text(encoding="utf-8")
+            edited = text.replace("STOP_REPEAT_LIMIT = 3", "STOP_REPEAT_LIMIT = 5")
+            self.assertNotEqual(text, edited)
+            plugin.write_text(edited, encoding="utf-8")
+            self.assertEqual(self._run(tree).returncode, 0)
+            readme = (tree / "README.md").read_text(encoding="utf-8")
+            self.assertIn("after five identical tool calls", readme)
+
+    def test_a_missing_carrier_is_named_not_a_traceback(self) -> None:
+        """measure() reports a missing carrier by name; no raw traceback."""
+        with tempfile.TemporaryDirectory() as tmp:
+            tree = self._copy(tmp)
+            (tree / "verify" / "ledger.tsv").unlink()
+            result = self._run(tree, "--check")
+            output = result.stdout.decode("utf-8", "replace") + result.stderr.decode("utf-8", "replace")
+            self.assertEqual(result.returncode, 2, output[-500:])
+            self.assertIn("cannot measure the tree", output)
+            self.assertNotIn("Traceback", output)
 
     def test_generator_outputs_are_classified_generated(self) -> None:
         sys.path.insert(0, str(ROOT / "scripts"))
