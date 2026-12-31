@@ -19,15 +19,19 @@ is true now, never completed tasks or test protocols (those live in
 - The structure map is a generated projection: `scripts/render_architecture_map.py`
   writes `docs/guides/diagrams/shell-architecture.html`, its static preview
   `docs/guides/diagrams/shell-architecture.svg` and `README.md` from the tree,
-  measuring every counter of a tree carrier at run time (`--check` reports stale outputs; the three
-  files are listed as generated in `scripts/workflow_contract.py`).
-  `ArchitectureDiagramSyncTest` compares all three with a fresh render and
-  checks the non-vacuous cases (a new guide makes the page stale; a hand edit
-  of any output is caught; an adopted copy renders its own page because
-  adoption re-runs the script). Checks 2, 10 and 12 read `*.md` only; checks 8
-  (EOL canon) and 14 (personal paths) also read the tracked html because
-  the html extension is in TEXT_EXTS, the svg extension is not; the docs-layer rule matches
-  `docs/**/*.html`.
+  measuring every counter of a tree carrier at run time (`--check` reports stale
+  outputs and exits 2 with a named message when a carrier is missing; the three
+  files are listed as generated in `scripts/workflow_contract.py`). The Python
+  carriers (CHECKS, STAGES, REQUIRED_REVIEWS, RISK_ORDER, SEVERITIES) are read
+  with `ast` of top-level assignments, not with regexes.
+  `ArchitectureDiagramSyncTest` (19 cells) compares all three with a fresh
+  render and checks the non-vacuous cases (a new guide makes the page stale; a
+  hand edit of any output is caught; an adopted copy renders its own page
+  because adoption re-runs the script; a 7th hook moves the sections below it;
+  a measured value follows its carrier). Checks 2, 10 and 12 read `*.md` only;
+  checks 8 (EOL canon) and 14 (personal paths) also read the tracked html
+  because the html extension is in TEXT_EXTS, the svg extension is not; the
+  docs-layer rule matches `docs/**/*.html`.
 - `.hermes-plugin/plugin.yaml` `provides_hooks` lists `pre_llm_call` and
   `post_tool_call`; `ManifestSyncTest` pins name, version and the
   `provides_hooks` list against the registered hooks.

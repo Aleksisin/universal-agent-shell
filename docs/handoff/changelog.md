@@ -4,6 +4,83 @@ Append-only journal. New entries go on top, before the previous one. Closed
 volumes move to `docs/handoff/history/` by rotation; entries there are never
 edited. One entry per task, in the template of `rules.md`.
 
+## [2026-12-31] version 0.2.0, task 11 follow-up — the structure map is a generated projection of the tree
+
+**Done**
+- `scripts/render_architecture_map.py:85` — `measure()` reads every counter of a
+  tree carrier (roles, hooks, checks, guides, ADRs, skills, the Python floor,
+  required reviews per class, the plugin files, the githook list, the hook
+  events); `scripts/render_architecture_map.py:984` renders the page, the static
+  svg and README.md from it; `--check` reports a stale output and exits 2 with a
+  named message when a carrier is missing.
+- `scripts/render_architecture_map.py:222` — the Python carriers (CHECKS,
+  STAGES, REQUIRED_REVIEWS, RISK_ORDER, SEVERITIES) are read with `ast` of
+  top-level assignments, not with regexes: single quotes, a comment with a
+  closing paren, any stage function name and a reordered dict are read, a
+  missing or non-literal value is a named error.
+- `scripts/render_architecture_map.py:415` — `_wrapped` packs long name lists
+  without a dangling separator; `scripts/render_architecture_map.py:934` builds
+  the README Hooks line for zero, one and many events; a zero-hook tree keeps a
+  `hooks` zone so every zone still has its detail table.
+- `tests/test_agent_surface.py:653` — `ArchitectureDiagramSyncTest` (19 cells):
+  byte-for-byte freshness of the three outputs, a new guide makes the page
+  stale, a hand edit of any output is caught, determinism, the adopted copy
+  renders its own page, a 7th hook moves the sections below it, measured values
+  follow their carriers, a missing carrier exits 2, a quoted check title and a
+  digit stage name are counted, zero hooks stays grammatical and consistent.
+- `scripts/adopt_shell.py:215` — adoption re-runs the renderer for the copied
+  tree; `scripts/workflow_contract.py` lists the three outputs as generated.
+- `docs/guides/diagrams/shell-architecture.html`, `docs/guides/diagrams/shell-architecture.svg`,
+  `README.md` — regenerated outputs, one `<svg>` root in the static preview.
+- Review rounds 8-12 on `993c999..f3e44e6`: A8/B8, A9/B9, A10/B10, A11/B11
+  BLOCK on findings that were fixed in `9056012`, `9f9559a`, `8032874`,
+  `df03e5f`, `f3e44e6`; round 12 A12/B12 PASS; gate ALLOWED on `f3e44e6`
+  against `993c999` (2 valid artifacts, `readme-map-render-A12` and
+  `readme-map-render-B12`, two independent subagent sessions of that day).
+
+**Deviations**
+- The window was never reserved in `state.md` before its first commit; the
+  reservation block stayed `_none_` throughout.
+- The review rounds were run as subagent passes in the session (artifacts
+  written in clones, copied into `.governance/reviews/` of this tree).
+
+**Not done from the task**
+- none
+
+**Affected invariants**
+- none of `policy/invariants.json` is violated; the range triggers
+  RULEBOOK_MARKER, SECRETS_GUARD, GOVERNANCE_ENGINE, RITUAL_CONTROL and
+  DOCS_GUIDES because it touches `docs/guides/**`, `tests/**` and
+  `scripts/**`, so CRITICAL with two independent artifacts.
+
+**Data schema**
+- not affected
+
+**Closed lists of the project**
+- unchanged in count: fifteen checks, 33 skills.
+
+**Ownership and state**
+- changed by this task — `scripts/render_architecture_map.py`,
+  `scripts/adopt_shell.py`, `scripts/workflow_contract.py`,
+  `tests/test_agent_surface.py`, `docs/guides/diagrams/shell-architecture.html`,
+  `docs/guides/diagrams/shell-architecture.svg`, `README.md`,
+  `docs/guides/README.md`, `docs/guides/verification-tools.md`,
+  `docs/guides/consistency-checks.md`, `AGENTS.md`, `docs/handoff/state.md`
+  (this commit)
+- changed before it and not by its work — none
+- will reach a clean clone — the commits `9056012`..`f3e44e6` and this handoff
+  commit
+
+**What was not verified**
+- The one-hook captions `LIFECYCLE HOOKS · 1 registrations` (svg) and the
+  claude detail row `1 lifecycle hooks` keep the plural for a single hook; the
+  README sentence is grammatical. The current tree has six hooks.
+- A `bool` value in `REQUIRED_REVIEWS` passes the int check (reported by A12,
+  non-blocking); the carrier holds plain ints.
+
+**Questions for review**
+- none
+
 ## [2026-12-31] version 0.2.0, task 11 — provides_hooks cell and the html path in the docs-layer rule
 
 **Done**
