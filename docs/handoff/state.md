@@ -19,7 +19,7 @@ is true now, never completed tasks or test protocols (those live in
 - The structure map is a generated projection: `scripts/render_architecture_map.py`
   writes `docs/guides/diagrams/shell-architecture.html`, its static preview
   `docs/guides/diagrams/shell-architecture.svg` and `README.md` from the tree,
-  measuring every count at run time (`--check` reports stale outputs; the three
+  measuring every counter of a tree carrier at run time (`--check` reports stale outputs; the three
   files are listed as generated in `scripts/workflow_contract.py`).
   `ArchitectureDiagramSyncTest` compares all three with a fresh render and
   checks the non-vacuous cases (a new guide makes the page stale; a hand edit

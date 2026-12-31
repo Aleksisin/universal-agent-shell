@@ -183,25 +183,26 @@ td:last-child{color:#94a3b8}
 <rect class="bx" x="669" y="676" width="291" height="150" rx="8" fill="rgba(6,78,59,.4)" stroke="#34d399" stroke-width="1.5"/>
 <text x="814.5" y="693" fill="white" font-size="10.5" font-weight="600" text-anchor="middle">acceptance gate · 9 stages</text>
 <text x="814.5" y="706" fill="#94a3b8" font-size="7.8" text-anchor="middle">tests/acceptance_gate.py — 9 stages</text>
-<text x="814.5" y="717" fill="#94a3b8" font-size="7.8" text-anchor="middle">consistency · guard tests · surface ·</text>
-<text x="814.5" y="728" fill="#94a3b8" font-size="7.8" text-anchor="middle">eval tools · tooling · compileall ·</text>
-<text x="814.5" y="739" fill="#94a3b8" font-size="7.8" text-anchor="middle">secrets scan · tree clean · project tests</text>
-<text x="814.5" y="750" fill="#94a3b8" font-size="7.8" text-anchor="middle">GREEN when no stage FAILs · RED otherwise</text>
-<text x="814.5" y="761" fill="#94a3b8" font-size="7.8" text-anchor="middle">a SKIP is not a FAIL: project_tests with no project tests</text>
-<text x="814.5" y="772" fill="#94a3b8" font-size="7.8" text-anchor="middle">or no pytest; tree_clean with --allow-dirty or no git</text>
+<text x="814.5" y="717" fill="#94a3b8" font-size="7.8" text-anchor="middle">consistency · secrets guard tests</text>
+<text x="814.5" y="728" fill="#94a3b8" font-size="7.8" text-anchor="middle">surface tests · eval tools tests</text>
+<text x="814.5" y="739" fill="#94a3b8" font-size="7.8" text-anchor="middle">tooling tests · compileall · secrets scan</text>
+<text x="814.5" y="750" fill="#94a3b8" font-size="7.8" text-anchor="middle">tree clean · project tests</text>
+<text x="814.5" y="761" fill="#94a3b8" font-size="7.8" text-anchor="middle">GREEN when no stage FAILs · RED otherwise</text>
+<text x="814.5" y="772" fill="#94a3b8" font-size="7.8" text-anchor="middle">a SKIP is not a FAIL: project_tests with no project tests</text>
+<text x="814.5" y="783" fill="#94a3b8" font-size="7.8" text-anchor="middle">or no pytest; tree_clean with --allow-dirty or no git</text>
 </g>
 <text x="40" y="848" fill="#64748b" font-size="8.2" font-weight="600">GOVERNANCE · the gate decides MERGE_DECISION; an artifact is evidence, never authority</text>
 <g class="zone" data-zone="governance" onclick="toggle('governance')">
 <rect class="bx" x="40" y="856" width="440" height="164" rx="8" fill="rgba(136,19,55,.25)" stroke="#fb7185" stroke-width="1.5"/>
 <text x="260.0" y="873" fill="white" font-size="10.5" font-weight="600" text-anchor="middle">policy/ + risk_engine/ · 7 invariants</text>
 <text x="260.0" y="886" fill="#94a3b8" font-size="7.8" text-anchor="middle">policy/invariants.json — 7 invariants</text>
-<text x="260.0" y="897" fill="#94a3b8" font-size="7.8" text-anchor="middle">CRITICAL 4:  · RULEBOOK_MARKER · SECRETS_GUARD · GOVERNANCE_ENGINE</text>
+<text x="260.0" y="897" fill="#94a3b8" font-size="7.8" text-anchor="middle">CRITICAL 4: RULEBOOK_MARKER · SECRETS_GUARD · GOVERNANCE_ENGINE</text>
 <text x="260.0" y="908" fill="#94a3b8" font-size="7.8" text-anchor="middle">· CONSISTENCY_CLOSED_LISTS</text>
-<text x="260.0" y="919" fill="#94a3b8" font-size="7.8" text-anchor="middle">HIGH_RISK 2:  · RITUAL_CONTROL · AGENT_ROLES</text>
-<text x="260.0" y="930" fill="#94a3b8" font-size="7.8" text-anchor="middle">MEDIUM 1:  · DOCS_GUIDES</text>
+<text x="260.0" y="919" fill="#94a3b8" font-size="7.8" text-anchor="middle">HIGH_RISK 2: RITUAL_CONTROL · AGENT_ROLES</text>
+<text x="260.0" y="930" fill="#94a3b8" font-size="7.8" text-anchor="middle">MEDIUM 1: DOCS_GUIDES</text>
 <text x="260.0" y="941" fill="#94a3b8" font-size="7.8" text-anchor="middle">control plane: 8 paths -&gt; automatic CRITICAL</text>
 <text x="260.0" y="952" fill="#94a3b8" font-size="7.8" text-anchor="middle">governance_version = sha256 of the registry bytes at the head</text>
-<text x="260.0" y="963" fill="#94a3b8" font-size="7.8" text-anchor="middle">risk_engine/: 7 files — , __init__, artifact_draft, git_io, governance_check</text>
+<text x="260.0" y="963" fill="#94a3b8" font-size="7.8" text-anchor="middle">risk_engine/: 7 files — __init__, artifact_draft, git_io, governance_check</text>
 <text x="260.0" y="974" fill="#94a3b8" font-size="7.8" text-anchor="middle">, policy_loader, review_artifacts, risk_common</text>
 <text x="260.0" y="985" fill="#94a3b8" font-size="7.8" text-anchor="middle">REVIEWS_REQUIRED 0/0/1/1/2 for TRIVIAL..CRITICAL</text>
 </g>
@@ -247,7 +248,8 @@ td:last-child{color:#94a3b8}
 <text x="740.0" y="1241" fill="#94a3b8" font-size="7.8" text-anchor="middle">skills_index.json + data/ mirror are generated (check 11); schemas/ holds the v1 schema</text>
 <text x="740.0" y="1252" fill="#94a3b8" font-size="7.8" text-anchor="middle">validation budget: maxWarnings 140 — measured debt plus headroom</text>
 <text x="740.0" y="1263" fill="#94a3b8" font-size="7.8" text-anchor="middle">risky documentation patterns: 18 in 7 classes; a hit fails unless allowlisted</text>
-<text x="740.0" y="1274" fill="#94a3b8" font-size="7.8" text-anchor="middle">checks 13-15: frontmatter spec · personal paths · bundle imports</text>
+<text x="740.0" y="1274" fill="#94a3b8" font-size="7.8" text-anchor="middle">checks 13-15: skill frontmatter spec conformance · personal absolute paths</text>
+<text x="740.0" y="1285" fill="#94a3b8" font-size="7.8" text-anchor="middle">· skill bundle imports</text>
 </g>
 <rect x="40" y="1356" width="920" height="40" rx="8" fill="rgba(30,41,59,.35)" stroke="#475569" stroke-width="1.2"/>
 <text x="500" y="1374" fill="#94a3b8" font-size="8.4" text-anchor="middle">no network, no external font · LF canon (.gitattributes) · English only · version 0.2.0 · AGPL-3.0-only</text>
@@ -612,7 +614,7 @@ td:last-child{color:#94a3b8}
     ],
     [
      "Checks 13-15",
-     "Skill frontmatter spec conformance, personal absolute paths, skill bundle imports."
+     "Skill frontmatter spec conformance, Personal absolute paths, Skill bundle imports."
     ],
     [
      "templates/",

@@ -653,8 +653,8 @@ WORDS = {
 class ArchitectureDiagramSyncTest(unittest.TestCase):
     """The structure map and the README are a generated projection of the tree.
 
-    `scripts/render_architecture_map.py` measures every number it prints from
-    the tracked tree; the three outputs (map html, static svg, README.md) are
+    `scripts/render_architecture_map.py` measures every counter of a tree
+    carrier it prints from the tracked tree; the three outputs (map html, static svg, README.md) are
     compared byte-for-byte with a fresh render, so a hand edit of any output and
     any tree change the page prints both turn the cell red until the script is
     re-run. Checks 2, 10 and 12 read *.md only; checks 8 (EOL) and 14 (personal
@@ -831,6 +831,48 @@ class ArchitectureDiagramSyncTest(unittest.TestCase):
             output = result.stdout.decode("utf-8", "replace") + result.stderr.decode("utf-8", "replace")
             self.assertEqual(result.returncode, 2, output[-500:])
             self.assertIn("cannot measure the tree", output)
+            self.assertNotIn("Traceback", output)
+
+    def test_hook_events_come_from_the_settings(self) -> None:
+        """A new event name reaches the README; the list is not typed."""
+        with tempfile.TemporaryDirectory() as tmp:
+            tree = self._copy(tmp)
+            settings = tree / ".claude" / "settings.json"
+            data = json.loads(settings.read_text(encoding="utf-8"))
+            data["hooks"]["Notification"] = [{"hooks": [{"type": "command",
+                                                        "command": "sh .claude/hooks/session_start.sh",
+                                                        "timeout": 15}]}]
+            settings.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+            result = self._run(tree)
+            output = result.stdout.decode("utf-8", "replace") + result.stderr.decode("utf-8", "replace")
+            self.assertEqual(result.returncode, 0, output[-800:])
+            readme = (tree / "README.md").read_text(encoding="utf-8")
+            self.assertIn("seven lifecycle hooks", readme)
+            self.assertIn("`Notification`", readme)
+
+    def test_python_floor_takes_the_highest_declared(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tree = self._copy(tmp)
+            skill = tree / ".claude" / "skills" / "be-ambitious" / "SKILL.md"
+            text = skill.read_text(encoding="utf-8")
+            edited = text.replace("Python 3.10+", "Python 3.12+", 1)
+            self.assertNotEqual(text, edited)
+            skill.write_text(edited, encoding="utf-8")
+            result = self._run(tree)
+            self.assertEqual(result.returncode, 0)
+            readme = (tree / "README.md").read_text(encoding="utf-8")
+            self.assertIn("Python 3.12+", readme)
+
+    def test_missing_reviews_table_is_named(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tree = self._copy(tmp)
+            common = tree / "risk_engine" / "risk_common.py"
+            text = common.read_text(encoding="utf-8")
+            common.write_text(text.replace("REQUIRED_REVIEWS =", "REQUIRED_REVIEWS_OLD =", 1), encoding="utf-8")
+            result = self._run(tree, "--check")
+            output = result.stdout.decode("utf-8", "replace") + result.stderr.decode("utf-8", "replace")
+            self.assertEqual(result.returncode, 2, output[-400:])
+            self.assertIn("cannot measure", output)
             self.assertNotIn("Traceback", output)
 
     def test_generator_outputs_are_classified_generated(self) -> None:

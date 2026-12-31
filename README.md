@@ -69,7 +69,7 @@ independent of which model or environment runs today.
 | `AGENTS.md` | the rulebook: project slots, layers, roles and rights, parallel work, stop-invariants, reporting, untrusted input, context rules. Ends with the marker `SHELL-RULEBOOK-LOADED-1` |
 | `.claude/` | the original adapter: `CLAUDE.md` (imports the rulebook), `settings.json`, commands, hooks (guards + lifecycle), 9 agent roles, the canonical skills, `rules/` (path-scoped rules loaded on matching paths), `agent-memory/` (project-scope role memory) |
 | `.codex/` | the read-only Codex adapter: `config.toml`, `hooks.json`, agents in TOML, Starlark rules |
-| `.hermes-plugin/` | the Hermes Agent plugin: `plugin.yaml` plus `__init__.py` that registers the `using-universal` entry skill, injects the session bootstrap, and adds a repeated-call reminder after three identical tool calls |
+| `.hermes-plugin/` | the Hermes Agent plugin: `__init__.py`, `plugin.yaml`; `__init__.py` registers the `using-universal` entry skill, injects the session bootstrap, and adds a repeated-call reminder after three identical tool calls |
 | `.githooks/` | `pre-commit`, `pre-merge-commit`, `prepare-commit-msg` → `tests/precommit.py`; fail-closed |
 | `tests/` | the contour: `check_consistency.py` + `cc/` (fifteen checks), `precommit.py`, `acceptance_gate.py`, the guard tests |
 | `risk_engine/`, `policy/` | governance: risk classification, review artifacts, `governance_check`, `artifact_draft`, the invariant registry and the artifact schema |
@@ -105,15 +105,8 @@ first state and journal entry, commit.
   adapter imports it rather than copying it.
 - **Path-scoped rules** — `.claude/rules/` loads a rule only when its path
   pattern matches the file in hand.
-- **Hooks** — six lifecycle hooks: two `PreToolUse` guards (secrets, control
-  plane), a `Stop` guard against silent weakening, `SessionStart`,
-  `SubagentStop` and `PreCompact`.
-- **Consistency checks** — fifteen checks over the tracked text: rulebook
-  marker, file-name references, ADR number uniqueness, configuration
-  mirrors, skills inventory, role rights, guard registration, EOL canon,
-  snapshot hygiene, guide reachability, skills manifest, documented commands
-  and check count, frontmatter spec conformance, personal absolute paths,
-  bundle imports.
+- **Hooks** — six lifecycle hooks: `PreToolUse`, `Stop`, `SessionStart`, `SubagentStop`, `PreCompact`.
+- **Consistency checks** — fifteen checks over the tracked text: Rulebook load marker, File-name references, ADR number uniqueness, Configuration mirrors, Skills inventory, Agent role frontmatter and rights, Secrets guard registration, EOL canon, Snapshot hygiene, Document reachability, Skills manifest, Documented commands and check count, Skill frontmatter spec conformance, Personal absolute paths, Skill bundle imports.
 - **Governance gate** — `risk_engine/governance_check.py` classifies a diff by
   `policy/invariants.json`, requires review artifacts bound to the exact
   commit SHA, and prints `MERGE_DECISION: ALLOWED` or `BLOCKED`.
