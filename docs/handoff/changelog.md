@@ -4,6 +4,62 @@ Append-only journal. New entries go on top, before the previous one. Closed
 volumes move to `docs/handoff/history/` by rotation; entries there are never
 edited. One entry per task, in the template of `rules.md`.
 
+## [2026-12-31] version 0.2.0, task 11 follow-up — erratum: the remaining plural-on-one spots are fixed, the line cite corrected
+
+**Done**
+- `scripts/render_architecture_map.py:525` — `.githooks/ 1 hook call it` for a
+  single githook file; `:660` — `1 hook (pre-commit) call the ritual.`;
+  `:634` — `registers one hook - ...` for one `provides_hooks` entry; commit
+  `254a874`.
+- `tests/test_agent_surface.py:1014` — new cell
+  `test_single_githook_and_single_provides_entry_read_singular` (one githook
+  file and one provides_hooks entry in a copy; asserts the singular strings and
+  rejects `1 hooks` / `one hooks`).
+- The erratum of `4159ba7` cited `tests/test_agent_surface.py:982` for the
+  widened negative assertions; `:982` is the positive assertIn
+  (`1 hook registration · disableBypassPermissionsMode`) and the negatives are
+  `:984`-`:986` (`1 registrations`, `1 hook registrations`, `1 lifecycle
+  hooks`). Corrected here.
+- The erratum of `4159ba7` was titled "the singular hook wording reached every
+  line" and said "What was not verified: nothing"; both were false: with one
+  `.githooks` file the page printed `.githooks/ 1 hooks call it`
+  (`scripts/render_architecture_map.py:525`) and `1 hooks (pre-commit) call the
+  ritual.` (`:660`), and with one `provides_hooks` entry `registers one hooks`
+  (`:634`). Refuted by the window final review `readme-map-window-final-B13b`
+  (one-item carriers in a clone) and fixed at `254a874`; the claims are
+  withdrawn here, not edited in place.
+
+**Deviations**
+- none
+
+**Not done from the task**
+- none
+
+**Affected invariants**
+- none triggered; `tests/**` is a sensitive path, HIGH_RISK with one review
+  artifact.
+
+**Data schema**
+- not affected
+
+**Closed lists of the project**
+- unchanged in count: fifteen checks, 33 skills.
+
+**Ownership and state**
+- changed by this task — `scripts/render_architecture_map.py`,
+  `tests/test_agent_surface.py`, `docs/handoff/changelog.md`
+- changed before it and not by its work — none
+- will reach a clean clone — the commit `254a874` and this erratum commit
+
+**What was not verified**
+- A one-item carrier is covered for hooks, hook files, githooks and
+  provides_hooks; a one-item tree is not covered for the other counted
+  carriers (roles, commands, rules, skills, invariants, paths), whose pages
+  read plural at one item by construction and were not changed.
+
+**Questions for review**
+- none
+
 ## [2026-12-31] version 0.2.0, task 11 follow-up — erratum: the singular hook wording reached every line
 
 **Done**
