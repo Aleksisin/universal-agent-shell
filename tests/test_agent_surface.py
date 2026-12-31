@@ -1011,6 +1011,40 @@ class ArchitectureDiagramSyncTest(unittest.TestCase):
             self.assertIn("is not an int", output)
             self.assertNotIn("Traceback", output)
 
+    def test_single_githook_and_single_provides_entry_read_singular(self) -> None:
+        """One .githooks file and one provides_hooks entry read singular on the page."""
+        with tempfile.TemporaryDirectory() as tmp:
+            tree = self._copy(tmp)
+            hooks = tree / ".githooks"
+            for extra in sorted(hooks.iterdir())[1:]:
+                if extra.is_file():
+                    extra.unlink()
+            manifest = tree / ".hermes-plugin" / "plugin.yaml"
+            text = manifest.read_text(encoding="utf-8")
+            head, rest = text.split("provides_hooks:", 1)
+            lines = rest.splitlines(keepends=True)
+            kept = []
+            dropped = False
+            for line in lines:
+                stripped = line.strip()
+                if stripped.startswith("- ") and not dropped:
+                    kept.append(line)
+                    dropped = True
+                    continue
+                if stripped.startswith("- "):
+                    continue
+                kept.append(line)
+            manifest.write_text(head + "provides_hooks:" + "".join(kept), encoding="utf-8")
+            result = self._run(tree)
+            output = result.stdout.decode("utf-8", "replace") + result.stderr.decode("utf-8", "replace")
+            self.assertEqual(result.returncode, 0, output[-800:])
+            page = (tree / "docs" / "guides" / "diagrams" / "shell-architecture.html").read_text(encoding="utf-8")
+            self.assertIn(".githooks/ 1 hook call it", page)
+            self.assertIn("1 hook (", page)
+            self.assertIn("registers one hook - ", page)
+            self.assertNotIn("1 hooks", page)
+            self.assertNotIn("one hooks", page)
+
     def test_generator_outputs_are_classified_generated(self) -> None:
         sys.path.insert(0, str(ROOT / "scripts"))
         import workflow_contract  # noqa: E402
