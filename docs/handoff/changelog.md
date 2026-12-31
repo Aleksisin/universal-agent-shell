@@ -4,6 +4,67 @@ Append-only journal. New entries go on top, before the previous one. Closed
 volumes move to `docs/handoff/history/` by rotation; entries there are never
 edited. One entry per task, in the template of `rules.md`.
 
+## [2026-12-31] version 0.2.0, task 11 follow-up — correction round two: commands named, a single hook reads singular, stricter reviews table
+
+**Done**
+- the `a50f950` entry, its `Review rounds 8-12` paragraph — the commands behind
+  the erratum of the earlier entries: `git log --oneline 993c999..f3e44e6` lists the five commits
+  (`9056012`, `9f9559a`, `8032874`, `df03e5f`, `f3e44e6`) and
+  `git show -s --format=%s <sha>` names the round each closes (round 8 at
+  `9f9559a`, round 9 at `8032874`, round 10 at `df03e5f`, round 11 at
+  `f3e44e6`); `ls .governance/reviews/` shows only `readme-map-render-A12` and
+  `readme-map-render-B12` for this task.
+- the `a50f950` entry, its `Affected invariants` bullet —
+  `python -m risk_engine.governance_check
+  f3e44e6 993c999` prints the REASON lines: RULEBOOK_MARKER (path),
+  SECRETS_GUARD (symbol), GOVERNANCE_ENGINE (symbol), RITUAL_CONTROL (symbol),
+  DOCS_GUIDES (path), sensitive path (tests/ or agent roles) touched, large
+  diff.
+- the `a50f950` entry, its `What was not verified` bullet —
+  `grep -n 'hook registrations'
+  scripts/render_architecture_map.py` showed the template that prints
+  `one hook registrations`.
+- `scripts/render_architecture_map.py:494`, `:615`, `:620` — a single hook
+  reads singular: the svg caption `LIFECYCLE HOOKS · 1 registration in
+  .claude/settings.json`, the settings.json row `one hook registration`, the
+  claude hooks/ row `1 lifecycle hook`.
+- `scripts/render_architecture_map.py:308`, `:319` — REQUIRED_REVIEWS rejects a
+  bool value (`isinstance(True, int)` is True) and a key outside RISK_ORDER;
+  both exit 2 with a named message.
+- `tests/test_agent_surface.py:961` — new cell
+  `test_one_hook_reads_singular_and_bool_or_extra_key_refuses`.
+- Human decision: the push of `main` to `origin` is authorised by the human
+  directive to take the recommended decisions and execute all points.
+
+**Deviations**
+- none
+
+**Not done from the task**
+- none
+
+**Affected invariants**
+- none violated; the fix commit `c86ffec` against `a9c0bc8` is HIGH_RISK
+  (`tests/**` is a sensitive path, one review artifact), and the window range
+  `993c999..HEAD` is CRITICAL with two independent artifacts.
+
+**Data schema**
+- not affected
+
+**Closed lists of the project**
+- unchanged in count: fifteen checks, 33 skills.
+
+**Ownership and state**
+- changed by this task — `scripts/render_architecture_map.py`,
+  `tests/test_agent_surface.py`, `docs/handoff/changelog.md`
+- changed before it and not by its work — none
+- will reach a clean clone — the commit `c86ffec` and this handoff commit
+
+**What was not verified**
+- nothing
+
+**Questions for review**
+- none
+
 ## [2026-12-31] version 0.2.0, task 11 follow-up — correction of the entry above (handoff review)
 
 **Done**
