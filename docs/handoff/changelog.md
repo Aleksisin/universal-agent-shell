@@ -4,6 +4,57 @@ Append-only journal. New entries go on top, before the previous one. Closed
 volumes move to `docs/handoff/history/` by rotation; entries there are never
 edited. One entry per task, in the template of `rules.md`.
 
+## [2026-12-31] version 0.2.0, task 11 follow-up — erratum: the `e9a0afd` wording, zero-item wording and the fixture name
+
+**Done**
+- the `e9a0afd` entry, its first Done bullet — it said the `254a874` changes
+  touch "only `scripts/render_architecture_map.py:525`, `:634`, `:660`"; the
+  commit also adds the cell at `tests/test_agent_surface.py:1014`. The
+  wording changes are those three renderer lines; corrected here.
+- the `e9a0afd` entry, its `What was not verified` bullet — "none was tested
+  at one item" read against the Done bullet's one-item sweep of `measure()`;
+  the sweep is a measurement, not a committed cell, and no cell covers the
+  other carriers at one item. Reworded here.
+- commit `abffc8e` — `scripts/render_architecture_map.py:661` — `.githooks/` detail row at zero
+  reads `0 hooks call the ritual.` (no empty parentheses); `:634` — the hermes
+  row at zero reads `registers no hooks` (no empty dash pair); `:974` — the
+  README `.githooks/` row at zero reads `none`.
+- `tests/test_agent_surface.py:1048` — new cell
+  `test_zero_githooks_and_zero_provides_read_clean`.
+- `tests/test_agent_surface.py:1582` — the recorded-red fixture path uses
+  `alice` instead of a local username.
+
+**Deviations**
+- none
+
+**Not done from the task**
+- none
+
+**Affected invariants**
+- none triggered: `python -m risk_engine.governance_check abffc8e e9a0afd`
+  prints `TRIGGERED_INVARIANTS: -`; the range is HIGH_RISK by the
+  sensitive-path floor (`tests/`). This commit touches
+  `docs/handoff/changelog.md` only.
+
+**Data schema**
+- not affected
+
+**Closed lists of the project**
+- unchanged in count: fifteen checks, 33 skills.
+
+**Ownership and state**
+- changed by this task — `scripts/render_architecture_map.py`,
+  `tests/test_agent_surface.py`, `docs/handoff/changelog.md`
+- changed before it and not by its work — none
+- will reach a clean clone — the fix commit `abffc8e` and this erratum commit
+
+**What was not verified**
+- The zero-item wording is covered for githooks and provides_hooks only; no
+  other carrier was changed or tested at zero.
+
+**Questions for review**
+- none
+
 ## [2026-12-31] version 0.2.0, task 11 follow-up — erratum: the singular wording covers four carriers only; the invariant that fired is RITUAL_CONTROL
 
 **Done**
