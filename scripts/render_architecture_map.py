@@ -202,7 +202,7 @@ def measure(root: Path = ROOT) -> dict:
         "mirror_pairs": len(mirrors.get("pairs", [])),
         "repeat_limit": int(_grab(r"STOP_REPEAT_LIMIT = (\d+)", _read(root, ".hermes-plugin/__init__.py"), ".hermes-plugin/__init__.py")),
         "state_limit": int(_grab(r"len\(lines\) > (\d+)", tracks, "tests/cc/checks.py")),
-        "provides_hooks": ", ".join(provides),
+        "provides_hooks": ", ".join(provides) or "none",
         "provides_hook_list": provides,
         "provides_count": len(provides),
         "reviews_required": reviews_required,

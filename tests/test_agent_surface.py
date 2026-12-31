@@ -1067,6 +1067,9 @@ class ArchitectureDiagramSyncTest(unittest.TestCase):
             self.assertNotIn("0 hooks ()", page)
             self.assertIn("registers no hooks", page)
             self.assertNotIn("registers zero hooks", page)
+            self.assertIn("provides_hooks: none", page)
+            self.assertNotIn("provides_hooks: .", page)
+            self.assertNotIn("provides_hooks: <", page)
             readme = (tree / "README.md").read_text(encoding="utf-8")
             self.assertIn("| `.githooks/` | none → `tests/precommit.py`; fail-closed |", readme)
 

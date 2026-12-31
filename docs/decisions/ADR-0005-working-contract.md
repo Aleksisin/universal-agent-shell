@@ -6,7 +6,7 @@
 
 ## Context
 
-A sixteen-rule working prompt ("Душа ИИ Агента", a community prompt shared on
+A sixteen-rule working prompt ("The Soul of an AI Agent", a community prompt shared on
 2026-12-22) was reviewed against the shell's carriers. The rulebook's
 "Frequent mistakes" bullets and the coding-standards guide carried parts of
 rules 1, 4, 8, 11, 12 and 13; the rest — conflict order, the asking rule,
