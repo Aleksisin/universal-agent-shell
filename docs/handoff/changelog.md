@@ -4,6 +4,49 @@ Append-only journal. New entries go on top, before the previous one. Closed
 volumes move to `docs/handoff/history/` by rotation; entries there are never
 edited. One entry per task, in the template of `rules.md`.
 
+## [2026-12-31] version 0.2.0, task 11 follow-up — erratum: the singular hook wording reached every line
+
+**Done**
+- `scripts/render_architecture_map.py:467` — the claude zone line now prints
+  `1 hook registration` for a single hook (`%d hook %s`); `:469` prints
+  `hooks/ 1 lifecycle hook`; commit `ecc5ecc`.
+- `tests/test_agent_surface.py:982` — the negative assertion widened: the cell
+  rejects `1 registrations`, `1 hook registrations` and `1 lifecycle hooks`.
+- The entry of `820d604` said "a single hook reads singular" and "What was not
+  verified: nothing"; both were false for the generated one-hook page: the
+  claude zone still printed `1 hook registrations` and `hooks/ 1 lifecycle
+  hooks`, and the cell's `assertNotIn("1 registrations")` missed them. Refuted
+  by the window final review `readme-map-window-final-B13` (one-hook copy in
+  the clone). Withdrawn here, not edited in place (the journal is append-only).
+
+**Deviations**
+- none
+
+**Not done from the task**
+- none
+
+**Affected invariants**
+- none triggered; `tests/**` is a sensitive path, HIGH_RISK with one review
+  artifact.
+
+**Data schema**
+- not affected
+
+**Closed lists of the project**
+- unchanged in count: fifteen checks, 33 skills.
+
+**Ownership and state**
+- changed by this task — `scripts/render_architecture_map.py`,
+  `tests/test_agent_surface.py`, `docs/handoff/changelog.md`
+- changed before it and not by its work — none
+- will reach a clean clone — the commit `ecc5ecc` and this erratum commit
+
+**What was not verified**
+- nothing
+
+**Questions for review**
+- none
+
 ## [2026-12-31] version 0.2.0, task 11 follow-up — correction round two: commands named, a single hook reads singular, stricter reviews table
 
 **Done**
