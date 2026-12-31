@@ -4,6 +4,61 @@ Append-only journal. New entries go on top, before the previous one. Closed
 volumes move to `docs/handoff/history/` by rotation; entries there are never
 edited. One entry per task, in the template of `rules.md`.
 
+## [2026-12-31] version 0.2.0, task 11 follow-up — correction of the entry above (handoff review)
+
+**Done**
+- `docs/handoff/changelog.md:90-94` — the previous entry listed five fix commits
+  for the four BLOCK rounds; corrected: round 8 blocked the first hand-typed
+  commit `9056012`, rounds 9-11 blocked `9f9559a`, `8032874`, `df03e5f`, round
+  12 passed `f3e44e6`; the BLOCK artifacts of rounds 8-11 stayed in the reviewer
+  clones and only the two PASS artifacts (`readme-map-render-A12`,
+  `readme-map-render-B12`) are in `.governance/reviews/`.
+- `docs/handoff/changelog.md:106-109` — the previous entry gave `docs/guides/**`,
+  `tests/**` and `scripts/**` as the cause of the triggered invariants; corrected:
+  RULEBOOK_MARKER fires on the path `AGENTS.md`, DOCS_GUIDES on the path
+  `docs/guides/**`, and SECRETS_GUARD, GOVERNANCE_ENGINE and RITUAL_CONTROL on
+  the symbol text of the diff (their symbol lists in `policy/invariants.json`);
+  `tests/**` only raises the sensitive-path floor.
+- `docs/handoff/changelog.md:130-132` — the previous entry quoted the single-hook
+  claude detail row as `1 lifecycle hooks`; the template prints
+  `one hook registrations` (the svg caption reads `LIFECYCLE HOOKS · 1
+  registrations`); the current tree has six hooks.
+- `verify/ledger.tsv:4` — the `agent-marker` row was stale at the reviewed head
+  (AGENTS.md changed at `9056012`; `verification_ledger.py status` gave 2 of 3
+  rows) and the previous entry did not record it; the re-sync is commit
+  `840572e`, now 3 of 3.
+- `docs/handoff/state.md:27` — the parenthetical `(19 cells)` removed: the
+  snapshot carries no test-suite counts (`.claude/rules/docs-layer.md`).
+
+**Deviations**
+- The previous entry at `a50f950` is append-only and stays as written; its four
+  wrong lines are withdrawn here, not edited in place (rules.md, "An erratum
+  names the claim it withdraws").
+
+**Not done from the task**
+- none
+
+**Affected invariants**
+- none triggered; the range touches `docs/handoff/**` only, MEDIUM with one
+  review artifact.
+
+**Data schema**
+- not affected
+
+**Closed lists of the project**
+- unchanged in count: fifteen checks, 33 skills.
+
+**Ownership and state**
+- changed by this task — `docs/handoff/changelog.md`, `docs/handoff/state.md`
+- changed before it and not by its work — none
+- will reach a clean clone — this correction commit
+
+**What was not verified**
+- nothing
+
+**Questions for review**
+- none
+
 ## [2026-12-31] version 0.2.0, task 11 follow-up — the structure map is a generated projection of the tree
 
 **Done**

@@ -24,7 +24,7 @@ is true now, never completed tasks or test protocols (those live in
   files are listed as generated in `scripts/workflow_contract.py`). The Python
   carriers (CHECKS, STAGES, REQUIRED_REVIEWS, RISK_ORDER, SEVERITIES) are read
   with `ast` of top-level assignments, not with regexes.
-  `ArchitectureDiagramSyncTest` (19 cells) compares all three with a fresh
+  `ArchitectureDiagramSyncTest` compares all three with a fresh
   render and checks the non-vacuous cases (a new guide makes the page stale; a
   hand edit of any output is caught; an adopted copy renders its own page
   because adoption re-runs the script; a 7th hook moves the sections below it;
