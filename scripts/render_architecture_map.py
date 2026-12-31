@@ -116,10 +116,10 @@ def measure(root: Path = ROOT) -> dict:
     plugin_yaml = _read(root, ".hermes-plugin/plugin.yaml")
     provides = re.findall(r"(?m)^\s+-\s+(\S+)\s*$", plugin_yaml.split("provides_hooks:", 1)[1])
     tracks = _read(root, "tests/cc/checks.py")
-    check_titles = re.findall(r'^    \("\d+", "([^"]+)",', tracks, re.M)
+    check_titles = _check_titles(tracks)
     checks = len(check_titles)
     gate_src = _read(root, "tests/acceptance_gate.py")
-    gate_stage_names = [name.replace("_", " ") for name in re.findall(r'\("([a-z_]+)", stage_[a-z_]+\)', gate_src)]
+    gate_stage_names = [name.replace("_", " ") for name in _stage_names(gate_src)]
     scripts = sorted(p.stem for p in _files(root / "scripts", "*.py"))
     precommit = _read(root, "tests/precommit.py")
     step_names = re.findall(r'_run\(\s*"(\d+)\. ([a-z-]+)', precommit)
@@ -217,6 +217,55 @@ def measure(root: Path = ROOT) -> dict:
     return data
 
 
+def _literal(block: str, start: str, what: str) -> str:
+    """The balanced (...) or {...} block after `start` (string literals skipped)."""
+    at = block.find(start)
+    if at < 0:
+        raise ValueError("cannot measure %s: %s not found" % (what, start))
+    open_at = at + len(start) - 1
+    opener = block[open_at]
+    closer = ")" if opener == "(" else "}" if opener == "{" else opener
+    depth = 0
+    quote = ""
+    index = open_at
+    while index < len(block):
+        ch = block[index]
+        if quote:
+            if ch == "\\":
+                index += 2
+                continue
+            if ch == quote:
+                quote = ""
+        elif ch in ("'", '"'):
+            quote = ch
+        elif ch == opener:
+            depth += 1
+        elif ch == closer:
+            depth -= 1
+            if depth == 0:
+                return block[open_at:index + 1]
+        index += 1
+    raise ValueError("cannot measure %s: %s is not closed" % (what, start))
+
+
+def _check_titles(tracks: str) -> list[str]:
+    """Titles of the CHECKS tuple in tests/cc/checks.py, read as text."""
+    block = _literal(tracks, "CHECKS = (", "tests/cc/checks.py")
+    titles = re.findall(r'^    \(\s*"(?:[^"\\]|\\.)*",\s*"((?:[^"\\]|\\.)*)"', block, re.M)
+    if not titles:
+        raise ValueError("cannot measure tests/cc/checks.py: CHECKS has no titled entries")
+    return [title.replace('\\"', '"') for title in titles]
+
+
+def _stage_names(gate_src: str) -> list[str]:
+    """Stage names of the STAGES tuple in tests/acceptance_gate.py, read as text."""
+    block = _literal(gate_src, "STAGES = (", "tests/acceptance_gate.py")
+    names = re.findall(r'\(\s*"((?:[^"\\]|\\.)*)",\s*stage_', block)
+    if not names:
+        raise ValueError("cannot measure tests/acceptance_gate.py: STAGES has no named entries")
+    return names
+
+
 def _reviews_required(root: Path) -> dict[str, int]:
     """REQUIRED_REVIEWS from risk_engine/risk_common.py, read as text (no import)."""
     text = _read(root, "risk_engine/risk_common.py")
@@ -267,11 +316,10 @@ def _join(names, limit: int = 88, sep: str = " · "):
 
 
 def _zone(gid, x, y, w, h, fill, stroke, lines, title, rx=8, sw=1.5):
-    d = ""
     cls = ' class="zone" data-zone="%s" onclick="toggle(\'%s\')"' % (gid, gid)
     out = ["<g%s>" % cls]
-    out.append('<rect class="bx" x="%s" y="%s" width="%s" height="%s" rx="%s" fill="%s" stroke="%s" stroke-width="%s"%s/>'
-               % (x, y, w, h, rx, fill, stroke, sw, d))
+    out.append('<rect class="bx" x="%s" y="%s" width="%s" height="%s" rx="%s" fill="%s" stroke="%s" stroke-width="%s"/>'
+               % (x, y, w, h, rx, fill, stroke, sw))
     cx = x + w / 2
     out.append('<text x="%s" y="%s" fill="white" font-size="10.5" font-weight="600" text-anchor="middle">%s</text>'
                % (cx, y + 17, esc(title)))
@@ -335,12 +383,16 @@ def _wrapped(first: str, items, sep: str = " · ", limit: int = 86) -> list[str]
     """Pack items into lines no longer than limit; continuation lines start with a marker."""
     lines: list[str] = []
     cur = first
+    comma = sep.strip() == ","
+    marker = "  " if comma else sep.strip() + " "
     for index, item in enumerate(items):
         if index == 0:
             if cur.endswith(":"):
                 joiner = " "
-            elif cur.endswith((" ", ";")) or not cur:
+            elif cur.endswith(" "):
                 joiner = ""
+            elif cur.endswith(";"):
+                joiner = " "
             else:
                 joiner = sep
         else:
@@ -349,8 +401,8 @@ def _wrapped(first: str, items, sep: str = " · ", limit: int = 86) -> list[str]
         if len(cand) <= limit:
             cur = cand
         else:
-            lines.append(cur)
-            cur = sep.strip() + " " + item
+            lines.append(cur + ("," if comma else ""))
+            cur = marker + item
     lines.append(cur)
     return lines
 
@@ -797,7 +849,7 @@ first state and journal entry, commit.
   adapter imports it rather than copying it.
 - **Path-scoped rules** — `.claude/rules/` loads a rule only when its path
   pattern matches the file in hand.
-- **Hooks** — {hooks_word} lifecycle hooks: {hook_events}.
+- **Hooks** — {hooks_word} lifecycle hook registrations across {hook_events_word} events: {hook_events}.
 - **Consistency checks** — {checks_word} checks over the tracked text: {check_titles}.
 - **Governance gate** — `risk_engine/governance_check.py` classifies a diff by
   `policy/invariants.json`, requires review artifacts bound to the exact
@@ -866,9 +918,9 @@ def _readme(d: dict) -> str:
         "plugin_files_bt": ", ".join("`%s`" % name for name in d["plugin_files"]),
         "githook_list": ", ".join("`%s`" % name for name in d["githook_names"]),
         "hook_events": ", ".join("`%s`" % name for name in d["hook_events"]),
+        "hook_events_word": _word(len(d["hook_events"])),
         "check_titles": ", ".join(d["check_titles"]),
         "hooks_word": _word(d["hooks"]),
-        "pretool_word": _word(sum(1 for e, *_ in d["hooks_rows"] if e == "PreToolUse")),
     }
     values["project_min_row"] = (
         "`project-min/`: a minimal project skeleton; " if d["project_min_present"] else "")
@@ -881,7 +933,7 @@ def _readme(d: dict) -> str:
     return README_TEMPLATE.format(**values)
 
 
-def render(d: dict, root: Path = ROOT) -> tuple[bytes, bytes, bytes]:
+def render(d: dict) -> tuple[bytes, bytes, bytes]:
     """(html, static svg, readme) bytes for the measured data of `root`."""
     svg = _svg(d)
     detail = _details(d)
@@ -930,7 +982,7 @@ def _static_svg(svg: str) -> str:
 def _fresh(root: Path = ROOT, d: dict | None = None) -> list[str]:
     if d is None:
         d = measure(root)
-    html, static, readme = render(d, root)
+    html, static, readme = render(d)
     problems: list[str] = []
     page = root / PAGE.relative_to(ROOT)
     static_path = root / STATIC.relative_to(ROOT)

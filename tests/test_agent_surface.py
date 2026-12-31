@@ -740,8 +740,8 @@ class ArchitectureDiagramSyncTest(unittest.TestCase):
         sys.path.insert(0, str(ROOT / "scripts"))
         import render_architecture_map as renderer  # noqa: E402
         data = renderer.measure(ROOT)
-        first = renderer.render(data, ROOT)
-        second = renderer.render(renderer.measure(ROOT), ROOT)
+        first = renderer.render(data)
+        second = renderer.render(renderer.measure(ROOT))
         self.assertEqual(first, second)
         self.assertEqual(first[0], self.PAGE.read_bytes())
 
@@ -847,7 +847,7 @@ class ArchitectureDiagramSyncTest(unittest.TestCase):
             output = result.stdout.decode("utf-8", "replace") + result.stderr.decode("utf-8", "replace")
             self.assertEqual(result.returncode, 0, output[-800:])
             readme = (tree / "README.md").read_text(encoding="utf-8")
-            self.assertIn("seven lifecycle hooks", readme)
+            self.assertIn("seven lifecycle hook registrations", readme)
             self.assertIn("`Notification`", readme)
 
     def test_python_floor_takes_the_highest_declared(self) -> None:
@@ -874,6 +874,33 @@ class ArchitectureDiagramSyncTest(unittest.TestCase):
             self.assertEqual(result.returncode, 2, output[-400:])
             self.assertIn("cannot measure", output)
             self.assertNotIn("Traceback", output)
+
+    def test_quoted_check_title_and_digit_stage_are_counted(self) -> None:
+        """The tuple parsers read escaped quotes and digits; nothing is dropped."""
+        with tempfile.TemporaryDirectory() as tmp:
+            tree = self._copy(tmp)
+            checks = tree / "tests" / "cc" / "checks.py"
+            text = checks.read_text(encoding="utf-8")
+            edited = text.replace('("1", "Rulebook load marker",',
+                                  '("1", "Rulebook \\"load\\" marker",', 1)
+            self.assertNotEqual(text, edited)
+            checks.write_text(edited, encoding="utf-8")
+            gate = tree / "tests" / "acceptance_gate.py"
+            gtext = gate.read_text(encoding="utf-8")
+            gedit = gtext.replace('("compileall", stage_compileall)',
+                                  '("compileall2", stage_compileall2)')
+            gedit = gedit.replace("def stage_compileall(", "def stage_compileall2(")
+            self.assertNotEqual(gtext, gedit)
+            gate.write_text(gedit, encoding="utf-8")
+            result = self._run(tree)
+            output = result.stdout.decode("utf-8", "replace") + result.stderr.decode("utf-8", "replace")
+            self.assertEqual(result.returncode, 0, output[-600:])
+            readme = (tree / "README.md").read_text(encoding="utf-8")
+            self.assertIn("fifteen checks", readme)
+            self.assertIn('Rulebook "load" marker', readme)
+            self.assertIn("nine-stage acceptance gate", readme)
+            page = (tree / "docs" / "guides" / "diagrams" / "shell-architecture.svg").read_text(encoding="utf-8")
+            self.assertIn("compileall2", page)
 
     def test_generator_outputs_are_classified_generated(self) -> None:
         sys.path.insert(0, str(ROOT / "scripts"))

@@ -105,7 +105,7 @@ first state and journal entry, commit.
   adapter imports it rather than copying it.
 - **Path-scoped rules** — `.claude/rules/` loads a rule only when its path
   pattern matches the file in hand.
-- **Hooks** — six lifecycle hooks: `PreToolUse`, `Stop`, `SessionStart`, `SubagentStop`, `PreCompact`.
+- **Hooks** — six lifecycle hook registrations across five events: `PreToolUse`, `Stop`, `SessionStart`, `SubagentStop`, `PreCompact`.
 - **Consistency checks** — fifteen checks over the tracked text: Rulebook load marker, File-name references, ADR number uniqueness, Configuration mirrors, Skills inventory, Agent role frontmatter and rights, Secrets guard registration, EOL canon, Snapshot hygiene, Document reachability, Skills manifest, Documented commands and check count, Skill frontmatter spec conformance, Personal absolute paths, Skill bundle imports.
 - **Governance gate** — `risk_engine/governance_check.py` classifies a diff by
   `policy/invariants.json`, requires review artifacts bound to the exact
