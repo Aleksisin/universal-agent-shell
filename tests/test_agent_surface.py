@@ -1045,6 +1045,31 @@ class ArchitectureDiagramSyncTest(unittest.TestCase):
             self.assertNotIn("1 hooks", page)
             self.assertNotIn("one hooks", page)
 
+    def test_zero_githooks_and_zero_provides_read_clean(self) -> None:
+        """Zero .githooks files and zero provides_hooks entries print no empty
+        parentheses or empty dash pair, and the README row names 'none'."""
+        with tempfile.TemporaryDirectory() as tmp:
+            tree = self._copy(tmp)
+            for extra in sorted((tree / ".githooks").iterdir()):
+                if extra.is_file():
+                    extra.unlink()
+            manifest = tree / ".hermes-plugin" / "plugin.yaml"
+            text = manifest.read_text(encoding="utf-8")
+            head, rest = text.split("provides_hooks:", 1)
+            kept = [line for line in rest.splitlines(keepends=True)
+                    if not line.strip().startswith("- ")]
+            manifest.write_text(head + "provides_hooks:" + "".join(kept), encoding="utf-8")
+            result = self._run(tree)
+            output = result.stdout.decode("utf-8", "replace") + result.stderr.decode("utf-8", "replace")
+            self.assertEqual(result.returncode, 0, output[-800:])
+            page = (tree / "docs" / "guides" / "diagrams" / "shell-architecture.html").read_text(encoding="utf-8")
+            self.assertIn("0 hooks call the ritual.", page)
+            self.assertNotIn("0 hooks ()", page)
+            self.assertIn("registers no hooks", page)
+            self.assertNotIn("registers zero hooks", page)
+            readme = (tree / "README.md").read_text(encoding="utf-8")
+            self.assertIn("| `.githooks/` | none → `tests/precommit.py`; fail-closed |", readme)
+
     def test_generator_outputs_are_classified_generated(self) -> None:
         sys.path.insert(0, str(ROOT / "scripts"))
         import workflow_contract  # noqa: E402
@@ -1554,7 +1579,7 @@ class ContourSpecChecksTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "verify" / "red").mkdir(parents=True)
-            (root / "verify" / "red" / "x.txt").write_text("C:" + chr(92) + "Users" + chr(92) + "shogu" + chr(92) + "tmp" + chr(92) + "x.py\n", encoding="utf-8")
+            (root / "verify" / "red" / "x.txt").write_text("C:" + chr(92) + "Users" + chr(92) + "alice" + chr(92) + "tmp" + chr(92) + "x.py\n", encoding="utf-8")
             report = Report()
             checks.check_personal_paths(report, root=root, paths=["verify/red/x.txt"])
             self.assertEqual([], report.failures.get("14", []))

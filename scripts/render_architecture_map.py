@@ -631,7 +631,8 @@ def _details(d: dict) -> dict:
         ]),
         "hermes": (".hermes-plugin/ - the Hermes Agent plugin", [
             ("plugin.yaml", "name universal-agent-shell, version %s, provides_hooks: %s." % (d["version"], d["provides_hooks"])),
-            ("__init__.py", "Registers the entry skill using-universal only (SHELL_HERMES_SKILLS names more), registers %s hook%s - %s - and injects the bootstrap on the first turn of a non-subagent session." % (_word(d["provides_count"]), "" if d["provides_count"] == 1 else "s", " for the bootstrap or the subagent pointer, ".join(d["provides_hook_list"]) if d["provides_count"] == 2 else ", ".join(d["provides_hook_list"]))),
+            ("__init__.py", "Registers the entry skill using-universal only (SHELL_HERMES_SKILLS names more), registers %s and injects the bootstrap on the first turn of a non-subagent session."
+             % ("no hooks" if d["provides_count"] == 0 else "%s hook%s - %s -" % (_word(d["provides_count"]), "" if d["provides_count"] == 1 else "s", " for the bootstrap or the subagent pointer, ".join(d["provides_hook_list"]) if d["provides_count"] == 2 else ", ".join(d["provides_hook_list"])))),
             ("Subagents", "The bootstrap is skipped when platform == subagent: a subagent gets the pointer, not the whole rulebook."),
             ("Skills discovery", "Reads .claude/skills; a junction elsewhere is not a second source."),
             ("Profile", "Lives outside the repository in the Hermes profile; the tree carries no files for it."),
@@ -657,7 +658,8 @@ def _details(d: dict) -> dict:
             ("Catalog", "docs/guides/consistency-checks.md holds the mechanics; on divergence tests/cc/ is correct."),
             ("Closed numbering", "The numbers 1..%d are external addresses; a check is never renumbered." % d["checks"]),
             ("precommit.py", "%d named steps: %s. A step that cannot run fails; eol-canon, hybrid-scan and compileall skip when git does not answer, and commit-subject skips when there is no commit message file." % (d["ritual_steps"], steps)),
-            (".githooks/", "%d hook%s (%s) call the ritual." % (d["githooks"], "" if d["githooks"] == 1 else "s", githooks)),
+            (".githooks/", "%d hook%s call the ritual." % (d["githooks"], "" if d["githooks"] == 1 else "s")
+             if not githooks else "%d hook%s (%s) call the ritual." % (d["githooks"], "" if d["githooks"] == 1 else "s", githooks)),
             ("Bypass", "SHELL_SKIP_RITUAL_HOOK=1 with a non-empty SHELL_RITUAL_SKIP_REASON; the flag alone is refused; the log is .governance/ritual-skip-log.json."),
             ("acceptance_gate.py", "%d stages ending in one verdict: GREEN (exit 0) or RED (exit 1); a dirty tree fails tree_clean unless --allow-dirty." % d["gate_stages"]),
             ("Not a proof", "The verdict counts FAIL only: a SKIP stage still prints GREEN - project_tests with no project tests beyond the shell tests, or without pytest; tree_clean with --allow-dirty or with no git. A timed-out _run stage is a FAIL; tree_clean skips when git does not answer, and the secrets scan falls back to walking the working tree."),
@@ -969,7 +971,7 @@ def _readme(d: dict) -> str:
         "repeat_word": _word(d["repeat_limit"]),
         "python_floor": d["python_floor"],
         "plugin_files_bt": ", ".join("`%s`" % name for name in d["plugin_files"]),
-        "githook_list": ", ".join("`%s`" % name for name in d["githook_names"]),
+        "githook_list": ", ".join("`%s`" % name for name in d["githook_names"]) or "none",
         "hooks_sentence": _hooks_sentence(d),
         "check_titles": ", ".join(d["check_titles"]),
         "hooks_word": _word(d["hooks"]),
