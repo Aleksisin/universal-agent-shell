@@ -11,14 +11,14 @@ session today.
 *The structure map, shown above as a static SVG. The interactive version is
 [`shell-architecture.html`](docs/guides/diagrams/shell-architecture.html):
 nineteen clickable zones that open ten detail tables, one per layer (zones of
-the same layer share a table). Every number the page prints is checked by
-`tests/test_agent_surface.py`: counters are re-derived from the tree, fixed
-identifiers (exit codes, check numbers, the marker, the license) are pinned
-literals, and the static SVG must be the page's own SVG with the click
-handlers removed plus an XML header with width and height, a font style block, a dark background
-and a replaced footer hint (the transform the test applies). Counters that would differ in an
-adopted copy are not printed: `reports/` and the minimal project skeleton are named, not
-counted, so the same cell holds in the shell repository and in any adopted project.*
+the same layer share a table). The map, the static SVG and this README are
+rendered from the tree by `scripts/render_architecture_map.py`: every count
+they print is measured at run time, never typed by hand, and
+`ArchitectureDiagramSyncTest` in `tests/test_agent_surface.py` fails when any
+of the three files differs from a fresh render. After changing the tree or the
+script, re-run `python scripts/render_architecture_map.py`; in an adopted
+project the same command renders the page for that project's own guides,
+decisions, skills and roles, and adoption runs it once for the copied tree.*
 
 ## At a glance
 

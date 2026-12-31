@@ -16,11 +16,16 @@ is true now, never completed tasks or test protocols (those live in
 - Repository: public GitHub repository Aleksisin/universal-agent-shell
   (published 2026-12-20).
 - Language: English only; no local paths or source-project traces.
-- `docs/guides/diagrams/shell-architecture.html` is a hand-written projection
-  of the tree (inline SVG, 19 clickable zones, detail table from a JSON block
-  in the page); its counts are literal text, no tracked generator exists, and
-  no check reads the html (checks 2, 10 and 12 scan `*.md`); the docs-layer
-  rule now matches `docs/**/*.html`.
+- The structure map is a generated projection: `scripts/render_architecture_map.py`
+  writes `docs/guides/diagrams/shell-architecture.html`, its static preview
+  `docs/guides/diagrams/shell-architecture.svg` and `README.md` from the tree,
+  measuring every count at run time (`--check` reports stale outputs; the three
+  files are listed as generated in `scripts/workflow_contract.py`).
+  `ArchitectureDiagramSyncTest` compares all three with a fresh render and
+  checks the non-vacuous cases (a new guide makes the page stale; a hand edit
+  of any output is caught; an adopted copy renders its own page because
+  adoption re-runs the script). No consistency check reads the html (checks 2,
+  10 and 12 scan `*.md`); the docs-layer rule matches `docs/**/*.html`.
 - `.hermes-plugin/plugin.yaml` `provides_hooks` lists `pre_llm_call` and
   `post_tool_call`; `ManifestSyncTest` pins name, version and the
   `provides_hooks` list against the registered hooks.

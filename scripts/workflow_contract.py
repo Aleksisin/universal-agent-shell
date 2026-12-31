@@ -24,6 +24,9 @@ import sys
 GENERATED: dict[str, str] = {
     "skills_index.json": "python3 scripts/build_skills_index.py",
     "data/skills_index.json": "python3 scripts/build_skills_index.py",
+    "docs/guides/diagrams/shell-architecture.html": "python3 scripts/render_architecture_map.py",
+    "docs/guides/diagrams/shell-architecture.svg": "python3 scripts/render_architecture_map.py",
+    "README.md": "python3 scripts/render_architecture_map.py",
 }
 MIXED: dict[str, str] = {}
 RUNTIME: tuple[str, ...] = (

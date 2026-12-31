@@ -200,7 +200,10 @@ a valid `risk` label and a `path` under `.claude/skills/`; that the ids equal
 the skill directories sorted by id; and that the content equals what
 `scripts/build_skills_index.py` produces from the skill frontmatter. The
 generated and runtime file classes are declared in
-`scripts/workflow_contract.py`.
+`scripts/workflow_contract.py`; the structure map html, its static svg and
+`README.md` are declared there too and are kept fresh by
+`scripts/render_architecture_map.py` and the agent surface test (this check
+reads only the skills manifest).
 
 **How it fails.** A skill was added or edited and the manifest was not
 regenerated; the mirror was edited alone; an entry lacks a schema field or

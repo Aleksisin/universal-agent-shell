@@ -212,6 +212,8 @@ def adopt(target: Path, force: bool = False, junction_skills: bool = False,
 
     shutil.copytree(SOURCE, target, ignore=_ignore, dirs_exist_ok=True)
 
+    rendered = _render_map(target)
+
     if os.name != "nt":
         for hook in (target / ".githooks").glob("*"):
             if hook.is_file():
@@ -232,6 +234,20 @@ def adopt(target: Path, force: bool = False, junction_skills: bool = False,
     if hooks:
         enable_hooks(target)
     return manifest
+
+
+
+def _render_map(target: Path) -> subprocess.CompletedProcess | None:
+    """Re-render the generated projection for the adopted tree (excluded carriers differ)."""
+    script = target / "scripts" / "render_architecture_map.py"
+    if not script.is_file():
+        return None
+    result = subprocess.run([sys.executable, str(script)], cwd=str(target),
+                            capture_output=True, timeout=120, check=False)
+    if result.returncode != 0:
+        raise SystemExit("adopted tree: rendering the structure map failed: "
+                         + result.stderr.decode("utf-8", "replace")[-500:])
+    return result
 
 
 def section_body() -> str:

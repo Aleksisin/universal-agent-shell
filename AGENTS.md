@@ -71,8 +71,9 @@ directories:
   `decisions/` (ADRs), `guides/` (operator instructions);
 - `scripts/` — installation and maintenance tools (`adopt_shell.py`,
   `new_project.py`), the skills manifest builder
-  (`build_skills_index.py`) and the generated/runtime classification
-  (`workflow_contract.py`);
+  (`build_skills_index.py`), the structure map renderer
+  (`scripts/render_architecture_map.py`) and the generated/runtime
+  classification (`workflow_contract.py`);
 - `schemas/` — the skills manifest schema (`skills-index.v1.schema.json`);
 - `data/` — the byte-for-byte mirror of the generated skills manifest;
 - `templates/` — minimal project skeletons and the feature folder

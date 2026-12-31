@@ -22,6 +22,7 @@ tree state it was produced on.
 | Governance check | `python -m risk_engine.governance_check [head] [base]` | before merging: does this range have the review artifacts its risk class requires? |
 | Artifact draft | `python -m risk_engine.artifact_draft <head> <base>` | when the governance check says a review artifact is required: prints a skeleton to fill |
 | Adopt shell | `python scripts/adopt_shell.py --target <dir> [--hooks] [--junction-skills] [--force]` | installing the shell into a project |
+| Structure map | `python scripts/render_architecture_map.py [--check]` | after changing the tree or the page prose: re-render the map html, its static svg and `README.md`; `--check` only reports stale outputs |
 | New project | `python scripts/new_project.py <dir> [--name N]` | starting a project that has the shell from its first commit |
 | Findings validator | `python scripts/validate_findings.py <report.json> [--root <dir>] [--json]` | before delivering an audit report or a coverage ledger: three verdict forms, closed coverage statuses, trace lines that exist |
 | Journal claims | `python scripts/journal_claims.py [--journal <path>] [--rev <rev>] [--json]` | after a journal entry cites a commit: the cited SHA must be an ancestor of the revision |
