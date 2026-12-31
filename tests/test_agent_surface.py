@@ -979,7 +979,11 @@ class ArchitectureDiagramSyncTest(unittest.TestCase):
             self.assertIn("LIFECYCLE HOOKS · 1 registration in .claude/settings.json", page)
             self.assertIn("one hook registration; disableBypassPermissionsMode", page)
             self.assertIn("1 lifecycle hook - see the hooks zone.", page)
+            self.assertIn("1 hook registration · disableBypassPermissionsMode", page)
+            self.assertIn("hooks/ 1 lifecycle hook<", page)
             self.assertNotIn("1 registrations", page)
+            self.assertNotIn("1 hook registrations", page)
+            self.assertNotIn("1 lifecycle hooks", page)
 
         with tempfile.TemporaryDirectory() as tmp:
             tree = self._copy(tmp)

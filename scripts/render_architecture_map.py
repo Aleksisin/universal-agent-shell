@@ -464,9 +464,9 @@ def _svg(d: dict) -> str:
     s.append(_zone("claude", 40, 138, 293, 186, "rgba(8,51,68,.4)", "#22d3ee", [
         "CLAUDE.md · settings.json · guard-config.json",
         "permissions: deny %d · ask %d · allow %d" % (d["perm_deny"], d["perm_ask"], d["perm_allow"]),
-        "%d hook registrations · disableBypassPermissionsMode" % d["hooks"],
+        "%d hook %s · disableBypassPermissionsMode" % (d["hooks"], "registration" if d["hooks"] == 1 else "registrations"),
         "agents/ %d roles · commands/ %d · rules/ %d" % (d["roles"], d["commands"], d["rules"]),
-        "hooks/ %d lifecycle hooks" % d["hook_files"],
+        "hooks/ %d lifecycle hook%s" % (d["hook_files"], "" if d["hook_files"] == 1 else "s"),
         "skills/ %d skills (%d tracked files)" % (d["skills"], d["skill_files"]),
         "agent-memory/ %d role memories" % d["agent_memory"],
         "guard-config: protected %d · verdict_roles %d" % (d["protected"], d["verdict_roles"]),
