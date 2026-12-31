@@ -15,7 +15,7 @@
 <text x="500.0" y="76" fill="#94a3b8" font-size="7.8" text-anchor="middle">default mode ANALYZE: no tree change without explicit human permission · 16 working rules R1..R16 (core here, full text in docs/guides/coding-standards.md)</text>
 <text x="500.0" y="87" fill="#94a3b8" font-size="7.8" text-anchor="middle">VERSION 0.2.0 · English only · AGPL-3.0-only · generated from the tree by scripts/render_architecture_map.py</text>
 </g>
-<text x="40" y="130" fill="#64748b" font-size="8.2" font-weight="600">THREE ENVIRONMENTS · .claude/ the original, .codex/ the read-only adapter, .hermes-plugin/ the Hermes plugin · no byte mirror (ADR-0001)</text>
+<text x="40" y="130" fill="#64748b" font-size="8.2" font-weight="600">ENVIRONMENTS · .claude/ the original, .codex/ the read-only adapter, .hermes-plugin/ the Hermes plugin · no byte mirror (ADR-0001)</text>
 <g class="zone" data-zone="claude" >
 <rect class="bx" x="40" y="138" width="293" height="186" rx="8" fill="rgba(8,51,68,.4)" stroke="#22d3ee" stroke-width="1.5"/>
 <text x="186.5" y="155" fill="white" font-size="10.5" font-weight="600" text-anchor="middle">.claude/ — the ORIGINAL</text>
@@ -162,8 +162,8 @@
 <text x="260.0" y="930" fill="#94a3b8" font-size="7.8" text-anchor="middle">MEDIUM 1: DOCS_GUIDES</text>
 <text x="260.0" y="941" fill="#94a3b8" font-size="7.8" text-anchor="middle">control plane: 8 paths -&gt; automatic CRITICAL</text>
 <text x="260.0" y="952" fill="#94a3b8" font-size="7.8" text-anchor="middle">governance_version = sha256 of the registry bytes at the head</text>
-<text x="260.0" y="963" fill="#94a3b8" font-size="7.8" text-anchor="middle">risk_engine/: 7 files — __init__, artifact_draft, git_io, governance_check,</text>
-<text x="260.0" y="974" fill="#94a3b8" font-size="7.8" text-anchor="middle">  policy_loader, review_artifacts, risk_common</text>
+<text x="260.0" y="963" fill="#94a3b8" font-size="7.8" text-anchor="middle">risk_engine/: 7 files — __init__ · artifact_draft · git_io · governance_check</text>
+<text x="260.0" y="974" fill="#94a3b8" font-size="7.8" text-anchor="middle">· policy_loader · review_artifacts · risk_common</text>
 <text x="260.0" y="985" fill="#94a3b8" font-size="7.8" text-anchor="middle">REVIEWS_REQUIRED 0/0/1/1/2 for TRIVIAL..CRITICAL</text>
 </g>
 <line x1="480" y1="938" x2="503" y2="938" stroke="#64748b" stroke-width="1.4" marker-end="url(#ah)"/>

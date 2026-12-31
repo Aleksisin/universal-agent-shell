@@ -26,6 +26,7 @@ outputs.
 from __future__ import annotations
 
 import argparse
+import ast
 import json
 import re
 import sys
@@ -186,7 +187,6 @@ def measure(root: Path = ROOT) -> dict:
         "feature_template_names": [p.stem for p in _files(root / "templates/feature", "*.md")],
         "plugin_files": sorted(p.name for p in _files(root / ".hermes-plugin", "*") if p.is_file()),
         "python_floor": _python_floor(root),
-        "env_dirs": [name for name in (".claude", ".codex", ".hermes-plugin") if (root / name).is_dir()],
         "reports_present": (root / "reports").is_dir(),
         "project_min_present": (root / "templates/project-min").is_dir(),
         "red_files": len(_files(root / "verify/red", "*")),
@@ -211,73 +211,109 @@ def measure(root: Path = ROOT) -> dict:
     }
     data["adr_lo_4"] = "%04d" % data["adr_lo"]
     data["adr_hi_4"] = "%04d" % data["adr_hi"]
-    data["reviews_slash"] = "/".join(str(reviews_required[name]) for name in reviews_required)
+    data["reviews_required"] = reviews_required["reviews"]
+    data["risk_order"] = reviews_required["order"]
+    data["reviews_slash"] = "/".join(str(reviews_required["reviews"][name]) for name in reviews_required["order"])
     data["zones"] = _svg(data).count('class="zone"')
     data["tables"] = len(_details(data))
     return data
 
 
-def _literal(block: str, start: str, what: str) -> str:
-    """The balanced (...) or {...} block after `start` (string literals skipped)."""
-    at = block.find(start)
-    if at < 0:
-        raise ValueError("cannot measure %s: %s not found" % (what, start))
-    open_at = at + len(start) - 1
-    opener = block[open_at]
-    closer = ")" if opener == "(" else "}" if opener == "{" else opener
-    depth = 0
-    quote = ""
-    index = open_at
-    while index < len(block):
-        ch = block[index]
-        if quote:
-            if ch == "\\":
-                index += 2
-                continue
-            if ch == quote:
-                quote = ""
-        elif ch in ("'", '"'):
-            quote = ch
-        elif ch == opener:
-            depth += 1
-        elif ch == closer:
-            depth -= 1
-            if depth == 0:
-                return block[open_at:index + 1]
-        index += 1
-    raise ValueError("cannot measure %s: %s is not closed" % (what, start))
+def _module_assigns(text: str, what: str) -> dict:
+    """Top-level assignments of a Python source, by name, as AST nodes."""
+    try:
+        tree = ast.parse(text)
+    except SyntaxError as error:
+        raise ValueError("cannot measure %s: not valid Python (%s)" % (what, error)) from error
+    found = {}
+    for node in tree.body:
+        if isinstance(node, ast.Assign):
+            for target in node.targets:
+                if isinstance(target, ast.Name):
+                    found[target.id] = node.value
+    return found
+
+
+def _str_seq(node, what: str, name: str) -> list[str]:
+    """Literal strings of a tuple/list/set node."""
+    if not isinstance(node, (ast.Tuple, ast.List, ast.Set)):
+        raise ValueError("cannot measure %s: %s is not a literal sequence" % (what, name))
+    out = []
+    for element in node.elts:
+        if not isinstance(element, ast.Constant) or not isinstance(element.value, str):
+            raise ValueError("cannot measure %s: %s has a non-string element" % (what, name))
+        out.append(element.value)
+    if not out:
+        raise ValueError("cannot measure %s: %s is empty" % (what, name))
+    return out
 
 
 def _check_titles(tracks: str) -> list[str]:
-    """Titles of the CHECKS tuple in tests/cc/checks.py, read as text."""
-    block = _literal(tracks, "CHECKS = (", "tests/cc/checks.py")
-    titles = re.findall(r'^    \(\s*"(?:[^"\\]|\\.)*",\s*"((?:[^"\\]|\\.)*)"', block, re.M)
+    """Titles of the CHECKS tuple in tests/cc/checks.py, read with ast (no import)."""
+    assigns = _module_assigns(tracks, "tests/cc/checks.py")
+    if "CHECKS" not in assigns:
+        raise ValueError("cannot measure tests/cc/checks.py: CHECKS not found")
+    node = assigns["CHECKS"]
+    if not isinstance(node, ast.Tuple):
+        raise ValueError("cannot measure tests/cc/checks.py: CHECKS is not a literal tuple")
+    titles = []
+    for element in node.elts:
+        if not isinstance(element, ast.Tuple) or len(element.elts) < 2:
+            raise ValueError("cannot measure tests/cc/checks.py: CHECKS entry is not a (number, title, fn) tuple")
+        title = element.elts[1]
+        if not isinstance(title, ast.Constant) or not isinstance(title.value, str):
+            raise ValueError("cannot measure tests/cc/checks.py: CHECKS entry has a non-string title")
+        titles.append(title.value)
     if not titles:
-        raise ValueError("cannot measure tests/cc/checks.py: CHECKS has no titled entries")
-    return [title.replace('\\"', '"') for title in titles]
+        raise ValueError("cannot measure tests/cc/checks.py: CHECKS is empty")
+    return titles
 
 
 def _stage_names(gate_src: str) -> list[str]:
-    """Stage names of the STAGES tuple in tests/acceptance_gate.py, read as text."""
-    block = _literal(gate_src, "STAGES = (", "tests/acceptance_gate.py")
-    names = re.findall(r'\(\s*"((?:[^"\\]|\\.)*)",\s*stage_', block)
+    """Names of the STAGES tuple in tests/acceptance_gate.py, read with ast."""
+    assigns = _module_assigns(gate_src, "tests/acceptance_gate.py")
+    if "STAGES" not in assigns:
+        raise ValueError("cannot measure tests/acceptance_gate.py: STAGES not found")
+    node = assigns["STAGES"]
+    if not isinstance(node, ast.Tuple):
+        raise ValueError("cannot measure tests/acceptance_gate.py: STAGES is not a literal tuple")
+    names = []
+    for element in node.elts:
+        if not isinstance(element, ast.Tuple) or len(element.elts) < 2:
+            raise ValueError("cannot measure tests/acceptance_gate.py: STAGES entry is not a (name, fn) tuple")
+        name = element.elts[0]
+        if not isinstance(name, ast.Constant) or not isinstance(name.value, str):
+            raise ValueError("cannot measure tests/acceptance_gate.py: STAGES entry has a non-string name")
+        names.append(name.value)
     if not names:
-        raise ValueError("cannot measure tests/acceptance_gate.py: STAGES has no named entries")
+        raise ValueError("cannot measure tests/acceptance_gate.py: STAGES is empty")
     return names
 
 
 def _reviews_required(root: Path) -> dict[str, int]:
-    """REQUIRED_REVIEWS from risk_engine/risk_common.py, read as text (no import)."""
-    text = _read(root, "risk_engine/risk_common.py")
-    match = re.search(r"REQUIRED_REVIEWS\s*=\s*\{([^}]*)\}", text, re.S)
-    if not match:
+    """REQUIRED_REVIEWS and RISK_ORDER from risk_engine/risk_common.py, read with ast."""
+    assigns = _module_assigns(_read(root, "risk_engine/risk_common.py"), "risk_engine/risk_common.py")
+    if "REQUIRED_REVIEWS" not in assigns:
         raise ValueError("cannot measure risk_engine/risk_common.py: REQUIRED_REVIEWS not found")
+    if "RISK_ORDER" not in assigns:
+        raise ValueError("cannot measure risk_engine/risk_common.py: RISK_ORDER not found")
+    order = _str_seq(assigns["RISK_ORDER"], "risk_engine/risk_common.py", "RISK_ORDER")
+    node = assigns["REQUIRED_REVIEWS"]
+    if not isinstance(node, ast.Dict):
+        raise ValueError("cannot measure risk_engine/risk_common.py: REQUIRED_REVIEWS is not a literal dict")
     result: dict[str, int] = {}
-    for key, value in re.findall(r'"(\w+)"\s*:\s*(\d+)', match.group(1)):
-        result[key] = int(value)
+    for key, value in zip(node.keys, node.values):
+        if not isinstance(key, ast.Constant) or not isinstance(key.value, str):
+            raise ValueError("cannot measure risk_engine/risk_common.py: REQUIRED_REVIEWS has a non-string key")
+        if not isinstance(value, ast.Constant) or not isinstance(value.value, int):
+            raise ValueError("cannot measure risk_engine/risk_common.py: REQUIRED_REVIEWS[%s] is not an int" % key.value)
+        result[key.value] = value.value
     if not result:
         raise ValueError("cannot measure risk_engine/risk_common.py: REQUIRED_REVIEWS is empty")
-    return result
+    missing = [name for name in order if name not in result]
+    if missing:
+        raise ValueError("cannot measure risk_engine/risk_common.py: REQUIRED_REVIEWS lacks %s" % ", ".join(missing))
+    return {"order": order, "reviews": result}
 
 
 def _license(root: Path) -> str:
@@ -286,13 +322,10 @@ def _license(root: Path) -> str:
 
 
 def _policy_loader_classes(root: Path) -> str:
-    text = _read(root, "risk_engine/policy_loader.py")
-    match = re.search(r"SEVERITIES\s*=\s*[\(\[\{]([^\)\]\}]*)[\)\]\}]", text, re.S)
-    if not match:
+    assigns = _module_assigns(_read(root, "risk_engine/policy_loader.py"), "risk_engine/policy_loader.py")
+    if "SEVERITIES" not in assigns:
         raise ValueError("cannot measure risk_engine/policy_loader.py: SEVERITIES not found")
-    classes = re.findall(r'"(\w+)"', match.group(1))
-    if not classes:
-        raise ValueError("cannot measure risk_engine/policy_loader.py: SEVERITIES is empty")
+    classes = _str_seq(assigns["SEVERITIES"], "risk_engine/policy_loader.py", "SEVERITIES")
     return ", ".join(classes)
 
 
@@ -383,8 +416,7 @@ def _wrapped(first: str, items, sep: str = " · ", limit: int = 86) -> list[str]
     """Pack items into lines no longer than limit; continuation lines start with a marker."""
     lines: list[str] = []
     cur = first
-    comma = sep.strip() == ","
-    marker = "  " if comma else sep.strip() + " "
+    marker = sep.strip() + " "
     for index, item in enumerate(items):
         if index == 0:
             if cur.endswith(":"):
@@ -401,7 +433,7 @@ def _wrapped(first: str, items, sep: str = " · ", limit: int = 86) -> list[str]
         if len(cand) <= limit:
             cur = cand
         else:
-            lines.append(cur + ("," if comma else ""))
+            lines.append(cur)
             cur = marker + item
     lines.append(cur)
     return lines
@@ -424,7 +456,7 @@ def _svg(d: dict) -> str:
         "default mode ANALYZE: no tree change without explicit human permission · %d working rules R1..R%d (core here, full text in docs/guides/coding-standards.md)" % (d["rules_count"], d["rules_max"]),
         "VERSION %s · English only · %s · generated from the tree by scripts/render_architecture_map.py" % (d["version"], d["license"]),
     ], "AGENTS.md · rulebook"))
-    s.append(_caption(40, 130, "%s ENVIRONMENTS · .claude/ the original, .codex/ the read-only adapter, .hermes-plugin/ the Hermes plugin · no byte mirror (ADR-0001)" % _word(len(d["env_dirs"])).upper()))
+    s.append(_caption(40, 130, "ENVIRONMENTS · .claude/ the original, .codex/ the read-only adapter, .hermes-plugin/ the Hermes plugin · no byte mirror (ADR-0001)"))
     s.append(_zone("claude", 40, 138, 293, 186, "rgba(8,51,68,.4)", "#22d3ee", [
         "CLAUDE.md · settings.json · guard-config.json",
         "permissions: deny %d · ask %d · allow %d" % (d["perm_deny"], d["perm_ask"], d["perm_allow"]),
@@ -456,6 +488,10 @@ def _svg(d: dict) -> str:
         "ADR-0001: a profile, not an adapter directory"],
         ".hermes-plugin/ — Hermes plugin"))
     s.append(_caption(40, 344, "LIFECYCLE HOOKS · %d registrations in .claude/settings.json · each is a sh launcher: python3 or python, exit 2 when none is found" % d["hooks"]))
+    if not d["hooks_rows"]:
+        s.append(_zone("hooks", 40, 352, 920, 66, "rgba(30,41,59,.5)", "#64748b",
+                       [".claude/settings.json carries no hooks; the guard scripts stay in .claude/hooks/"],
+                       "no hook registrations"))
     for i, (event, matcher, timeout, script) in enumerate(d["hooks_rows"]):
         col, row = i % 3, i // 3
         head = "%s %s · %s s" % (event, matcher, timeout) if matcher else "%s · %s s" % (event, timeout)
@@ -499,8 +535,8 @@ def _svg(d: dict) -> str:
     gov_lines += _wrapped("MEDIUM %d: " % d["medium"], d["medium_names"])
     gov_lines += ["control plane: %d paths -> automatic CRITICAL" % d["control_plane"],
                   "governance_version = sha256 of the registry bytes at the head"]
-    gov_lines += _wrapped("risk_engine/: %d files — " % d["risk_modules"], d["risk_module_names"], sep=", ")
-    gov_lines += ["REVIEWS_REQUIRED %s for TRIVIAL..CRITICAL" % d["reviews_slash"]]
+    gov_lines += _wrapped("risk_engine/: %d files — " % d["risk_modules"], d["risk_module_names"], sep=" · ")
+    gov_lines += ["REVIEWS_REQUIRED %s for %s..%s" % (d["reviews_slash"], d["risk_order"][0], d["risk_order"][-1])]
     s.append(_zone("governance", 40, 856 + dy, 440, 164, "rgba(136,19,55,.25)", "#fb7185", gov_lines,
         "policy/ + risk_engine/ · %d invariants" % d["invariants"]))
     s.append(_arrow(480, 938 + dy, 503, 938 + dy))
@@ -596,10 +632,10 @@ def _details(d: dict) -> dict:
             ("Skills discovery", "Reads .claude/skills; a junction elsewhere is not a second source."),
             ("Profile", "Lives outside the repository in the Hermes profile; the tree carries no files for it."),
         ]),
-        "hooks": ("Lifecycle hooks", [
+        "hooks": ("Lifecycle hooks", ([
             (script, "%s%s, timeout %s s: %s" % (event, (" " + matcher) if matcher else "", timeout, _hook_cell(script)))
             for event, matcher, timeout, script in d["hooks_rows"]
-        ] + [
+        ] if d["hooks_rows"] else []) + [
             ("Audit mode", "SHELL_GUARD_MODE=audit records what would be refused in .governance/guard-audit.log and lets the call pass; unset or unknown enforces."),
             ("Launchers", "Each hook command checks python3 or python by command -v, execs it, and exits 2 when neither is on PATH; the .githooks scripts also run it to see that it starts."),
         ]),
@@ -849,7 +885,7 @@ first state and journal entry, commit.
   adapter imports it rather than copying it.
 - **Path-scoped rules** — `.claude/rules/` loads a rule only when its path
   pattern matches the file in hand.
-- **Hooks** — {hooks_word} lifecycle hook registrations across {hook_events_word} events: {hook_events}.
+- **Hooks** — {hooks_sentence}
 - **Consistency checks** — {checks_word} checks over the tracked text: {check_titles}.
 - **Governance gate** — `risk_engine/governance_check.py` classifies a diff by
   `policy/invariants.json`, requires review artifacts bound to the exact
@@ -895,6 +931,19 @@ Repository: public, [github.com/Aleksisin/universal-agent-shell](https://github.
 """
 
 
+def _hooks_sentence(d: dict) -> str:
+    """The README Hooks line, grammatical for zero, one and many events."""
+    count = d["hooks"]
+    events = d["hook_events"]
+    if count == 0:
+        return "no lifecycle hook registrations in .claude/settings.json."
+    noun = "registration" if count == 1 else "registrations"
+    if len(events) == 1:
+        return "%s lifecycle hook %s on one event: `%s`." % (_word(count), noun, events[0])
+    return "%s lifecycle hook %s across %s events: %s." % (
+        _word(count), noun, _word(len(events)), ", ".join("`%s`" % name for name in events))
+
+
 def _readme(d: dict) -> str:
     values = {
         "version": d["version"],
@@ -917,8 +966,7 @@ def _readme(d: dict) -> str:
         "python_floor": d["python_floor"],
         "plugin_files_bt": ", ".join("`%s`" % name for name in d["plugin_files"]),
         "githook_list": ", ".join("`%s`" % name for name in d["githook_names"]),
-        "hook_events": ", ".join("`%s`" % name for name in d["hook_events"]),
-        "hook_events_word": _word(len(d["hook_events"])),
+        "hooks_sentence": _hooks_sentence(d),
         "check_titles": ", ".join(d["check_titles"]),
         "hooks_word": _word(d["hooks"]),
     }
@@ -934,7 +982,7 @@ def _readme(d: dict) -> str:
 
 
 def render(d: dict) -> tuple[bytes, bytes, bytes]:
-    """(html, static svg, readme) bytes for the measured data of `root`."""
+    """(html, static svg, readme) bytes for the measured data."""
     svg = _svg(d)
     detail = _details(d)
     payload = {

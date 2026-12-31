@@ -902,6 +902,62 @@ class ArchitectureDiagramSyncTest(unittest.TestCase):
             page = (tree / "docs" / "guides" / "diagrams" / "shell-architecture.svg").read_text(encoding="utf-8")
             self.assertIn("compileall2", page)
 
+    def test_ast_reads_carriers_regardless_of_quotes_comments_and_names(self) -> None:
+        """Single quotes, a comment with ')', other stage function names and a
+        reordered REQUIRED_REVIEWS are all read by ast, not by regex."""
+        with tempfile.TemporaryDirectory() as tmp:
+            tree = self._copy(tmp)
+            common = tree / "risk_engine" / "risk_common.py"
+            text = common.read_text(encoding="utf-8")
+            old_map = ('REQUIRED_REVIEWS = {"TRIVIAL": 0, "ROUTINE": 0, "MEDIUM": 1, '
+                       '"HIGH_RISK": 1, "CRITICAL": 2}')
+            new_map = ("REQUIRED_REVIEWS = {'CRITICAL': 2, 'HIGH_RISK': 1, 'MEDIUM': 1, "
+                       "'ROUTINE': 0, 'TRIVIAL': 0}")
+            self.assertIn(old_map, text)
+            common.write_text(text.replace(old_map, new_map, 1), encoding="utf-8")
+            checks = tree / "tests" / "cc" / "checks.py"
+            ctext = checks.read_text(encoding="utf-8")
+            marker = "CHECKS = (\n"
+            self.assertIn(marker, ctext)
+            ctext = ctext.replace(marker, marker + "    # a note with a paren ) inside\n", 1)
+            checks.write_text(ctext, encoding="utf-8")
+            gate = tree / "tests" / "acceptance_gate.py"
+            gtext = gate.read_text(encoding="utf-8")
+            gtext = gtext.replace("    (\"project_tests\", stage_project_tests),\n",
+                                  "    (\"project_tests\", stage_project_tests),\n    (\"lint\", lint_stage),\n", 1)
+            gtext = gtext.replace("def main(argv: list[str] | None = None) -> int:\n",
+                                  "def lint_stage():\n    return \"SKIP\", \"no linter\"\n\n\n"
+                                  "def main(argv: list[str] | None = None) -> int:\n", 1)
+            gate.write_text(gtext, encoding="utf-8")
+            result = self._run(tree)
+            output = result.stdout.decode("utf-8", "replace") + result.stderr.decode("utf-8", "replace")
+            self.assertEqual(result.returncode, 0, output[-800:])
+            readme = (tree / "README.md").read_text(encoding="utf-8")
+            self.assertIn("fifteen checks", readme)
+            self.assertIn("ten-stage acceptance gate", readme)
+            page = (tree / "docs" / "guides" / "diagrams" / "shell-architecture.svg").read_text(encoding="utf-8")
+            self.assertIn("REVIEWS_REQUIRED 0/0/1/1/2 for TRIVIAL..CRITICAL", page)
+            self.assertIn("lint", page)
+
+    def test_zero_hooks_is_grammatical_and_consistent(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tree = self._copy(tmp)
+            settings = tree / ".claude" / "settings.json"
+            data = json.loads(settings.read_text(encoding="utf-8"))
+            data["hooks"] = {}
+            settings.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+            result = self._run(tree)
+            output = result.stdout.decode("utf-8", "replace") + result.stderr.decode("utf-8", "replace")
+            self.assertEqual(result.returncode, 0, output[-800:])
+            readme = (tree / "README.md").read_text(encoding="utf-8")
+            self.assertIn("no lifecycle hook registrations in .claude/settings.json.", readme)
+            self.assertNotIn("across zero", readme)
+            zones = set(re.findall(r'class="zone" data-zone="([^"]+)"', (tree / "docs" / "guides" / "diagrams" / "shell-architecture.html").read_text(encoding="utf-8")))
+            payload = json.loads(re.search(r'<script id="shell-map-data" type="application/json">(.*?)</script>',
+                                           (tree / "docs" / "guides" / "diagrams" / "shell-architecture.html").read_text(encoding="utf-8"), re.S).group(1))
+            self.assertEqual(set(), zones - set(payload["details"]))
+            self.assertEqual(set(), set(payload["details"]) - zones)
+
     def test_generator_outputs_are_classified_generated(self) -> None:
         sys.path.insert(0, str(ROOT / "scripts"))
         import workflow_contract  # noqa: E402
