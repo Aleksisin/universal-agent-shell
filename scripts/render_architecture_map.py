@@ -305,7 +305,8 @@ def _reviews_required(root: Path) -> dict[str, int]:
     for key, value in zip(node.keys, node.values):
         if not isinstance(key, ast.Constant) or not isinstance(key.value, str):
             raise ValueError("cannot measure risk_engine/risk_common.py: REQUIRED_REVIEWS has a non-string key")
-        if not isinstance(value, ast.Constant) or not isinstance(value.value, int):
+        if (not isinstance(value, ast.Constant) or isinstance(value.value, bool)
+                or not isinstance(value.value, int)):
             raise ValueError("cannot measure risk_engine/risk_common.py: REQUIRED_REVIEWS[%s] is not an int" % key.value)
         result[key.value] = value.value
     if not result:
@@ -313,6 +314,9 @@ def _reviews_required(root: Path) -> dict[str, int]:
     missing = [name for name in order if name not in result]
     if missing:
         raise ValueError("cannot measure risk_engine/risk_common.py: REQUIRED_REVIEWS lacks %s" % ", ".join(missing))
+    extra = [name for name in result if name not in order]
+    if extra:
+        raise ValueError("cannot measure risk_engine/risk_common.py: REQUIRED_REVIEWS has keys outside RISK_ORDER: %s" % ", ".join(extra))
     return {"order": order, "reviews": result}
 
 
@@ -487,7 +491,7 @@ def _svg(d: dict) -> str:
         "%s files only: %s;" % (_word(len(d["plugin_files"])), ", ".join(d["plugin_files"])),
         "ADR-0001: a profile, not an adapter directory"],
         ".hermes-plugin/ — Hermes plugin"))
-    s.append(_caption(40, 344, "LIFECYCLE HOOKS · %d registrations in .claude/settings.json · each is a sh launcher: python3 or python, exit 2 when none is found" % d["hooks"]))
+    s.append(_caption(40, 344, "LIFECYCLE HOOKS · %d %s in .claude/settings.json · each is a sh launcher: python3 or python, exit 2 when none is found" % (d["hooks"], "registration" if d["hooks"] == 1 else "registrations")))
     if not d["hooks_rows"]:
         s.append(_zone("hooks", 40, 352, 920, 66, "rgba(30,41,59,.5)", "#64748b",
                        [".claude/settings.json carries no hooks; the guard scripts stay in .claude/hooks/"],
@@ -608,12 +612,12 @@ def _details(d: dict) -> dict:
         ]),
         "claude": (".claude/ - the original adapter", [
             ("CLAUDE.md", "The tool file: imports the rulebook, adds only what the Claude Code adapter needs, never retells the rules."),
-            ("settings.json", "Committed permissions: deny %d, ask %d, allow %d; %s hook registrations; disableBypassPermissionsMode." % (d["perm_deny"], d["perm_ask"], d["perm_allow"], _word(d["hooks"]))),
+            ("settings.json", "Committed permissions: deny %d, ask %d, allow %d; %s hook %s; disableBypassPermissionsMode." % (d["perm_deny"], d["perm_ask"], d["perm_allow"], _word(d["hooks"]), "registration" if d["hooks"] == 1 else "registrations")),
             ("guard-config.json", "protected: %s; verdict_roles: %s." % (", ".join(d["protected_names"]), ", ".join(d["verdict_role_names"]))),
             ("agents/", "%d role carriers with frontmatter name, description, tools, maxTurns and disallowedTools." % d["roles"]),
             ("commands/", "%d operator prompts: %s - prompts, not programs." % (d["commands"], ", ".join(d["command_names"]))),
             ("rules/", "%d path-scoped rules loaded by their paths: frontmatter: %s." % (d["rules"], ", ".join(d["rule_names"]))),
-            ("hooks/", "%d lifecycle hooks - see the hooks zone." % d["hook_files"]),
+            ("hooks/", "%d lifecycle hook%s - see the hooks zone." % (d["hook_files"], "" if d["hook_files"] == 1 else "s")),
             ("skills/", "%d canonical skills in %d tracked files; INVENTORY.md declares the total and check 5 compares it." % (d["skills"], d["skill_files"])),
             ("agent-memory/", "Project-scope memory for %d roles: %s." % (d["agent_memory"], ", ".join(d["memory_roles"]))),
         ]),

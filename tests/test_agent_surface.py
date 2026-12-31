@@ -958,6 +958,55 @@ class ArchitectureDiagramSyncTest(unittest.TestCase):
             self.assertEqual(set(), zones - set(payload["details"]))
             self.assertEqual(set(), set(payload["details"]) - zones)
 
+    def test_one_hook_reads_singular_and_bool_or_extra_key_refuses(self) -> None:
+        """One hook reads singular in the caption and the detail rows; a bool
+        value or a key outside RISK_ORDER is a named refusal."""
+        with tempfile.TemporaryDirectory() as tmp:
+            tree = self._copy(tmp)
+            settings = tree / ".claude" / "settings.json"
+            data = json.loads(settings.read_text(encoding="utf-8"))
+            first_event = sorted(data["hooks"])[0]
+            kept = data["hooks"][first_event][0]
+            data["hooks"] = {first_event: [kept]}
+            settings.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+            hooks_dir = tree / ".claude" / "hooks"
+            for extra in sorted(hooks_dir.glob("*.py"))[1:]:
+                extra.unlink()
+            result = self._run(tree)
+            output = result.stdout.decode("utf-8", "replace") + result.stderr.decode("utf-8", "replace")
+            self.assertEqual(result.returncode, 0, output[-600:])
+            page = (tree / "docs" / "guides" / "diagrams" / "shell-architecture.html").read_text(encoding="utf-8")
+            self.assertIn("LIFECYCLE HOOKS · 1 registration in .claude/settings.json", page)
+            self.assertIn("one hook registration; disableBypassPermissionsMode", page)
+            self.assertIn("1 lifecycle hook - see the hooks zone.", page)
+            self.assertNotIn("1 registrations", page)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tree = self._copy(tmp)
+            common = tree / "risk_engine" / "risk_common.py"
+            text = common.read_text(encoding="utf-8")
+            edited = text.replace('"CRITICAL": 2}', '"CRITICAL": 2, "EXTRA": 9}', 1)
+            self.assertNotEqual(text, edited)
+            common.write_text(edited, encoding="utf-8")
+            result = self._run(tree, "--check")
+            output = result.stdout.decode("utf-8", "replace") + result.stderr.decode("utf-8", "replace")
+            self.assertEqual(result.returncode, 2, output[-400:])
+            self.assertIn("keys outside RISK_ORDER", output)
+            self.assertNotIn("Traceback", output)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tree = self._copy(tmp)
+            common = tree / "risk_engine" / "risk_common.py"
+            text = common.read_text(encoding="utf-8")
+            edited = text.replace('"CRITICAL": 2}', '"CRITICAL": True}', 1)
+            self.assertNotEqual(text, edited)
+            common.write_text(edited, encoding="utf-8")
+            result = self._run(tree, "--check")
+            output = result.stdout.decode("utf-8", "replace") + result.stderr.decode("utf-8", "replace")
+            self.assertEqual(result.returncode, 2, output[-400:])
+            self.assertIn("is not an int", output)
+            self.assertNotIn("Traceback", output)
+
     def test_generator_outputs_are_classified_generated(self) -> None:
         sys.path.insert(0, str(ROOT / "scripts"))
         import workflow_contract  # noqa: E402
